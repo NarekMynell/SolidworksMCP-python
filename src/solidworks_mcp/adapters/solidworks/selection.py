@@ -21,24 +21,6 @@ from .face_selection import FaceEdgeSelector, describe_edge, validate_face_query
 _SELECTED_ENTITY_TYPE_NAMES = {1: "EDGE", 2: "FACE", 3: "VERTEX"}
 
 
-def _flag_active(model: Any) -> Any:
-    """The active document with its methods flagged for its type.
-
-    ``swApp.ActiveDoc`` hands back a new dispatch each time, without the
-    method flags every other adapter call relies on. Kept unflagged as
-    ``currentModel``, a later ``model.FirstFeature()`` reads ``FirstFeature``
-    as a property and calls the feature it returns: "Member not found" (seen
-    live: ``get_cut_list`` straight after ``list_features``).
-    """
-    value: Any = getattr(model, "GetType", None)
-    try:
-        doc_type = int(value() if callable(value) else value)
-    except (TypeError, ValueError):
-        doc_type = 1
-    _sw_type_info.flag_doc(model, doc_type)
-    return model
-
-
 class SolidWorksSelectionMixin:
     """Expose feature-selection and feature-list methods through a mixin."""
 
@@ -59,10 +41,12 @@ class SolidWorksSelectionMixin:
     async def list_features(
         self, include_suppressed: bool = False, max_assembly_depth: int = 2
     ) -> AdapterResult[list[dict[str, Any]]]:
-        sw_app = getattr(self, "swApp", None)
-        active_model = getattr(sw_app, "ActiveDoc", None) if sw_app else None
-        if active_model is not None:
-            self.currentModel = _flag_active(active_model)
+        # Resync from ActiveDoc, flagged for its type: a raw ActiveDoc left as
+        # currentModel resolves zero-arg methods such as GetType as property
+        # values, which later tools then misread (COM pitfall #5).
+        sync = getattr(self, "_sync_current_model_from_active", None)
+        if callable(sync):
+            self._attempt(sync, default=None)
         if not self.currentModel:
             return AdapterResult(
                 status=AdapterResultStatus.ERROR,
@@ -251,10 +235,9 @@ class SolidWorksSelectionMixin:
             omitted rather than failing the whole call -- a partial
             description is more useful than none.
         """
-        sw_app = getattr(self, "swApp", None)
-        active_model = getattr(sw_app, "ActiveDoc", None) if sw_app else None
-        if active_model is not None:
-            self.currentModel = _flag_active(active_model)
+        sync = getattr(self, "_sync_current_model_from_active", None)
+        if callable(sync):
+            self._attempt(sync, default=None)
         if not self.currentModel:
             return AdapterResult(
                 status=AdapterResultStatus.ERROR, error="No active model"

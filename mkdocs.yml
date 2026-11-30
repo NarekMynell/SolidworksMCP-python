@@ -1,6 +1,6 @@
 site_name: SolidWorks MCP Server
 site_url: https://andrewbartels1.com/SolidworksMCP-python
-site_description: Python MCP server for SolidWorks automation with 134 tools
+site_description: Python MCP server for SolidWorks automation with 182 tools
 strict: true
 
 # Repository
@@ -50,6 +50,7 @@ nav:
       - All Tools: user-guide/tool-catalog/index.md
       - Modeling: user-guide/tool-catalog/modeling.md
       - Equations: user-guide/tool-catalog/equations.md
+      - Bodies: user-guide/tool-catalog/bodies.md
       - Assembly: user-guide/tool-catalog/assembly.md
       - Weldments: user-guide/tool-catalog/weldments.md
       - Feature Tree: user-guide/tool-catalog/feature-tree.md

@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Upstream merged to #283** (andrewbartels1/SolidworksMCP-python, 27
+  commits after 2.2.0): the multi-body tools (`list_bodies`,
+  `combine_bodies`, `split_body`, `move_copy_body`, `delete_bodies`,
+  `scale_body`), helices and swept cuts (`create_helix`,
+  `create_cut_sweep`; `create_sweep` takes `profile` and
+  `circular_profile_diameter`), the sweep code moved into
+  `adapters/solidworks/swept.py`, and dependency bumps. Both sides had
+  flagged the `ActiveDoc` that `list_features` and `get_selected_entities`
+  adopt; upstream's shared resync (`_sync_current_model_from_active`, the
+  path `get_model_info` takes) is kept and the fork's own helper is gone.
+  The tool counts in upstream's entries below are upstream's.
 - **Upstream 2.2.0 merged** (andrewbartels1/SolidworksMCP-python, 27 commits
   to #277): default planes, origin and standard views found by identity in
   any language (`default_entities`), replacing the dispatch hook this fork
@@ -40,6 +51,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Multi-body tools** (queue item 35): `list_bodies` names a part's solid
+  bodies with each one's volume and bounding box; `combine_bodies` adds,
+  subtracts or keeps the common volume of bodies (a mould core: a block
+  minus a part); `split_body` splits them at a plane or sketch;
+  `move_copy_body` moves them by a translation or a rotation, or copies
+  them up to 50 times; `delete_bodies` deletes them, or keeps only the
+  named ones; `scale_body` scales them about their centroid or the origin.
+  165 tools in all. Every reply gives the body names, counts and volume
+  before and after; a step that does nothing (a subtract of a tool lying
+  elsewhere, a split that makes no new body) fails and is undone. How each
+  SolidWorks call takes its bodies was measured by probes on SolidWorks
+  2026: a move with both a translation and a rotation is refused, since
+  SolidWorks would apply only the rotation. Beta; checked live on a cube
+  and a sphere (every boolean, and an exclusive or from copies; see Demos).
+- **Helices and swept cuts** (queue item 34): the path most mechanical
+  sweeps follow, and a sweep that removes material, so an agent can model a
+  spring, a modelled thread or a helical groove without a macro. 159 tools
+  in all. `create_helix` makes a helix or a flat spiral on a sketch holding
+  one circle, from two of height, pitch and revolutions; the reply gives all
+  three, the length and the start point (both read from the curve), so a
+  profile can be drawn where the helix starts. `create_cut_sweep` sweeps a
+  closed profile along a path and removes material. Beta until the live
+  demo.
 - **`build_weldment_profiles`: a materials catalog as SolidWorks weldment
   profiles, many in one call** (beta). A JSON spec gives each profile its
   path (`<standard>/<type>/<size>.sldlfp`: a folder per standard and type, a
@@ -175,6 +209,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`create_sweep`** takes `profile` (name the profile sketch instead of
+  relying on the sketch closed last) and `circular_profile_diameter` (sweep
+  a circle, such as a spring's wire, with no profile sketch);
+  `create_cut_sweep` takes both too. Both sweeps report the volume before,
+  after and the change, and a sweep that adds nothing, or a cut that adds
+  material, is removed again and fails. Without the new options
+  `create_sweep` picks its profile as before.
+- The sweep code moved from `adapters/solidworks/features.py` into
+  `adapters/solidworks/swept.py`, beside the helix.
 - **Every method flag after the first is cached** (`sw_type_info`).
   SolidWorks' dispatches carry no type information, so flagging asked
   SolidWorks for each method's DISPID: 342 ms for a fresh `IComponent2`,
@@ -362,6 +405,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Tools after `delete_feature` see the part again.** `list_features` (which
+  `delete_feature` runs) and `get_selected_entities` took over SolidWorks's
+  active document without flagging its methods, so the next tool read
+  `GetType` as a value and took the part for no part: `list_bodies` after a
+  `delete_feature` said "make a part the active document". Both now adopt the
+  document the way the file tools do.
 - **`create_hole` puts the hole exactly at `face_point`.** SolidWorks puts a
   Hole Wizard hole where the face was picked, and the pick landed about
   0.04 mm off: a Ø6 hole asked for at (-20, 20, -12) mm had its axis at

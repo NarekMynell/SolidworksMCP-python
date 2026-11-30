@@ -14,26 +14,33 @@ from solidworks_mcp.adapters.solidworks.selection import SolidWorksSelectionMixi
 from solidworks_mcp.exceptions import SolidWorksMCPError
 
 
-def test_the_active_document_is_flagged_for_its_type(monkeypatch) -> None:
+@pytest.mark.parametrize(
+    ("get_type", "expected"),
+    [
+        (lambda: 3, 3),
+        (2, 2),  # late binding read GetType as a property
+        ("x", 1),  # unreadable: treated as a part
+    ],
+)
+def test_the_active_document_is_flagged_for_its_type(
+    monkeypatch, get_type, expected
+) -> None:
     """A fresh ``ActiveDoc`` has no method flags; it gets its type's (a
     ``FirstFeature()`` on it failed with "Member not found", seen live)."""
-    from solidworks_mcp.adapters.solidworks import selection
-
     seen: list[tuple[object, int]] = []
     monkeypatch.setattr(
-        selection._sw_type_info,
-        "flag_doc",
+        "solidworks_mcp.adapters.solidworks.io._sw_type_info.flag_doc",
         lambda model, doc_type: seen.append((model, doc_type)) or 0,
     )
-    method = SimpleNamespace(GetType=lambda: 3)
-    value = SimpleNamespace(GetType=2)  # late binding read it as a property
-    unreadable = SimpleNamespace(GetType="x")
+    monkeypatch.setattr(pywin32_mod, "PYWIN32_AVAILABLE", True)
+    monkeypatch.setattr(pywin32_mod.platform, "system", lambda: "Windows")
+    adapter = PyWin32Adapter({})
+    active = SimpleNamespace(GetType=get_type)
+    adapter.swApp = SimpleNamespace(ActiveDoc=active)
 
-    assert selection._flag_active(method) is method
-    selection._flag_active(value)
-    selection._flag_active(unreadable)
-
-    assert seen == [(method, 3), (value, 2), (unreadable, 1)]
+    assert adapter._sync_current_model_from_active() is active
+    assert adapter.currentModel is active
+    assert seen == [(active, expected)]
 
 
 class _SelectionHarness(SolidWorksSelectionMixin):
@@ -55,6 +62,13 @@ class _SelectionHarness(SolidWorksSelectionMixin):
                 status=AdapterResultStatus.ERROR, error=f"Error in {name}: {e}"
             )
         return AdapterResult(status=AdapterResultStatus.SUCCESS, data=data)
+
+    def _sync_current_model_from_active(self):
+        """Mirror PyWin32Adapter's resync (flagging is tested on the adapter)."""
+        active = getattr(self.swApp, "ActiveDoc", None) if self.swApp else None
+        if active is not None:
+            self.currentModel = active
+        return self.currentModel
 
     def _attempt(self, operation, default=None):
         try:
@@ -908,6 +922,31 @@ class TestPyWin32AdapterBranches:
 
         assert result.is_success
         assert adapter.currentModel is active_doc
+
+    @pytest.mark.asyncio
+    async def test_list_features_flags_the_active_doc_it_adopts(
+        self, monkeypatch
+    ) -> None:
+        """The adopted ActiveDoc is flagged for its type (COM pitfall #5)."""
+        adapter = self._build_adapter(monkeypatch)
+        flagged: list[tuple[object, int]] = []
+        monkeypatch.setattr(
+            "solidworks_mcp.adapters.solidworks.io._sw_type_info.flag_doc",
+            lambda doc, kind: flagged.append((doc, kind)) or 0,
+        )
+        active_doc = SimpleNamespace(
+            GetType=Mock(return_value=1),
+            FirstFeature=Mock(return_value=None),
+            FeatureManager=SimpleNamespace(GetFeatureCount=Mock(return_value=0)),
+        )
+        adapter.swApp = SimpleNamespace(ActiveDoc=active_doc)
+        adapter.currentModel = None
+
+        result = await adapter.list_features()
+
+        assert result.is_success
+        assert adapter.currentModel is active_doc
+        assert flagged == [(active_doc, 1)]
 
     @pytest.mark.asyncio
     async def test_list_features_handles_none_feature_in_reverse_fallback(

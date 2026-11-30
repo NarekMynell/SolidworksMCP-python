@@ -202,6 +202,69 @@ DEFAULT_RULES: tuple[ErrorRule, ...] = (
         patterns=(r"built no feature",),
     ),
     ErrorRule(
+        error_type="feature_not_built",
+        hint=(
+            "The sweep built nothing, or moved the volume the wrong way. The "
+            "profile must be closed and lie where the path starts (draw it at "
+            "create_helix's start_point_mm, on a plane through the path); a "
+            "cut's profile must overlap the solid. Fix the profile or path "
+            "rather than retrying as is."
+        ),
+        patterns=(r"swept nothing", r"should (add|remove) material but"),
+    ),
+    ErrorRule(
+        error_type=INVALID_INPUT,
+        hint=(
+            "Name sketches the message lists. A helix's base sketch holds one "
+            "circle; a sweep's path is a sketch or a curve (create_helix's "
+            "name) and its profile a different, closed sketch, or give "
+            "circular_profile_diameter instead."
+        ),
+        patterns=(
+            r"A helix's base sketch must hold exactly one circle",
+            r"No sketch named '[^']*' for the helix",
+            r"Found no sketch (or curve )?named '[^']*' for the (path|profile)",
+            r"The profile '[^']*' is the path itself",
+            r"A sweep needs a (profile sketch|'path')",
+        ),
+    ),
+    ErrorRule(
+        error_type="feature_not_built",
+        hint=(
+            "The body operation did nothing, so it was undone. Read the bodies "
+            "with list_bodies: an add or common needs bodies that touch or "
+            "overlap, a subtract a tool that overlaps the main body, and a "
+            "split a plane or sketch that crosses a body all the way."
+        ),
+        patterns=(
+            r"SolidWorks (combined|split|moved|copied|deleted|scaled)\b.* nothing",
+            r"should .* but the part went from \d+ bodies",
+        ),
+    ),
+    ErrorRule(
+        error_type=INVALID_INPUT,
+        hint=(
+            "Name bodies as list_bodies gives them, and planes or sketches as "
+            "the feature tree does. Move by translate or rotate, one per call."
+        ),
+        patterns=(
+            r"No body named '",
+            r"Name at least one (tool )?body",
+            r"can't also be a tool body",
+            r"Give a translate or a rotate",
+            r"copies must be 1 to",
+            r"would delete every body",
+            r"Keeping every body deletes nothing",
+            r"Give scale \(one factor\)",
+            r"Scale factors must be greater than 0",
+            r"A scale of 1 on every axis",
+            r"No plane or sketch named '[^']*' to split",
+            r"The body tools read a part's solid bodies",
+            r"(operation|about) must be one of",
+            r"(translate|rotate|rotation_point|scale_xyz) must be \[x, y, z\]",
+        ),
+    ),
+    ErrorRule(
         error_type=INVALID_INPUT,
         hint=(
             "face_point must lie on a flat face of the active part's body, in "

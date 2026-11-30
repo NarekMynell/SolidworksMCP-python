@@ -162,6 +162,40 @@ with `positions` for the bolt holes, `save_file`, then `export_flat_pattern`
 for the DXF the cutting table needs: a plain plate gives its largest flat
 face, outline and holes at 1:1.
 
+## A spring or a modelled thread (a helix and a sweep)
+
+1. `create_part`, `create_sketch` on "Top", one `add_circle` (the helix's
+   diameter; its centre is on the axis), `exit_sketch`.
+2. `create_helix` with that sketch and two of `height`, `pitch` and
+   `revolutions`. The reply's `start_point_mm` is where the helix starts
+   (`start_angle` 90 puts it on the Front plane).
+3. A spring: `create_sweep` with the helix's `name` as `path` and
+   `circular_profile_diameter` (the wire). No profile sketch is needed.
+4. A thread on a rod: extrude the rod first, make the helix on it, then
+   sketch a closed profile (a triangle) on the Front plane at the start
+   point and `create_cut_sweep` with `path` (the helix) and `profile`.
+5. Both sweeps report `volume_change`; a cut that removes nothing fails
+   and is removed. Check with `verify_model`.
+
+## Several bodies in one part (a mould core, a part cut in two)
+
+1. Make each body with `create_extrusion` and `merge_result: false` (or
+   `create_revolve` the same way). `list_bodies` names them, with each
+   one's volume and box; the body tools take those names.
+2. A mould core or a pocket: `combine_bodies` with `operation`
+   `subtract`, the block as `main_body` and the part as `tool_bodies`.
+   `add` joins touching bodies; `common` keeps what they share.
+3. Cut a part in two (to print it in halves): `split_body` with a plane,
+   e.g. "Right Plane"; the reply's `made` names the pieces.
+4. Copies: `move_copy_body` with `as_copy` and `copies`; move with
+   `translate` or `rotate`, one per call.
+5. `delete_bodies` (or `keep: true`) and `scale_body` finish it.
+   SolidWorks renames bodies as features change them, so read
+   `bodies_after` from each reply, or `list_bodies`, before the next call.
+6. Each reply gives the counts and volumes before and after; a step that
+   did nothing fails and is undone. `save_body_as_part` saves one body
+   as its own part.
+
 ## Changing an existing model
 
 1. `open_model`, then `list_features` and `list_model_dimensions`.

@@ -26,6 +26,7 @@ from .base import (
 )
 from .solidworks import (
     SolidWorksAssemblyMixin,
+    SolidWorksBodiesMixin,
     SolidWorksConfigurationsMixin,
     SolidWorksDocumentationMixin,
     SolidWorksDrawingPackMixin,
@@ -38,6 +39,7 @@ from .solidworks import (
     SolidWorksSelectionMixin,
     SolidWorksSheetMetalMixin,
     SolidWorksSketchMixin,
+    SolidWorksSweptMixin,
     SolidWorksTemplatesMixin,
     SolidWorksWeldmentCutsMixin,
     SolidWorksWeldmentPatternsMixin,
@@ -1718,6 +1720,7 @@ class _FeatureSelectionService:
 
 class PyWin32Adapter(
     SolidWorksAssemblyMixin,
+    SolidWorksBodiesMixin,
     SolidWorksSheetMetalMixin,
     SolidWorksWeldmentCutsMixin,
     SolidWorksWeldmentPatternsMixin,
@@ -1727,6 +1730,7 @@ class PyWin32Adapter(
     SolidWorksWeldmentWeldsMixin,
     SolidWorksWeldmentsMixin,
     SolidWorksFeatureTreeMixin,
+    SolidWorksSweptMixin,
     SolidWorksTemplatesMixin,
     SolidWorksDrawingPackMixin,
     SolidWorksDrawingStandardMixin,

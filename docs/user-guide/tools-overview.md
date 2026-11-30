@@ -1,6 +1,6 @@
 # Tools Overview
 
-The SolidWorks MCP Server provides 140 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
+The SolidWorks MCP Server provides 182 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
 
 ## Read this first
 
@@ -51,9 +51,9 @@ These read SolidWorks' installed files and never start it
 
     ---
 
-    Parts, assemblies and drawings: extrusions, revolves, sweeps, lofts, cuts, Hole Wizard holes, cosmetic threads, shells, drafts, ribs, fillets, chamfers, linear and circular patterns, reference geometry, mates, dimensions and the feature tree.
+    Parts, assemblies and drawings: extrusions, revolves, helices, sweeps and swept cuts, lofts, cuts, Hole Wizard holes, cosmetic threads, shells, drafts, ribs, fillets, chamfers, linear and circular patterns, reference geometry, mates, dimensions and the feature tree.
 
-    [**42 tools available** :octicons-arrow-right-24:](tool-catalog/modeling.md)
+    [**44 tools available** :octicons-arrow-right-24:](tool-catalog/modeling.md)
 
 - :material-function-variant:{ .lg .middle } **Equation Tools**
 
@@ -62,6 +62,14 @@ These read SolidWorks' installed files and never start it
     Equations and global variables: one value drives several dimensions, so the part stays consistent when it changes.
 
     [**3 tools available** :octicons-arrow-right-24:](tool-catalog/equations.md)
+
+- :material-cube-scan:{ .lg .middle } **Body Tools**
+
+    ---
+
+    A part's solid bodies by name: combine, split, move, copy, delete and scale them, each step measured.
+
+    [**6 tools available** :octicons-arrow-right-24:](tool-catalog/bodies.md)
 
 - :material-cogs:{ .lg .middle } **Assembly Tools**
 
@@ -193,7 +201,7 @@ These read SolidWorks' installed files and never start it
 
 </div>
 
-**Total: 157 Tools**
+**Total: 182 Tools**
 
 ## Deprecated tools
 
