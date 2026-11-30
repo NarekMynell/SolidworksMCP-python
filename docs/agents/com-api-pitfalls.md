@@ -1540,6 +1540,22 @@ same picture):
   also registers `SolidWorks_PID_<pid>`, 2.3 s after the start (3.2 s in the
   first probe), its `GetProcessID` equal to that pid; 0.26 GB of memory once
   idle. Its ROT entries were gone by the first look after it was killed.
+- **Hidden only until it finishes starting** (measured 2026-11-30, its
+  windows listed every tenth of a second). Beside a SolidWorks that holds the
+  journal file, it stops at a message box on the user's screen, "A journal
+  file could not be created. Auto recover will not work." That is why it
+  measured `Visible` False above: it hadn't finished starting. Answered (OK),
+  or with no other SolidWorks holding the journal, it goes on to show its
+  splash, its main window (maximised, where the profile last had it) and the
+  welcome screen, and `Visible` reads True; setting it False then does
+  nothing, with or without documents, `UserControl` or
+  `UserControlBackground`. Left unanswered with the message box hidden
+  (`ShowWindow(SW_HIDE)`), it stays hidden and works through COM: a part with
+  a sketch, extrusion, Hole Wizard holes, feature folders, checks, save, flat
+  pattern DXF and GLB export. A separate Windows desktop doesn't help: started
+  there it never registers in the ROT. The platform's PC agent keeps its
+  hidden SolidWorks hidden with a window guard (opus-platform,
+  `apps/agent/src/opus_agent/winsys.py`).
 - **A SolidWorks COM started** (`-Embedding`, as `Dispatch` does when none
   runs) and then shown registered only the shared name; so did one opened
   by hand (the platform's 2026-11-25 measurement).

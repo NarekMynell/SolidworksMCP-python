@@ -356,7 +356,7 @@ $env:SOLIDWORKS_MCP_SOC_SESSION_ID = "my-bracket"
 
 It works only with the circuit-breaker adapter wrapper (the default for real SolidWorks); the mock adapter does not log.
 
-**Several SolidWorks on one PC.** `SOLIDWORKS_MCP_PID` binds the server to one SolidWorks: it works only there, never starts or takes another, and leaves a hidden one hidden. Without it the server takes the visible SolidWorks, never a hidden one another program started with `/embed`. See [Which SolidWorks the server uses](docs/getting-started/installation.md#6-which-solidworks-the-server-uses).
+**Several SolidWorks on one PC.** `SOLIDWORKS_MCP_PID` binds the server to one SolidWorks: it works only there, never starts or takes another, and never changes whether it shows (a `/embed` one shows its windows once it finishes starting: [pitfall 50](docs/agents/com-api-pitfalls.md#50-several-solidworks-on-one-pc-the-running-object-table)). Without it the server takes the visible SolidWorks, never a hidden one another program started with `/embed`. See [Which SolidWorks the server uses](docs/getting-started/installation.md#6-which-solidworks-the-server-uses).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
