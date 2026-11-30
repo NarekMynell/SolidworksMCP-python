@@ -708,7 +708,7 @@ class TestAdapterOperations:
         app.SetUserPreferenceToggle = recording  # type: ignore[method-assign]
         monkeypatch.setattr(
             "solidworks_mcp.adapters.pywin32_adapter._settle_after",
-            lambda name: order.append(f"settle {name}"),
+            lambda name, major=None: order.append(f"settle {name}"),
         )
         adapter._handle_com_operation("probe", lambda: order.append("call"))
         assert order == [

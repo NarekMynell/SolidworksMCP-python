@@ -37,14 +37,17 @@ def settle_seconds(variable: str, default: float) -> float:
         return default
 
 
-def pause_after_document() -> None:
+def pause_after_document(major: int | None = None) -> None:
     """The pause after SolidWorks makes, opens or closes a document (COM pitfall #26).
 
     For work that makes a document inside one operation, which the adapter
-    pauses after only at its end.
+    pauses after only at its end. SolidWorks 2025 and older (``major``) need
+    none unless the environment asks (``speed.default_pauses``).
     """
+    from .speed import default_pauses
+
     pause = settle_seconds(
-        "SOLIDWORKS_MCP_DOC_SETTLE_SECONDS", DEFAULT_DOC_SETTLE_SECONDS
+        "SOLIDWORKS_MCP_DOC_SETTLE_SECONDS", default_pauses(major)[1]
     )
     if pause > 0:
         time.sleep(pause)

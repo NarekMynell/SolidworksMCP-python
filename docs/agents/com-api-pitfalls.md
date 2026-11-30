@@ -873,7 +873,9 @@ Found 2026-10-13 building `rebuild_model` diagnostics (#106).
   warmed-up session at 1 s per call, 2.5 s per document open/create/close and
   8 s between tests. `_handle_com_operation` now pauses after every operation
   (`SOLIDWORKS_MCP_COM_SETTLE_SECONDS`, default 0.25;
-  `SOLIDWORKS_MCP_DOC_SETTLE_SECONDS`, default 1.0). The live suite applies the
+  `SOLIDWORKS_MCP_DOC_SETTLE_SECONDS`, default 1.0; since 2026-11-30 only on
+  SolidWorks 2026 and later or an unknown revision: 2025 and older, which never
+  crashed so, get none by default). The live suite applies the
   slower values and waits until SolidWorks is `SW_TEST_WARMUP_SECONDS` (480)
   old before its first test.
 - **Did not help:** `ISldWorks.CommandInProgress` (crashed sooner),

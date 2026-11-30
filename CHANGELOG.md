@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **SolidWorks at full speed while the server drives it** (`solidworks/speed.py`):
+  the bound SolidWorks and the server are opted out of Windows' power
+  throttling (a covered or minimized window slowed every call); a modelling or
+  checking call runs with the view and FeatureManager tree still and, on 2025,
+  `CommandInProgress` on, everything put back after it; and the pauses after
+  calls (pitfall #26, SolidWorks 2026) are off on 2025 and older unless the
+  environment sets them. The owner's bus-stop calls, replayed in a hidden
+  SolidWorks 2025 SP4 by the Opus platform's `scripts/sw_replay.py`: 126.6 s
+  before, 67.9 s after, every call reporting the same (a 69-hole plate 13.5 s
+  to 5.8 s; in his on-screen SolidWorks it had taken 40 s).
+
 - **Upstream merged to #283** (andrewbartels1/SolidworksMCP-python, 27
   commits after 2.2.0): the multi-body tools (`list_bodies`,
   `combine_bodies`, `split_body`, `move_copy_body`, `delete_bodies`,

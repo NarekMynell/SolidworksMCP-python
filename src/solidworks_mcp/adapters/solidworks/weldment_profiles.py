@@ -935,7 +935,7 @@ def _in_solidworks(
     with watch or nullcontext():
         try:
             model = _new_part(adapter)
-            pause_after_document()
+            pause_after_document(getattr(adapter, "_sw_major", None))
             sketch, definition = _draw(adapter, model, outline, define)
             check_sketch(
                 adapter, _flagged(sketch.GetSpecificFeature2(), "ISketch"), outline

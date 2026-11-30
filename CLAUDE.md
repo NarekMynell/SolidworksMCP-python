@@ -322,13 +322,20 @@ Consequences:
 - ``com_executor.ComExecutor`` (a dedicated STA worker thread) is still
   available for standalone scripts such as ``src/utils/convert_step_to_sldprt.py``.
 
-### 2. Every COM operation is followed by a settle pause
+### 2. Every COM operation is followed by a settle pause, on SolidWorks 2026
 
-``_handle_com_operation`` calls ``_settle_after(operation_name)`` in its
-``finally:``: 0.25 s after every operation and 1.0 s after a document
-open/create/close (``SOLIDWORKS_MCP_COM_SETTLE_SECONDS`` /
-``SOLIDWORKS_MCP_DOC_SETTLE_SECONDS``). Driving SolidWorks 2026 back-to-back
-crashed it in its idle-time UI refresh (COM pitfall #26). Route new COM work
+``_handle_com_operation`` calls ``_settle_after(operation_name, major)`` in its
+``finally:``: on SolidWorks 2026 and later (or an unknown revision) 0.25 s
+after every operation and 1.0 s after a document open/create/close; on 2025
+and older none (``solidworks/speed.py``: a 360-call replay without pauses ran
+clean on 2025 SP4). ``SOLIDWORKS_MCP_COM_SETTLE_SECONDS`` /
+``SOLIDWORKS_MCP_DOC_SETTLE_SECONDS`` override both. Driving SolidWorks 2026
+back-to-back crashed it in its idle-time UI refresh (COM pitfall #26). The
+same operation runs with the model's view and FeatureManager tree still and,
+on 2025, ``CommandInProgress`` on (``speed.quiet_view``; calls that render or
+change documents excepted), and the bound SolidWorks and the server are opted
+out of Windows' power throttling on connect (``speed.unthrottle``): together
+the bus stop's replayed calls took 46 % less time. Route new COM work
 through ``_handle_com_operation`` so it gets the pause; unit tests set both
 values to 0 in ``tests/conftest.py``. The user's options an outermost
 operation switched off go back after its pause (``user_settings``, pitfall 49);

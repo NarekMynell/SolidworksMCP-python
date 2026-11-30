@@ -55,6 +55,7 @@ from .solidworks import (
     bitmap,
     default_entities,
     instances,
+    speed,
 )
 from .solidworks.com_utils import (
     DEFAULT_COM_SETTLE_SECONDS,
@@ -228,27 +229,32 @@ _settle_seconds = settle_seconds
 OPERATION_DIALOG_SECONDS = 2.0
 
 
-def _settle_after(operation_name: str) -> None:
+def _settle_after(operation_name: str, major: int | None = None) -> None:
     """Pause after a COM operation so SolidWorks can finish its UI work.
 
     SolidWorks does part of each operation's work later, in its idle loop
     (CommandManager/task-pane refresh). Firing the next call while that is in
     progress re-enters it, and SolidWorks 2026 crashed there repeatedly under
     back-to-back API calls (COM pitfall #26). A human never drives it that
-    fast. Tunable via ``SOLIDWORKS_MCP_COM_SETTLE_SECONDS`` (every operation)
-    and ``SOLIDWORKS_MCP_DOC_SETTLE_SECONDS`` (document open/create/close).
+    fast. SolidWorks 2025 and older (``major``, the bound one's major
+    revision) never crashed so and get no pause by default
+    (``speed.default_pauses``). Tunable via ``SOLIDWORKS_MCP_COM_SETTLE_SECONDS``
+    (every operation) and ``SOLIDWORKS_MCP_DOC_SETTLE_SECONDS`` (document
+    open/create/close).
 
     Args:
         operation_name: The ``_handle_com_operation`` name just completed.
+        major: The bound SolidWorks' major revision, when known.
     """
+    com_default, doc_default = (
+        speed.default_pauses(major)
+        if major is not None
+        else (_DEFAULT_COM_SETTLE_SECONDS, _DEFAULT_DOC_SETTLE_SECONDS)
+    )
     if operation_name in _DOCUMENT_OPERATIONS:
-        pause = _settle_seconds(
-            "SOLIDWORKS_MCP_DOC_SETTLE_SECONDS", _DEFAULT_DOC_SETTLE_SECONDS
-        )
+        pause = _settle_seconds("SOLIDWORKS_MCP_DOC_SETTLE_SECONDS", doc_default)
     else:
-        pause = _settle_seconds(
-            "SOLIDWORKS_MCP_COM_SETTLE_SECONDS", _DEFAULT_COM_SETTLE_SECONDS
-        )
+        pause = _settle_seconds("SOLIDWORKS_MCP_COM_SETTLE_SECONDS", com_default)
     if pause > 0:
         time.sleep(pause)
 
@@ -1944,6 +1950,9 @@ class PyWin32Adapter(
         # (set on connect), and whether an outer call is already watched.
         self._watch_pid: int | None = None
         self._watching = False
+        # The connected SolidWorks' major revision (33 is 2025): the pauses
+        # and switches that keep it fast depend on it (``solidworks.speed``).
+        self._sw_major: int | None = None
         # The user's options automation needs off: off during each operation.
         self._user_settings = UserSettings(notes_folder())
         # The SolidWorks this server is bound to (SOLIDWORKS_MCP_PID), fixed
@@ -2057,6 +2066,14 @@ class PyWin32Adapter(
         self._unavailable = None
         pid = self._attempt(lambda: int(self.swApp.GetProcessID()))  # type: ignore[union-attr]
         self._watch_pid = pid if isinstance(pid, int) and pid > 0 else None
+        self._sw_major = speed.major_revision(
+            self._attempt(lambda: self._get_attr_or_call(self.swApp, "RevisionNumber"))
+        )
+        # Windows slows a covered or minimized SolidWorks (and a windowless
+        # server): both run at full speed whatever the screen shows.
+        if self._watch_pid is not None and not speed.unthrottle(self._watch_pid):
+            logger.debug("SolidWorks {} stays under power throttling", self._watch_pid)
+        speed.unthrottle(None)
         if isinstance(self._bound_pid, int):
             self._bound_started = process_started(self._bound_pid)
 
@@ -2289,13 +2306,17 @@ class PyWin32Adapter(
         """
         with self._user_settings.automation(self.swApp):
             try:
-                return self._timed_operation(
-                    operation_name, operation_func, *operation_args, **operation_kwargs
-                )
+                with speed.quiet_view(self, operation_name):
+                    return self._timed_operation(
+                        operation_name,
+                        operation_func,
+                        *operation_args,
+                        **operation_kwargs,
+                    )
             finally:
                 # Before the options go back: SolidWorks finishes the call's
                 # idle-time work first (pitfall #26).
-                _settle_after(operation_name)
+                _settle_after(operation_name, self._sw_major)
 
     def _timed_operation(
         self,

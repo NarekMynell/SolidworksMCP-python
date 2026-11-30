@@ -91,3 +91,43 @@ class TestSettlePause:
         result = adapter._handle_com_operation("create_part", lambda: 1)
 
         assert result.execution_time < 0.5
+
+
+class TestPausesByRevision:
+    """SolidWorks 2025 and older never crashed under back-to-back calls: no pause by default."""
+
+    @pytest.fixture
+    def sleeps(self, monkeypatch) -> list[float]:
+        recorded: list[float] = []
+        monkeypatch.setattr(
+            "solidworks_mcp.adapters.pywin32_adapter.time.sleep", recorded.append
+        )
+        monkeypatch.delenv("SOLIDWORKS_MCP_COM_SETTLE_SECONDS", raising=False)
+        monkeypatch.delenv("SOLIDWORKS_MCP_DOC_SETTLE_SECONDS", raising=False)
+        return recorded
+
+    def test_solidworks_2025_runs_without_pauses(self, adapter, sleeps) -> None:
+        adapter._sw_major = 33
+
+        adapter._handle_com_operation("create_part", lambda: 1)
+        adapter._handle_com_operation("add_line", lambda: 1)
+
+        assert sleeps == []
+
+    def test_the_environment_still_asks_for_them(
+        self, adapter, sleeps, monkeypatch
+    ) -> None:
+        adapter._sw_major = 33
+        monkeypatch.setenv("SOLIDWORKS_MCP_DOC_SETTLE_SECONDS", "2")
+
+        adapter._handle_com_operation("open_model", lambda: 1)
+
+        assert sleeps == [2.0]
+
+    def test_solidworks_2026_keeps_them(self, adapter, sleeps) -> None:
+        adapter._sw_major = 34
+
+        adapter._handle_com_operation("close_model", lambda: 1)
+        adapter._handle_com_operation("add_arc", lambda: 1)
+
+        assert sleeps == [1.0, 0.25]

@@ -194,7 +194,11 @@ class SolidWorksWeldmentsMixin:
         # the company's profile library, so a task never downloads profiles itself.
         for extra in os.environ.get(PROFILE_ROOTS_ENV, "").split(";"):
             extra = extra.strip()
-            if extra and not any(os.path.normcase(os.path.abspath(extra)) == os.path.normcase(os.path.abspath(r)) for r in roots):
+            if extra and not any(
+                os.path.normcase(os.path.abspath(extra))
+                == os.path.normcase(os.path.abspath(r))
+                for r in roots
+            ):
                 roots.append(extra)
         cached = getattr(adapter, "_weldment_library", None)
         if cached is not None and cached.roots == [
