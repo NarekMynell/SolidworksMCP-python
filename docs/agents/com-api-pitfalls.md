@@ -1447,8 +1447,12 @@ test repeats them.
 
 ## 49. Preference toggles are the user's own: off only during calls, by name
 
-`ISldWorks.SetUserPreferenceToggle` changes a system option in the user's
-Windows profile: it outlives the call, the connection and SolidWorks itself.
+`ISldWorks.SetUserPreferenceToggle` changes a system option of the running
+SolidWorks, which writes it to the user's Windows profile when it exits: it
+outlives the call, the connection and SolidWorks itself. Another SolidWorks
+running keeps its own value, and the profile is untouched until that exit (a
+registry export was identical before, during and after a change in a hidden
+instance, and after killing it: pitfall 50).
 The server switched five off on every connect (`swUserPreferenceToggle_e` 10,
 372, 520, 642, and 100 in the Fully Define helpers) and never put them back,
 so a designer's own sketching lost the Modify box on new dimensions for as
@@ -1465,11 +1469,20 @@ dialogs": those are `swBOMControlIdFromAssembly` and `swBOMControlMissingRows`.
   is left as it is, and helpers inside a call (`keep_off`) switch only options
   the call read. Disconnect makes no preference call (RPC teardown failures
   there).
-- **Several servers on one SolidWorks** (several Claude sessions) share
-  `~/.solidworks_mcp/user-settings/ledger-<major>.json`: `owed`, the user's
-  values of the options switched off, and `holders`, the adapters inside a
-  call (process id, start time, a random id). The first call in switches off
-  and notes the user's values; the last one out puts them back. A named mutex
+- **Several servers on one SolidWorks** (several Claude sessions) share its
+  ledger, `~/.solidworks_mcp/user-settings/ledger-<major>-<pid>.json`, one
+  per SolidWorks process: `owed`, the user's values of the options switched
+  off, `holders`, the adapters inside a call (process id, start time, a
+  random id), and `solidworks`, that process's id and start. The first call
+  in switches off and notes the user's values; the last one out puts them
+  back. One ledger per release, as before, let a call on one SolidWorks
+  ending under a call on another put nothing back, and the last one out put
+  the owed values back on its own SolidWorks only: a specialist's options
+  stayed off while an agent's hidden instance worked. A ledger whose
+  `solidworks` start differs (a reused process id) is ignored; at connect,
+  the ledgers of SolidWorks that have ended are removed, their options having
+  ended with them. An app that can't say its process id keeps
+  `ledger-<major>.json`, the file servers before this one share. A named mutex
   (`Local\solidworks-mcp-<hash of the folder>`) guards only this bookkeeping,
   a few COM calls: one server's long call, or a dialog left open, never holds
   up another's (an earlier design held a mutex for the whole call: a call on
@@ -1493,7 +1506,10 @@ dialogs": those are `swBOMControlIdFromAssembly` and `swBOMControlMissingRows`.
   options off was dropped by the next call, which put them back; two servers'
   overlapping calls never saw an option on. Per call (median of 20, settle
   pause 0): 11 ms with the options off and 28 ms with all six on on a fresh
-  SolidWorks; 21 and 55 ms after 64 other live tests (the receipt's run).
+  SolidWorks; 21 and 55 ms after 64 other live tests. The receipt's run
+  (2026-11-30) was bound to a hidden SolidWorks of its own, the per-process
+  ledger shared by the test and its helper servers: 3.2 ms off and 5.0 ms
+  on, 6 of the two servers' 8 calls overlapping.
   Left on as a control, 642 rescaled nothing when the server added a
   dimension; it stays in the list, as upstream had it.
 - **Hold no COM object.** `UserSettings` first cached the app with its

@@ -9,15 +9,19 @@ saved in their Windows profile, so they are off only while some server's call
 runs, and back as the user had them after.
 
 Several servers (one per Claude Code session) can drive one SolidWorks. They
-share a **ledger** per SolidWorks release in the notes folder: the user's
+share a **ledger** per SolidWorks process in the notes folder: the user's
 values of the options switched off (``owed``) and the adapters inside a call
 (``holders``). The first one in switches the options off; the last one out
-puts them back, so no server restores them under another's call. A named
-mutex guards only that bookkeeping, a few COM calls, never a whole call, so
-one session's long call or open dialog never holds up another's. A server
-killed mid-call stays a holder until its process has ended; then the next
-call or connect of any server drops it, and puts the options back if no
-holder is left.
+puts them back, so no server restores them under another's call. The ledger
+is per process because the options are: one SolidWorks's are not another's,
+and the profile gets them only when SolidWorks exits (measured, COM pitfall
+49), so a server in a call on one instance never keeps another's options off.
+A named mutex guards only that bookkeeping, a few COM calls, never a whole
+call, so one session's long call or open dialog never holds up another's. A
+server killed mid-call stays a holder until its process has ended; then the
+next call or connect of any server drops it, and puts the options back if no
+holder is left. The ledger of a SolidWorks that has ended is dropped: its
+options ended with it.
 """
 
 from __future__ import annotations
@@ -210,10 +214,11 @@ class UserSettings:
         self._persisted = True
         #: Each option's value at the start of this adapter's call (None: unread).
         self._known: dict[int, bool | None] = {}
-        #: (id of the app, its major version): never the app itself, which must not
-        #: outlive the connection (released after CoUninitialize it breaks the next
-        #: connections in the process: RPC_S_UNKNOWN_IF, pitfall 48).
-        self._release: tuple[int, str | None] | None = None
+        #: (id of the app, its major version, its process id, that process's
+        #: start): never the app itself, which must not outlive the connection
+        #: (released after CoUninitialize it breaks the next connections in the
+        #: process: RPC_S_UNKNOWN_IF, pitfall 48).
+        self._release: tuple[int, str | None, int | None, float | None] | None = None
         self._warned: set[str] = set()
 
     @contextlib.contextmanager
@@ -276,6 +281,7 @@ class UserSettings:
                     "Another server holds the options lock; the next call repairs them",
                 )
                 return {}
+            self._drop_ended_instances(app)
             ledger = self._read(app)
             restored = self._settle(app, ledger)
             self._write(app, ledger)
@@ -373,15 +379,32 @@ class UserSettings:
     # ------------------------------------------------------------------ the ledger
 
     def _path(self, app: Any) -> Path:
-        """This release's ledger: options are SolidWorks' per release."""
-        return self._folder / f"ledger-{self._version(app) or 'unknown'}.json"
+        """This SolidWorks's ledger, ``ledger-<release>-<pid>.json``.
+
+        An app that can't say its process id keeps the release's ledger,
+        ``ledger-<release>.json``, as servers before the per-process ledger did.
+        """
+        release, pid, _started = self._identity(app)
+        process = f"-{pid}" if pid else ""
+        return self._folder / f"ledger-{release or 'unknown'}{process}.json"
 
     def _read(self, app: Any) -> dict[str, Any]:
-        """The ledger, with old notes of ended servers merged in (an empty one if none)."""
+        """The ledger, with old notes of ended servers merged in (an empty one if none).
+
+        A ledger left by an ended SolidWorks whose process id this one now has
+        (another start time) is not this one's: it reads as empty.
+        """
         ledger: dict[str, Any] = {"owed": {}, "holders": []}
         path = self._path(app)
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
+            if not _same_start(data.get("solidworks"), self._identity(app)[2]):
+                self._warn(
+                    "reused",
+                    f"Ignoring {path.name}: it is an ended SolidWorks's with the same "
+                    "process id, whose options ended with it",
+                )
+                data = {}
             ledger["owed"] = {
                 int(t): v
                 for t, v in dict(data.get("owed") or {}).items()
@@ -427,10 +450,13 @@ class UserSettings:
                 path.unlink(missing_ok=True)
                 return True
             self._folder.mkdir(parents=True, exist_ok=True)
-            document = {
+            document: dict[str, Any] = {
                 "owed": {str(t): v for t, v in ledger["owed"].items()},
                 "holders": ledger["holders"],
             }
+            _release, pid, started = self._identity(app)
+            if pid:
+                document["solidworks"] = {"pid": pid, "started": started}
             temporary = path.with_suffix(f".{self.id}.tmp")
             temporary.write_text(json.dumps(document), encoding="utf-8")
             os.replace(temporary, path)
@@ -448,11 +474,46 @@ class UserSettings:
             self._started = process_started()
         return float(self._started or 0.0)
 
-    def _version(self, app: Any) -> str | None:
-        """SolidWorks' major version (``33`` for 2025), read once per connection."""
+    def _identity(self, app: Any) -> tuple[str | None, int | None, float | None]:
+        """SolidWorks's major version, process id and its start, read once per connection."""
         if self._release is None or self._release[0] != id(app):
-            self._release = (id(app), _version(app))
-        return self._release[1]
+            pid = _process_id(app)
+            started = process_started(pid) if pid else None
+            self._release = (id(app), _version(app), pid, started)
+        return self._release[1], self._release[2], self._release[3]
+
+    def _drop_ended_instances(self, app: Any) -> None:
+        """Remove this release's ledgers of SolidWorks processes that have ended.
+
+        Their options ended with them (a SolidWorks killed writes nothing to
+        the profile), so what they owed is let go, with a warning.
+        """
+        release, pid, _started = self._identity(app)
+        if not pid:
+            return
+        for path in sorted(self._folder.glob(f"ledger-{release or 'unknown'}-*.json")):
+            other = path.stem.rsplit("-", 1)[-1]
+            if not other.isdigit() or int(other) == pid:
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                instance = data.get("solidworks") or {}
+                started = instance.get("started")
+                owed = data.get("owed") or {}
+            except (OSError, ValueError, TypeError, AttributeError):
+                started, owed = None, {}
+            if self._alive(
+                int(other), float(started) if isinstance(started, int | float) else None
+            ):
+                continue
+            if owed:
+                logger.warning(
+                    "SolidWorks {} has ended; the options it owed ended with it: {}",
+                    other,
+                    owed,
+                )
+            with contextlib.suppress(OSError):
+                path.unlink()
 
     def forget(self) -> None:
         """Forget the connection (on disconnect): a next app may reuse the old one's id."""
@@ -488,6 +549,35 @@ def keep_off(adapter: Any, toggles: tuple[int, ...]) -> None:
     app = getattr(adapter, "swApp", None)
     if isinstance(settings, UserSettings) and app is not None:
         settings.keep_off(app, toggles)
+
+
+def _process_id(app: Any) -> int | None:
+    """SolidWorks's process id (``ISldWorks::GetProcessID``), or None.
+
+    COM answers an int; anything else (a test double's) counts as unknown.
+    """
+    try:
+        raw = app.GetProcessID
+        raw = raw() if callable(raw) else raw
+    except Exception:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw <= 0:
+        return None
+    return int(raw)
+
+
+def _same_start(instance: Any, started: float | None) -> bool:
+    """Whether a ledger's ``solidworks`` entry is this process's (by start time).
+
+    Only a known, different start says no: a ledger without the entry, or a
+    start that can't be read, counts as this one's.
+    """
+    noted = instance.get("started") if isinstance(instance, dict) else None
+    if not isinstance(noted, int | float) or started is None:
+        return True
+    if math.isnan(float(noted)) or math.isnan(started):
+        return True
+    return abs(float(noted) - started) <= _SAME_START
 
 
 def _version(app: Any) -> str | None:

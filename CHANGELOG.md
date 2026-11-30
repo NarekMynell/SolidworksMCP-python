@@ -255,6 +255,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A call on one SolidWorks no longer leaves another's options off.** The
+  servers shared one ledger per release, but each SolidWorks process keeps
+  its own options (a change in one leaves another running one, and the
+  profile, alone until it exits: measured). A specialist's call ending under
+  an agent's call on a hidden instance put nothing back, and the last one
+  out put the values back on its own SolidWorks only. Each SolidWorks now
+  has its own ledger, `ledger-<major>-<pid>.json`; a reused process id
+  starts a fresh one, and the ledgers of SolidWorks that have ended are
+  removed at connect. Servers on one SolidWorks share its ledger as before:
+  checked live with two helper servers and a killed one on a hidden
+  instance (`docs/proofs/user-settings.json`). Restart every Claude Code
+  session after updating: an older server still uses `ledger-<major>.json`.
 - **The user's SolidWorks options come back after every call.** Connecting
   switched four sketch options off for good (Input dimension value,
   on-screen numeric input, Create dimension only when value is entered,

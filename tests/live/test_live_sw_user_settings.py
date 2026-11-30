@@ -57,11 +57,11 @@ def _keys(options: dict[int, bool]) -> dict[str, bool]:
     return {str(t): v for t, v in options.items()}
 
 
-def _holders(release: str | None) -> list[dict[str, Any]]:
-    """The ledger's holders whose process still runs."""
+def _holders(adapter: Any) -> list[dict[str, Any]]:
+    """The holders whose process still runs, in the ledger of the adapter's SolidWorks."""
     from solidworks_mcp.adapters.solidworks import user_settings
 
-    path = user_settings.notes_folder() / f"ledger-{release or 'unknown'}.json"
+    path = adapter._user_settings._path(adapter.swApp)
     try:
         holders = json.loads(path.read_text(encoding="utf-8")).get("holders") or []
     except (OSError, ValueError):
@@ -80,7 +80,7 @@ def _set(adapter: Any, values: dict[int, bool], release: str | None) -> None:
 
     lock = user_settings.lock_for(user_settings.notes_folder())
     with lock.held(30) as taken:
-        if not taken or _holders(release):
+        if not taken or _holders(adapter):
             pytest.skip(
                 "another server's call holds the options: not the user's values now"
             )
@@ -204,7 +204,7 @@ async def test_options_are_off_in_each_call_and_back_after_it(
             ready = _line(killed).split()
             killed_pid = int(ready[2]) if len(ready) == 3 else None
             entered = _line(killed) == "inside killed"
-            held_by = [h["pid"] for h in _holders(release)]
+            held_by = [h["pid"] for h in _holders(adapter)]
             while_held = _read(adapter)
             killed.kill()
             killed.wait(30)
@@ -216,7 +216,7 @@ async def test_options_are_off_in_each_call_and_back_after_it(
             "after_the_kill", lambda: _read(adapter)
         )
         after_kill = _read(adapter)
-        held_after = [h["pid"] for h in _holders(release)]
+        held_after = [h["pid"] for h in _holders(adapter)]
 
         # 4. Two servers at once.
         outs = [tmp_path / "a.json", tmp_path / "b.json"]

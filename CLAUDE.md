@@ -261,8 +261,9 @@ updated 2026-04-24.
   hand (Tools > Options > System Options > General > Input dimension value is
   off), or another option of `user_settings.AUTOMATION_OFF` stays off.
 - **Cause:** a server was killed mid-call (Claude Code closed during a tool
-  call): it stays a holder in `~/.solidworks_mcp/user-settings/ledger-<major>.json`
-  until its process has ended. Or the options were switched off by a server
+  call): it stays a holder in that SolidWorks's ledger,
+  `~/.solidworks_mcp/user-settings/ledger-<major>-<pid>.json`, until its
+  process has ended. Or the options were switched off by a server
   older than the ledger, which kept no record of the user's values.
 - **Fix:** any server's next call or connect puts them back once the killed
   process has ended (restart Claude Code). Options an older server switched off

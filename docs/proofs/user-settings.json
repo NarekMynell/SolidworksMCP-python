@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-11-26T18:02:27.266512+00:00",
+  "checked_at": "2026-11-30T07:15:39.403870+00:00",
   "solidworks": "33.4.0",
-  "commit": "718fc85 + uncommitted src changes",
+  "commit": "d64c49b + uncommitted src changes",
   "users_options": {
-    "10": false,
-    "100": false,
+    "10": true,
+    "100": true,
     "353": false,
-    "372": false,
-    "520": false,
-    "642": false
+    "372": true,
+    "520": true,
+    "642": true
   },
   "steps": {
     "create_part": {
@@ -230,10 +230,10 @@
     "second_line_rescaled": false
   },
   "killed_server": {
-    "pid": 19288,
+    "pid": 18808,
     "entered_its_call": true,
     "holders_while_its_call_held": [
-      19288
+      18808
     ],
     "options_while_its_call_held": {
       "10": false,
@@ -256,11 +256,11 @@
   },
   "two_servers": {
     "calls": 8,
-    "overlapping_calls": 4,
+    "overlapping_calls": 6,
     "rows": [
       {
-        "start": 1795716173.5260928,
-        "end": 1795716174.0471635,
+        "start": 1796022962.4833562,
+        "end": 1796022962.98482,
         "at_start": {
           "10": false,
           "100": false,
@@ -279,8 +279,8 @@
         }
       },
       {
-        "start": 1795716174.077771,
-        "end": 1795716174.5912795,
+        "start": 1796022963.0027924,
+        "end": 1796022963.503943,
         "at_start": {
           "10": false,
           "100": false,
@@ -299,8 +299,8 @@
         }
       },
       {
-        "start": 1795716174.6261663,
-        "end": 1795716175.1431587,
+        "start": 1796022963.5113926,
+        "end": 1796022964.0124626,
         "at_start": {
           "10": false,
           "100": false,
@@ -319,8 +319,8 @@
         }
       },
       {
-        "start": 1795716175.1808105,
-        "end": 1795716175.6977544,
+        "start": 1796022964.0194852,
+        "end": 1796022964.5206084,
         "at_start": {
           "10": false,
           "100": false,
@@ -339,8 +339,8 @@
         }
       },
       {
-        "start": 1795716173.498123,
-        "end": 1795716174.014969,
+        "start": 1796022962.4923928,
+        "end": 1796022962.9941723,
         "at_start": {
           "10": false,
           "100": false,
@@ -359,8 +359,8 @@
         }
       },
       {
-        "start": 1795716174.0503888,
-        "end": 1795716174.5671074,
+        "start": 1796022963.013217,
+        "end": 1796022963.5139787,
         "at_start": {
           "10": false,
           "100": false,
@@ -379,8 +379,8 @@
         }
       },
       {
-        "start": 1795716174.6129053,
-        "end": 1795716175.12199,
+        "start": 1796022963.5199084,
+        "end": 1796022964.021055,
         "at_start": {
           "10": false,
           "100": false,
@@ -399,8 +399,8 @@
         }
       },
       {
-        "start": 1795716175.1607919,
-        "end": 1795716175.6766715,
+        "start": 1796022964.028057,
+        "end": 1796022964.5293195,
         "at_start": {
           "10": false,
           "100": false,
@@ -434,23 +434,23 @@
   },
   "cost_per_call_ms": {
     "options_on_ms": {
-      "median": 54.522,
-      "max": 64.98,
+      "median": 4.997,
+      "max": 6.138,
       "calls": 20
     },
     "options_off_ms": {
-      "median": 20.634,
-      "max": 27.599,
+      "median": 3.225,
+      "max": 7.359,
       "calls": 20
     }
   },
   "users_options_after_test": {
-    "10": false,
-    "100": false,
+    "10": true,
+    "100": true,
     "353": false,
-    "372": false,
-    "520": false,
-    "642": false
+    "372": true,
+    "520": true,
+    "642": true
   },
   "checks": {
     "every step succeeded": true,

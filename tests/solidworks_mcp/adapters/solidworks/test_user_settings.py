@@ -721,3 +721,143 @@ class TestAdapterOperations:
             "set 100 True",
             "set 353 True",
         ]
+
+
+# ---------------------------------------------------------------- one ledger per SolidWorks
+
+
+class InstanceApp(FakeApp):
+    """A fake SolidWorks that says its process id."""
+
+    def __init__(self, pid: int, toggles: dict[int, bool]) -> None:
+        super().__init__(toggles)
+        self.pid = pid
+
+    def GetProcessID(self) -> int:  # noqa: N802 - COM name
+        return self.pid
+
+
+#: Start times of the fake SolidWorks processes, by process id.
+_STARTS = {4001: 1000.0, 4002: 2000.0}
+
+
+@pytest.fixture
+def instance_starts(monkeypatch: pytest.MonkeyPatch) -> dict[int, float]:
+    starts = dict(_STARTS)
+    real = user_settings.process_started
+
+    def started(pid: int | None = None) -> float | None:
+        return real(pid) if pid is None else starts.get(pid)
+
+    monkeypatch.setattr(user_settings, "process_started", started)
+    return starts
+
+
+def test_each_solidworks_has_its_own_ledger_so_calls_on_two_never_mix(
+    tmp_path: Path, instance_starts: dict[int, float]
+) -> None:
+    """A call on one SolidWorks ending under another's call on a second puts its own back."""
+    user, agent = InstanceApp(4001, _users()), InstanceApp(4002, _users())
+    a, b = UserSettings(tmp_path), UserSettings(tmp_path)
+
+    with a.automation(user):
+        with b.automation(agent):
+            ledgers = sorted(p.name for p in tmp_path.glob("ledger-*.json"))
+            assert ledgers == ["ledger-33-4001.json", "ledger-33-4002.json"]
+            noted = json.loads((tmp_path / "ledger-33-4002.json").read_text("utf-8"))
+            assert noted["solidworks"] == {"pid": 4002, "started": 2000.0}
+        assert agent.toggles == _users()  # back although a's call still runs
+        assert user.toggles[10] is False
+    assert user.toggles == _users()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_two_servers_on_one_solidworks_share_its_ledger(
+    tmp_path: Path, instance_starts: dict[int, float]
+) -> None:
+    app = InstanceApp(4001, _users())
+    first, second = UserSettings(tmp_path), UserSettings(tmp_path)
+
+    with first.automation(app):
+        with second.automation(app):
+            holders = json.loads((tmp_path / "ledger-33-4001.json").read_text("utf-8"))
+            assert len(holders["holders"]) == 2
+    # first left while second held: nothing came back until second left
+    assert app.toggles == _users()
+    assert [v for t, v in app.sets if t == 10] == [False, True]
+
+
+def test_a_ledger_of_an_ended_solidworks_with_this_ones_process_id_is_ignored(
+    tmp_path: Path, instance_starts: dict[int, float]
+) -> None:
+    document = {
+        "owed": {"10": True},
+        "holders": [],
+        "solidworks": {"pid": 4001, "started": 500.0},  # an earlier process
+    }
+    (tmp_path / "ledger-33-4001.json").write_text(json.dumps(document), "utf-8")
+    app = InstanceApp(4001, {10: False})
+
+    with _warnings() as lines:
+        assert UserSettings(tmp_path).recover(app) == {}
+
+    assert app.toggles == {10: False}
+    assert any("ended SolidWorks's with the same process id" in m for m in lines)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_ledgers_of_ended_solidworks_are_dropped_at_connect(
+    tmp_path: Path, instance_starts: dict[int, float]
+) -> None:
+    ended = {"owed": {"10": True}, "holders": [], "solidworks": {"pid": 4999}}
+    (tmp_path / "ledger-33-4999.json").write_text(json.dumps(ended), "utf-8")
+    (tmp_path / "ledger-33-4002.json").write_text("not json", "utf-8")
+    (tmp_path / "ledger-33-x.json").write_text("{}", "utf-8")
+    (tmp_path / "ledger-33.json").write_text(
+        json.dumps(ended), "utf-8"
+    )  # older servers'
+
+    def alive(pid: int, _started: float | None) -> bool:
+        return pid == 4002
+
+    app = InstanceApp(4001, {10: False})
+    with _warnings() as lines:
+        UserSettings(tmp_path, alive=alive).recover(app)
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "ledger-33-4002.json",
+        "ledger-33-x.json",
+        "ledger-33.json",
+    ]
+    assert app.toggles == {10: False}  # an ended one's options aren't this one's
+    assert any("SolidWorks 4999 has ended" in m for m in lines)
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [(4001, 4001), (lambda: 4001, 4001), (0, None), (True, None), ("4001", None)],
+)
+def test_the_process_id_is_a_real_int_or_unknown(answer: Any, expected: Any) -> None:
+    app = Mock()
+    app.GetProcessID = answer
+    assert user_settings._process_id(app) == expected
+    assert user_settings._process_id(Mock()) is None  # a double's Mock answer
+    assert user_settings._process_id(FakeApp({})) is None  # no such member
+
+
+@pytest.mark.parametrize(
+    ("instance", "started", "same"),
+    [
+        (None, 1000.0, True),
+        ({"started": 1000.0}, 1000.004, True),
+        ({"started": 1000.0}, 1001.0, False),
+        ({"started": 1000.0}, None, True),
+        ({"started": "x"}, 1000.0, True),
+        ({"started": math.nan}, 1000.0, True),
+        ({"started": 1000.0}, math.nan, True),
+    ],
+)
+def test_a_start_time_tells_a_reused_process_id(
+    instance: Any, started: float | None, same: bool
+) -> None:
+    assert user_settings._same_start(instance, started) is same
