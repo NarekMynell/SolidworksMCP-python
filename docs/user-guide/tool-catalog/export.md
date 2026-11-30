@@ -1,10 +1,10 @@
 # Export Tools
 
-Convert SolidWorks models to industry-standard interchange and manufacturing formats: STEP, IGES, STL, PDF, DWG, and raster images. To export many files, call the export tool once per file.
+Convert SolidWorks models to industry-standard interchange and manufacturing formats: STEP, IGES, STL, GLB, PDF, DWG, and raster images. To export many files, call the export tool once per file.
 
 > **Prerequisite:** An active document or a valid file path to an existing model.
 
-**Total tools in this category: 6**
+**Total tools in this category: 7**
 
 ---
 
@@ -75,6 +75,32 @@ Write a STL copy of the active document; it stays open on its own file.
 {
   "file_path": "C:\\Temp\\mcp_demo\\part.sldprt",
   "format_type": "step"
+}
+```
+
+---
+
+### `export_glb`
+
+Write a GLB (binary glTF 2.0) copy of a part or assembly, for a 3D viewer such as a browser's.
+
+**Prerequisite:** An open part or assembly: the active one, or the open one `model_path` names. That one is made active for the export, then the document active before is made active again.
+
+SolidWorks picks glTF from the `.glb` extension; its API has no constant for it (checked in the SolidWorks 2025 type library and API help). The reply gives `size_bytes`, read from the file, and `glb_version`, from its header, which is checked: a file that isn't GLB 2.0 is an error. Another extension, or a relative path, is refused as invalid input.
+
+**Parameters:**
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `file_path` | `str` | ✅ |  | Absolute path of the .glb file to write; its folder is created, and a file already there is replaced |
+| `model_path` | `str?` | — | `null` | Full path or window title of an open part or assembly to export; the active document when left out |
+
+**Sample call:**
+
+```json
+{
+  "file_path": "C:\\Temp\\mcp_demo\\bracket.glb",
+  "model_path": "C:\\Temp\\mcp_demo\\bracket.SLDPRT"
 }
 ```
 

@@ -2912,8 +2912,11 @@ class PyWin32Adapter(
                 "pdf": 3,  # swSaveAsPDF
                 "dwg": 4,  # swSaveAsDWG
                 "jpg": 5,  # swSaveAsJPEG
-                "glb": 41,  # swSaveAsGLTF (binary GLTF, SW 2023+)
-                "gltf": 41,  # same enum value, text GLTF
+                # glTF has no constant in the SolidWorks 2025 type library or
+                # API help: the extension picks it, as for every format here
+                # (the values are never passed). export_glb's live test.
+                "glb": 41,  # binary glTF 2.0
+                "gltf": 41,  # text glTF
             }
 
             format_lower = format_type.lower()

@@ -1,6 +1,6 @@
 # Tools Overview
 
-The SolidWorks MCP Server provides 182 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
+The SolidWorks MCP Server provides 183 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
 
 ## Read this first
 
@@ -131,9 +131,9 @@ These read SolidWorks' installed files and never start it
 
     ---
 
-    STEP, IGES, STL, PDF, DWG and images.
+    STEP, IGES, STL, GLB, PDF, DWG and images.
 
-    [**6 tools available** :octicons-arrow-right-24:](tool-catalog/export.md)
+    [**7 tools available** :octicons-arrow-right-24:](tool-catalog/export.md)
 
 - :material-folder-open:{ .lg .middle } **File Management**
 
@@ -141,7 +141,7 @@ These read SolidWorks' installed files and never start it
 
     Open, save, switch and inspect documents; the feature tree, configurations and the current selection; Pack and Go.
 
-    [**21 tools available** :octicons-arrow-right-24:](tool-catalog/file-management.md)
+    [**20 tools available** :octicons-arrow-right-24:](tool-catalog/file-management.md)
 
 - :material-code-braces:{ .lg .middle } **VBA Generation**
 
@@ -201,7 +201,7 @@ These read SolidWorks' installed files and never start it
 
 </div>
 
-**Total: 182 Tools**
+**Total: 183 Tools**
 
 ## Deprecated tools
 

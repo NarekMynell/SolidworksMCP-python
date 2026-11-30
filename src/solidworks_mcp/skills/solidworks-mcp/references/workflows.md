@@ -290,4 +290,5 @@ views' outlines from `check_drawing` to work out the points.
 `export_step`, `export_stl` and the other `export_*` tools write the active
 document; the file extension decides the format, so name it to match.
 `export_image` saves a picture in a chosen view: useful to show the user the
-result.
+result. `export_glb` writes a GLB for a 3D viewer, of the active document or
+of an open one named by `model_path`, and gives the file's size.

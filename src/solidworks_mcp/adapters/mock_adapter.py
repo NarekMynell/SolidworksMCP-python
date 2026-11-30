@@ -7,10 +7,12 @@ when SolidWorks is not available.
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import os
 import random
 import re
+import struct
 import uuid
 from collections.abc import Callable
 from datetime import datetime
@@ -107,6 +109,28 @@ _DEFAULT_ASSEMBLY_COMPONENTS: dict[str, dict[str, Any]] = {
 
 #: The mock adapter's Hole Wizard library.
 _MOCK_HOLES = sample_library()
+
+
+def mock_glb() -> bytes:
+    """A minimal valid GLB 2.0: its header and a JSON chunk with an empty scene.
+
+    The mock's ``export_file`` writes it for ``glb``, so ``export_glb``'s
+    header check passes in mock mode (it is no geometry).
+    """
+    document = json.dumps(
+        {
+            "asset": {"version": "2.0", "generator": "solidworks-mcp mock"},
+            "scene": 0,
+            "scenes": [{"nodes": []}],
+        }
+    ).encode("utf-8")
+    document += b" " * (-len(document) % 4)  # chunks are 4-byte aligned
+    length = 12 + 8 + len(document)
+    return (
+        struct.pack("<4sII", b"glTF", 2, length)
+        + struct.pack("<I4s", len(document), b"JSON")
+        + document
+    )
 
 
 class _BoolCallable:
@@ -2985,6 +3009,12 @@ class MockSolidWorksAdapter(
         self._operation_count += 1
 
         # Write a minimal placeholder file so callers that check existence get a valid result
+        if format_lower == "glb":
+            import pathlib
+
+            out = pathlib.Path(file_path)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(mock_glb())
         if format_lower == "stl":
             import pathlib
 

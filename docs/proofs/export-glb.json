@@ -1,0 +1,111 @@
+{
+  "checked_at": "2026-11-30T07:24:15.620371+00:00",
+  "solidworks": "33.4.0",
+  "commit": "3861c87 + uncommitted src changes",
+  "visible": false,
+  "part": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-625\\test_a_block_and_an_assembly_o0\\not\\yet\\glb_block.glb",
+      "format": "GLB",
+      "size_bytes": 4480,
+      "glb_version": 2,
+      "model": "glb_block.SLDPRT",
+      "reactivated": null
+    },
+    "seconds": 2.048,
+    "file": {
+      "size_bytes": 4480,
+      "magic": "glTF",
+      "version": 2,
+      "header_length": 4480,
+      "chunks": [
+        "JSON",
+        "BIN"
+      ],
+      "bin_matches_buffer": true,
+      "asset": {
+        "generator": "SOLIDWORKSGLTF",
+        "version": "2.0"
+      },
+      "meshes": 1,
+      "mesh_nodes": 1,
+      "triangles": 12,
+      "size_m": [
+        0.03,
+        0.01,
+        0.03
+      ]
+    },
+    "expected_mm": [
+      30.0,
+      30.0,
+      10.0
+    ]
+  },
+  "assembly": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-625\\test_a_block_and_an_assembly_o0\\glb_pair.glb",
+      "format": "GLB",
+      "size_bytes": 7552,
+      "glb_version": 2,
+      "model": "glb_pair.SLDASM",
+      "reactivated": "glb_block.SLDPRT"
+    },
+    "seconds": 7.141,
+    "file": {
+      "size_bytes": 7552,
+      "magic": "glTF",
+      "version": 2,
+      "header_length": 7552,
+      "chunks": [
+        "JSON",
+        "BIN"
+      ],
+      "bin_matches_buffer": true,
+      "asset": {
+        "generator": "SOLIDWORKSGLTF",
+        "version": "2.0"
+      },
+      "meshes": 2,
+      "mesh_nodes": 2,
+      "triangles": 24,
+      "size_m": [
+        0.09,
+        0.01,
+        0.03
+      ]
+    },
+    "expected_mm": [
+      90.0,
+      30.0,
+      10.0
+    ],
+    "active_after": "glb_block.SLDPRT"
+  },
+  "other_extension": {
+    "error_type": "invalid_input",
+    "message": "Invalid input: file_path: Value error, export_glb writes .glb files, not .stl; other formats have their own export tools",
+    "written": false
+  },
+  "checks": {
+    "part: the tool succeeded": true,
+    "part: GLB 2.0 header, its length the file's": true,
+    "part: a JSON and a BIN chunk": true,
+    "part: glTF 2.0": true,
+    "part: the reply's size is the file's": true,
+    "assembly: the tool succeeded": true,
+    "assembly: GLB 2.0 header, its length the file's": true,
+    "assembly: a JSON and a BIN chunk": true,
+    "assembly: glTF 2.0": true,
+    "assembly: the reply's size is the file's": true,
+    "part: its folder was made": true,
+    "part: one placed mesh, 12 triangles or more": true,
+    "part: 30 x 30 x 10 mm, in metres": true,
+    "assembly: two placed meshes": true,
+    "assembly: 90 x 30 x 10 mm overall, in metres": true,
+    "assembly: exported by model_path": true,
+    "assembly: the block active again": true,
+    ".stl refused, nothing written": true
+  },
+  "passed": true
+}

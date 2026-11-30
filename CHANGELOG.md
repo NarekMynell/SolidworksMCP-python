@@ -63,6 +63,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SolidWorks whose process ends is reported the same way, never replaced.
   Checked live on SolidWorks 2025 SP4 with a hidden instance of the test's
   own (`docs/proofs/solidworks-instances.json`).
+- **`export_glb`: a GLB (binary glTF 2.0) for a 3D viewer**, of the active
+  part or assembly, or of an open one `model_path` names (made active for
+  the export, then the one active before is made active again). It creates
+  the folder, refuses another extension or a relative path, checks the
+  written file's GLB header, and returns `size_bytes` and `glb_version`; the
+  mock adapter writes a minimal GLB. 183 tools. SolidWorks picks glTF from
+  the `.glb` extension: its 2025 type library and API help have no constant
+  for it (the adapter's comment named an `swSaveAsGLTF` that doesn't exist).
+  Stable: checked live on SolidWorks 2025 SP4 in a hidden instance, a
+  30 x 30 x 10 mm block (4480 bytes, 1 mesh, 12 triangles, 0.03 x 0.01 x
+  0.03 m) and an assembly of two (7552 bytes, 2 meshes, 0.09 x 0.01 x
+  0.03 m) (`docs/proofs/export-glb.json`).
 - **Multi-body tools** (queue item 35): `list_bodies` names a part's solid
   bodies with each one's volume and bounding box; `combine_bodies` adds,
   subtracts or keeps the common volume of bodies (a mould core: a block

@@ -1,9 +1,13 @@
 """Export tools for SolidWorks MCP Server.
 
 Provides tools for exporting SolidWorks models to various formats including STEP, IGES,
-STL, PDF, DWG, and image formats.
+STL, GLB, PDF, DWG, and image formats.
 """
 
+import ntpath
+import os
+import struct
+from pathlib import Path, PureWindowsPath
 from typing import Any, TypeVar
 
 from fastmcp import FastMCP
@@ -12,6 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 from ..adapters.base import SolidWorksAdapter
 from .input_compat import CompatInput
 from .tool_boundary import (
+    ToolOperationError,
     UnsupportedOperationError,
     normalize_input,
     require_success,
@@ -131,6 +136,79 @@ class ExportImageInput(CompatInput):
             width, height = self.resolution.lower().split("x", 1)
             self.width = int(width)
             self.height = int(height)
+
+
+class ExportGlbInput(CompatInput):
+    """Input schema for ``export_glb``.
+
+    Attributes:
+        file_path (str): The .glb file to write, as an absolute path.
+        model_path (str | None): An open document to export; the active one
+            when None.
+    """
+
+    file_path: str = Field(
+        description=(
+            "Absolute path of the .glb file to write; its folder is created, "
+            "and a file already there is replaced"
+        )
+    )
+    model_path: str | None = Field(
+        default=None,
+        description=(
+            "Full path or window title of an open part or assembly to export; "
+            "the active document when left out"
+        ),
+    )
+
+    @field_validator("file_path")
+    @classmethod
+    def _absolute_glb(cls, value: str) -> str:
+        """An absolute path ending in .glb: a GLB is all this tool writes."""
+        text = str(value).strip()
+        suffix = PureWindowsPath(text).suffix.lower()
+        if suffix != ".glb":
+            raise ValueError(
+                f"export_glb writes .glb files, not {suffix or 'a path without one'}"
+                "; other formats have their own export tools"
+            )
+        if not (PureWindowsPath(text).is_absolute() or os.path.isabs(text)):
+            raise ValueError(f"{text!r} is not absolute; give the full path")
+        return text
+
+
+def _names(document: dict[str, Any] | None, needle: str) -> bool:
+    """Whether ``needle`` names an open document: its title, path or file name."""
+    if not document:
+        return False
+    path = str(document.get("path") or "")
+    candidates = {str(document.get("title") or ""), path, ntpath.basename(path)}
+    return needle.strip().lower() in {c.lower() for c in candidates if c}
+
+
+def _glb_header(path: Path) -> tuple[int, int]:
+    """The size and glTF version of a GLB file, from its 12-byte header.
+
+    Raises:
+        ToolOperationError: There is no file, or it isn't a GLB 2.0 whose
+            header gives its length.
+    """
+    if not path.is_file():
+        raise ToolOperationError(
+            f"SolidWorks reported the export done, but there is no file at {path}"
+        )
+    size = path.stat().st_size
+    with path.open("rb") as handle:
+        header = handle.read(12)
+    if len(header) < 12 or header[:4] != b"glTF":
+        raise ToolOperationError(f"{path} is not a GLB file: it has no glTF header")
+    version, length = struct.unpack("<II", header[4:])
+    if version != 2 or length != size:
+        raise ToolOperationError(
+            f"{path} is not a valid GLB 2.0 file: version {version}, header length "
+            f"{length} bytes, file {size} bytes"
+        )
+    return size, version
 
 
 def _file_input(input_data: Any, format_type: str) -> Any:
@@ -312,6 +390,89 @@ async def register_export_tools(
         return reply
 
     @mcp.tool()
+    async def export_glb(input_data: ExportGlbInput) -> dict[str, Any]:
+        """Write a GLB (binary glTF 2.0) copy of a part or assembly, for a 3D viewer.
+
+        Use it to show a model in a browser or a glTF viewer; an assembly is exported
+        whole. For another CAD system use `export_step`; for 3D printing `export_stl`.
+        Needs: an open part or assembly, the active one unless `model_path` names
+        another open one (`list_open_documents` lists them); that one is made active
+        for the export, then the one active before is made active again. Changes:
+        writes the file, creating its folder and replacing a file already there; the
+        documents are unchanged. Returns: `export` with `file_path`, `format`,
+        `size_bytes`, `glb_version` (2), `model` (the document exported) and
+        `reactivated` (the document made active again, or null).
+
+        Args:
+            input_data: The export. `file_path` (absolute, ending in .glb) is
+                required; `model_path` (an open document's path or title) is
+                optional.
+
+        Returns:
+            dict[str, Any]: The file written and its size.
+        """
+        input_data = normalize_input(input_data, ExportGlbInput)
+        target = Path(input_data.file_path)
+        wanted = input_data.model_path
+        listed = await adapter.list_open_documents()
+        if wanted:
+            require_success(listed, context="Failed to list the open documents")
+        documents = list(listed.data or []) if listed.is_success else []
+        active = next((d for d in documents if d.get("is_active")), None)
+        document = active
+        if wanted and not _names(active, wanted):
+            document = next((d for d in documents if _names(d, wanted)), None)
+            if document is None:
+                open_titles = ", ".join(str(d.get("title")) for d in documents)
+                raise ToolOperationError(
+                    f"No open document matches {wanted!r}. Open: {open_titles or 'none'}"
+                )
+        if document and document.get("type") == "Drawing":
+            raise ToolOperationError(
+                "export_glb needs a part or assembly document; "
+                f"{document.get('title')} is a drawing"
+            )
+        switch = document is not active  # only when model_path names another
+        if switch:
+            require_success(
+                await adapter.activate_document(wanted or ""),
+                context=f"Failed to make {wanted} active for the export",
+            )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        exported = await adapter.export_file(str(target), "glb")
+        reactivated = None
+        warning = None
+        if switch and active is not None:
+            again = await adapter.activate_document(
+                str(active.get("path") or active.get("title") or "")
+            )
+            if again.is_success:
+                reactivated = active.get("title")
+            else:
+                warning = (
+                    f"{active.get('title')}, active before the export, could not be "
+                    f"made active again: {again.error}"
+                )
+        result = require_success(exported, context="Failed to export GLB")
+        size, version = _glb_header(target)
+        reply: dict[str, Any] = {
+            "status": "success",
+            "message": f"Exported GLB ({size} bytes): {target}",
+            "export": {
+                "file_path": str(target),
+                "format": "GLB",
+                "size_bytes": size,
+                "glb_version": version,
+                "model": document.get("title") if document else None,
+                "reactivated": reactivated,
+            },
+            "execution_time": result.execution_time,
+        }
+        if warning:
+            reply["warning"] = warning
+        return reply
+
+    @mcp.tool()
     async def export_pdf(input_data: ExportFileInput) -> dict[str, Any]:
         """Write a PDF copy of the active document; it stays open on its own file.
 
@@ -453,5 +614,5 @@ async def register_export_tools(
             "export_file; no image was exported."
         )
 
-    tool_count = 6  # Number of tools registered
+    tool_count = 7  # Number of tools registered
     return tool_count

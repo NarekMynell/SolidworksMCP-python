@@ -1,8 +1,8 @@
 {
  "tools": {
-  "total": 182,
+  "total": 183,
   "by_level": {
-   "stable": 165,
+   "stable": 166,
    "beta": 9,
    "experimental": 0,
    "planned": 0,
@@ -603,6 +603,13 @@
     "level": "stable",
     "reason": "",
     "summary": "Export the active part's cutting blank to DXF or DWG, for a laser, plasma or waterjet table."
+   },
+   {
+    "name": "export_glb",
+    "family": "export",
+    "level": "stable",
+    "reason": "",
+    "summary": "Write a GLB (binary glTF 2.0) copy of a part or assembly, for a 3D viewer."
    },
    {
     "name": "export_iges",
