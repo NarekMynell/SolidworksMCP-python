@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -235,6 +236,38 @@ def test_build_adapter_config_values() -> None:
     assert adapter_cfg["debug"] is True
     assert adapter_cfg["timeout"] == 30
     assert adapter_cfg["retry_attempts"] == 3
+    assert adapter_cfg["pid"] is None
+
+
+def test_a_pid_in_the_config_reaches_the_adapter() -> None:
+    """A config file's ``pid`` (or SOLIDWORKS_MCP_PID) binds the adapter: never unbound by accident."""
+    from solidworks_mcp.adapters.solidworks.instances import pid_setting
+
+    adapter_cfg = AdapterFactory()._build_adapter_config(_base_config(pid=13388))
+
+    assert adapter_cfg["pid"] == 13388
+    assert pid_setting(adapter_cfg, {}) == 13388
+
+
+def test_the_servers_config_carries_the_pid_from_the_environment_or_a_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    import json
+
+    from solidworks_mcp.adapters.solidworks.instances import pid_setting
+    from solidworks_mcp.config import SolidWorksMCPConfig, load_config
+
+    monkeypatch.setenv("SOLIDWORKS_MCP_PID", "13388")
+    from_env = AdapterFactory()._build_adapter_config(SolidWorksMCPConfig.from_env())
+    monkeypatch.delenv("SOLIDWORKS_MCP_PID")
+    config_file = tmp_path / "server.json"
+    config_file.write_text(
+        json.dumps({"pid": 4242, "data_dir": str(tmp_path)}), encoding="utf-8"
+    )
+    from_file = AdapterFactory()._build_adapter_config(load_config(str(config_file)))
+
+    assert pid_setting(from_env, {}) == 13388
+    assert pid_setting(from_file, {}) == 4242
 
 
 def test_register_default_adapters_handles_pywin32_importerror(monkeypatch) -> None:

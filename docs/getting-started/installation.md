@@ -149,7 +149,7 @@ Set it in the `env` of the client's `solidworks` entry, as in section 4: `"SOLID
 
 ## 6. Which SolidWorks the server uses
 
-With one SolidWorks open, the server uses it. With several on one PC (yours, and hidden ones another program, such as a PC agent, starts with `SLDWORKS.exe /embed`), these settings decide. Set them in the `env` of the client's `solidworks` entry, as in section 4.
+With one SolidWorks open, the server uses it. With several on one PC (yours, and hidden ones another program, such as a PC agent, starts with `SLDWORKS.exe /embed`), these settings decide. Set them in the `env` of the client's `solidworks` entry, as in section 4 (a config file's `pid` binds too).
 
 **`SOLIDWORKS_MCP_PID`** binds the server to the SolidWorks with that process id:
 

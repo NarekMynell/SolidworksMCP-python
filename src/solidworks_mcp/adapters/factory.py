@@ -259,6 +259,9 @@ class AdapterFactory:
             "timeout": 30,  # Default timeout in seconds
             "retry_attempts": 3,
             "retry_delay": 1.0,
+            # The SolidWorks to bind to (SOLIDWORKS_MCP_PID, or "pid" in a
+            # config file): the adapter must never run unbound by accident.
+            "pid": getattr(config, "pid", None),
         }
 
     def _wrap_with_circuit_breaker(

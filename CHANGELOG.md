@@ -53,7 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`SOLIDWORKS_MCP_PID` binds the server to one SolidWorks**, for a PC that
   runs several (a specialist's own and hidden ones a PC agent starts with
-  `SLDWORKS.exe /embed`, one per Claude session). The server finds that
+  `SLDWORKS.exe /embed`, one per Claude session); `pid` in a config file
+  does the same. The server finds that
   process id in the Running Object Table, under its `SolidWorks_PID_<pid>`
   name or COM's shared one, and works only there: it never starts a
   SolidWorks or takes another, on every reconnect too, and never changes
