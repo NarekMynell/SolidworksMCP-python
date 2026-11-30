@@ -622,6 +622,23 @@ async def test_listing_the_library(root: str, tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_a_host_adds_its_own_library_without_changing_solidworks(
+    root: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # SolidWorks' own setting names a folder without the profiles; the host's (the Opus
+    # agent's company library) is searched after it, once, however it is spelt.
+    monkeypatch.setenv("SOLIDWORKS_MCP_PROFILE_ROOTS", f"{root};{root.upper()}; ")
+    adapter = _Adapter(str(tmp_path / "missing"))
+
+    sizes = await adapter.list_weldment_profiles("BSI", "shs")
+    result = await adapter.create_structural_members(_TRUSS)
+
+    assert sizes.data["sizes"] == ["RHS60x60x4", "RHS100x100x5"]
+    assert adapter._profile_library().roots == [root]
+    assert result.is_success, result.error
+
+
+@pytest.mark.asyncio
 async def test_a_profile_the_user_had_open_stays_open(root: str) -> None:
     adapter = _Adapter(root)
     adapter.swApp.open.add(str(Path(root) / "BSI" / "shs.sldlfp"))

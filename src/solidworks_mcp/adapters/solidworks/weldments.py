@@ -49,6 +49,8 @@ from .weldment_library import Point, Profile, ProfileLibrary, chains, normalise
 
 #: ``swUserPreferenceStringValue_e.swFileLocationsWeldmentProfiles``.
 _SW_WELDMENT_PROFILES = 29
+#: More weldment profile folders, separated by ``;``, searched after SolidWorks' own.
+PROFILE_ROOTS_ENV = "SOLIDWORKS_MCP_PROFILE_ROOTS"
 #: ``swUserPreferenceIntegerValue_e.swUnitsLinear``.
 _SW_UNITS_LINEAR = 47
 #: Millimetres in one ``swLengthUnit_e`` unit.
@@ -188,6 +190,12 @@ class SolidWorksWeldmentsMixin:
             default="",
         )
         roots = [p.strip() for p in str(setting or "").split(";") if p.strip()]
+        # Folders a host keeps without changing SolidWorks' settings: the Opus PC agent's copy of
+        # the company's profile library, so a task never downloads profiles itself.
+        for extra in os.environ.get(PROFILE_ROOTS_ENV, "").split(";"):
+            extra = extra.strip()
+            if extra and not any(os.path.normcase(os.path.abspath(extra)) == os.path.normcase(os.path.abspath(r)) for r in roots):
+                roots.append(extra)
         cached = getattr(adapter, "_weldment_library", None)
         if cached is not None and cached.roots == [
             r for r in roots if os.path.isdir(r)

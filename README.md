@@ -362,6 +362,7 @@ It works only with the circuit-breaker adapter wrapper (the default for real Sol
 | --- | --- | --- |
 | `SOLIDWORKS_MCP_PID` | *(unset)* | The process id of the one SolidWorks to use. |
 | `SOLIDWORKS_MCP_HEADLESS` | `false` | Without `SOLIDWORKS_MCP_PID`: keep the SolidWorks window hidden on connect. |
+| `SOLIDWORKS_MCP_PROFILE_ROOTS` | *(unset)* | More weldment profile folders (`;` between them), searched after SolidWorks' File Locations > Weldment Profiles without changing that setting: a host's own copy of a company library. |
 
 **API docs index auto-refresh (on by default).** The API-lookup tools (`lookup_api_interface`, `lookup_api_method`, `find_related_api_members`) and `search_solidworks_api_help` read a JSON index built by `discover_solidworks_docs`. When the index is older than the threshold, the next lookup rebuilds it.
 
