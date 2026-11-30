@@ -268,6 +268,18 @@ updated 2026-04-24.
   process has ended (restart Claude Code). Options an older server switched off
   are switched back on by hand. COM pitfall 49.
 
+### 15. `solidworks_instance_missing`, `solidworks_not_open`, `pid_setting_invalid`
+
+- **Cause:** the server is bound (`SOLIDWORKS_MCP_PID`) to a SolidWorks that
+  isn't in the Running Object Table (not started, still registering, closed,
+  crashed), or the setting isn't a process id; or, unbound, the only
+  SolidWorks running are hidden ones started with `/embed` (a PC agent's).
+  The message lists the SolidWorks that do run.
+- **Fix:** start that SolidWorks again; the next tool call reconnects by
+  itself, to the same process id. A SolidWorks started again has a new id:
+  start the server with it. A SolidWorks opened by hand after a hidden one
+  can't be reached at all (COM pitfall 50).
+
 > **Full COM pitfall catalogue for LLM agents:** `docs/agents/com-api-pitfalls.md`
 
 ### Decision order when starting a debug session

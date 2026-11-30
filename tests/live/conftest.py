@@ -75,11 +75,22 @@ _LIVE_PACING_DEFAULTS = {
 _DEFAULT_WARMUP_SECONDS = 480
 
 
+def _bound_pid() -> int | None:
+    """The SolidWorks ``SOLIDWORKS_MCP_PID`` binds the adapters to, if it is a pid."""
+    text = os.getenv("SOLIDWORKS_MCP_PID", "").strip()
+    return int(text) if text.isdigit() else None
+
+
 def _solidworks_pid() -> int | None:
-    """PID of the running ``SLDWORKS.exe`` (no COM call, never launches)."""
+    """PID of the running ``SLDWORKS.exe`` (no COM call, never launches).
+
+    With ``SOLIDWORKS_MCP_PID`` set, only that process counts: the run then
+    works in that SolidWorks alone, whatever else is open.
+    """
     import csv
     import subprocess
 
+    bound = _bound_pid()
     out = subprocess.run(
         ["tasklist", "/FI", "IMAGENAME eq SLDWORKS.exe", "/FO", "CSV", "/NH"],
         capture_output=True,
@@ -88,7 +99,8 @@ def _solidworks_pid() -> int | None:
     ).stdout
     for row in csv.reader(out.splitlines()):
         if row and row[0].lower() == "sldworks.exe":
-            return int(row[1])
+            if bound is None or int(row[1]) == bound:
+                return int(row[1])
     return None
 
 
@@ -169,8 +181,14 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    """Un-hide the SolidWorks window the headless run left hidden (best effort)."""
+    """Un-hide the SolidWorks window the headless run left hidden (best effort).
+
+    A bound run (``SOLIDWORKS_MCP_PID``) hid nothing: a bound SolidWorks keeps
+    its visibility, and ``GetActiveObject`` could name another one.
+    """
     if os.getenv("SOLIDWORKS_MCP_HEADLESS", "").strip().lower() not in _TRUTHY:
+        return
+    if os.getenv("SOLIDWORKS_MCP_PID", "").strip():
         return
     if not _solidworks_running():
         return  # never launch SolidWorks just to un-hide it

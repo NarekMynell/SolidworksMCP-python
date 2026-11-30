@@ -514,6 +514,18 @@ class SolidWorksAdapter(ABC):
         """
         pass
 
+    async def connection_problem(self) -> str | None:
+        """Why tools can't reach SolidWorks now, or None; asked before each tool.
+
+        The tools that need SolidWorks running return this message instead of
+        running (``ToolRegistrar``). The pywin32 adapter uses it for its
+        binding (``SOLIDWORKS_MCP_PID``); a wrapper forwards it.
+
+        Returns:
+            str | None: The error, or None when the tool may run.
+        """
+        return None
+
     # Model Operations
     @abstractmethod
     async def open_model(self, file_path: str) -> AdapterResult[SolidWorksModel]:

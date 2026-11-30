@@ -43,6 +43,27 @@ def classifier() -> ErrorClassifier:
             "solidworks_unavailable",
         ),
         ("Not connected to SolidWorks", "solidworks_unavailable"),
+        (
+            "No SolidWorks with process id 13388 can be reached "
+            "(SOLIDWORKS_MCP_PID=13388): no process 13388 is running.",
+            "solidworks_instance_missing",
+        ),
+        (
+            "Can't read the Running Object Table to find SolidWorks 7 "
+            "(SOLIDWORKS_MCP_PID=7): no table",
+            "solidworks_instance_missing",
+        ),
+        (
+            "SOLIDWORKS_MCP_PID must be a process id (a whole number above 0), "
+            "not 'abc', so this server connects to no SolidWorks.",
+            "pid_setting_invalid",
+        ),
+        (
+            "Only hidden SolidWorks instances started with /embed are running "
+            "(pid 13388 (hidden, started with /embed)); this server doesn't take "
+            "over another program's SolidWorks.",
+            "solidworks_not_open",
+        ),
         ("SolidWorks application is not connected", "solidworks_unavailable"),
         ("SolidWorks is not running in this session", "solidworks_unavailable"),
         ("Circuit breaker is open for select_feature", "circuit_open"),

@@ -131,7 +131,7 @@ def test_without_a_solidworks_process_nothing_is_watched(adapter) -> None:
 
 @pytest.mark.asyncio
 async def test_connect_finds_the_process_and_disconnect_forgets_it(adapter) -> None:
-    async def connect() -> None:
+    async def connect(_wait_seconds: float = 0.0) -> None:
         adapter.swApp = SimpleNamespace(GetProcessID=lambda: 5150)
 
     async def disconnect() -> None:
@@ -146,7 +146,7 @@ async def test_connect_finds_the_process_and_disconnect_forgets_it(adapter) -> N
     await adapter.disconnect()
     assert adapter._watch_pid is None
 
-    async def connect_unknown() -> None:
+    async def connect_unknown(_wait_seconds: float = 0.0) -> None:
         adapter.swApp = SimpleNamespace()  # no process ID to read
 
     adapter._session_coordinator.connect = connect_unknown

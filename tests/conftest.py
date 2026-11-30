@@ -95,8 +95,33 @@ def _install_solidworks_launch_guard() -> None:
     pythoncom.CoCreateInstanceEx = _guard(pythoncom.CoCreateInstanceEx)
 
 
+def _install_running_object_table_guard() -> None:
+    """Show a non-live run an empty Running Object Table.
+
+    The adapter reads the table to pick or bind its SolidWorks
+    (``adapters/solidworks/instances.py``). A fake-COM test that left the real
+    ``pythoncom`` in place would otherwise reach whatever SolidWorks is open
+    on the machine. Tests of the table give the adapter a fake one.
+    """
+    try:
+        import pythoncom
+    except ImportError:
+        return
+
+    class _EmptyTable:
+        def EnumRunning(self) -> Any:  # noqa: N802 - COM name
+            return iter(())
+
+    def empty_table(*_args: Any, **_kwargs: Any) -> _EmptyTable:
+        return _EmptyTable()
+
+    empty_table.running_object_table_guard = True  # type: ignore[attr-defined]
+    pythoncom.GetRunningObjectTable = empty_table
+
+
 if not _REAL_INTEGRATION:
     _install_solidworks_launch_guard()
+    _install_running_object_table_guard()
 
 # Keep the embedding model (sentence-transformers / all-MiniLM-L6-v2) fully
 # local during tests. Without this every SentenceTransformer(...) construction

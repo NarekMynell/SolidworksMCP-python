@@ -423,6 +423,14 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
         """
         return self.adapter.is_connected()
 
+    async def connection_problem(self) -> str | None:
+        """The wrapped adapter's answer; no breaker counts it.
+
+        Returns:
+            str | None: Why tools can't reach SolidWorks now, or None.
+        """
+        return await self.adapter.connection_problem()
+
     async def health_check(self) -> AdapterHealth:
         """Get health check with circuit breaker status.
 

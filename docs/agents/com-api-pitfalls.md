@@ -1505,3 +1505,56 @@ dialogs": those are `swBOMControlIdFromAssembly` and `swBOMControlMissingRows`.
 - **What a server can't repair:** the options an older server switched off.
   It kept no record of the user's values, so the user switches them back on
   (`CHANGELOG.md`, Upgrading).
+
+## 50. Several SolidWorks on one PC: the Running Object Table
+
+SolidWorks puts its application object in the Running Object Table (ROT),
+which `GetActiveObject` reads. Measured on SolidWorks 2025 SP4 (33.4.0), a
+visible SolidWorks open and a hidden one started for the test
+(`tests/live/test_live_sw_instances.py`, receipt
+`docs/proofs/solidworks-instances.json`; a first probe the same day gave the
+same picture):
+
+- **Every instance registers COM's shared name**, the class's item moniker
+  `!{6AF263BB-EB9F-4176-89E9-4F892EB0CA3D}`. With two running, the table
+  held it twice, and both entries, like `GetActiveObject`, gave the
+  SolidWorks that registered it first. One that registers it later can't be
+  reached by it.
+- **`SLDWORKS.exe /embed` starts a hidden SolidWorks** (`Visible` False) that
+  also registers `SolidWorks_PID_<pid>`, 2.3 s after the start (3.2 s in the
+  first probe), its `GetProcessID` equal to that pid; 0.26 GB of memory once
+  idle. Its ROT entries were gone by the first look after it was killed.
+- **A SolidWorks COM started** (`-Embedding`, as `Dispatch` does when none
+  runs) and then shown registered only the shared name; so did one opened
+  by hand (the platform's 2026-11-25 measurement).
+- **Not measured:** the reverse order. A SolidWorks opened by hand after a
+  hidden one has only the shared name, which then gives the hidden one: by
+  the rule above it can't be reached, bound or not.
+- **The user's options are per process.** `SetUserPreferenceToggle` in the
+  hidden SolidWorks changed its own value only: an export of
+  `HKCU\Software\SolidWorks\SOLIDWORKS 2025` was identical before, after the
+  change and its undo, and after the kill. They reach the profile when
+  SolidWorks exits (pitfall 49).
+
+What the server does with it (`adapters/solidworks/instances.py`):
+
+- `SOLIDWORKS_MCP_PID` binds it to one instance: its `SolidWorks_PID_` name,
+  else the shared name's instance, each asked `GetProcessID` once; no other
+  instance is called. Never `Dispatch`, never another instance, and its
+  `Visible` is never written. A bound connect took 0.08 s.
+- Every tool that needs SolidWorks asks the adapter first
+  (`connection_problem`, through `ToolRegistrar`): while the bound one is
+  missing, or its process has ended, each returns
+  `solidworks_instance_missing` (16 to 19 ms) and the next one tries again.
+- Unbound, several running: a visible one, else the shared name's hidden
+  one if it wasn't started with `/embed` (a headless server's); another
+  program's hidden ones are refused (`solidworks_not_open`). With none in
+  the table, the old `GetActiveObject` then `Dispatch` loop.
+- Every COM object read from the table is let go before the apartment is
+  (pitfall 48): a refused connect clears its list before raising, and a unit
+  test checks no proxy is alive at `CoUninitialize`.
+- Unit tests see an empty table (`tests/conftest.py`), so a fake-COM test
+  never reaches a SolidWorks that is open.
+- Live runs: `python tests/live/hidden_solidworks.py -- <command>` runs a
+  command bound to a fresh hidden SolidWorks and kills it after, so the
+  suite never closes the documents of one you have open.

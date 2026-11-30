@@ -3,7 +3,8 @@
 This module provides all the MCP tools for SolidWorks automation, organized by category.
 """
 
-from typing import Any
+import inspect
+from typing import Any, cast
 
 from fastmcp import FastMCP
 from loguru import logger
@@ -26,22 +27,32 @@ from .modeling import register_modeling_tools
 from .server_admin import register_server_admin_tools
 from .sketching import register_sketching_tools
 from .template_management import register_template_management_tools
+from .tool_boundary import ToolRegistrar
 from .vba_generation import register_vba_generation_tools
 from .weldments import register_weldment_tools
 
 
-async def register_tools(mcp: FastMCP, adapter: Any, config: Any) -> int:
+async def register_tools(server: FastMCP, adapter: Any, config: Any) -> int:
     """Register all SolidWorks MCP tools.
 
+    Every tool that needs SolidWorks running asks the adapter's
+    ``connection_problem`` first, and returns its message instead of running
+    when there is one (the ``SOLIDWORKS_MCP_PID`` binding).
+
     Args:
-        mcp (FastMCP): The mcp value.
+        server (FastMCP): The server to register on.
         adapter (Any): Adapter instance used for the operation.
         config (Any): Configuration values for the operation.
 
     Returns:
-        int: The computed numeric result.
+        int: The number of tools registered.
     """
     logger.info("Registering SolidWorks MCP tools...")
+    gate = getattr(adapter, "connection_problem", None)
+    mcp = cast(
+        FastMCP,
+        ToolRegistrar(server, gate=gate if inspect.iscoroutinefunction(gate) else None),
+    )
 
     # Register tool categories
     await register_modeling_tools(mcp, adapter, config)
@@ -65,7 +76,7 @@ async def register_tools(mcp: FastMCP, adapter: Any, config: Any) -> int:
     await register_docs_discovery_tools(mcp, adapter, config)
     await register_server_admin_tools(mcp, adapter, config)
 
-    tool_count = len(await mcp.list_tools())
+    tool_count = len(await server.list_tools())
 
     logger.info(f"Registered {tool_count} SolidWorks tools")
     return tool_count

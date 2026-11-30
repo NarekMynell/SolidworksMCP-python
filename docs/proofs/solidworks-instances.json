@@ -1,0 +1,124 @@
+{
+  "checked_at": "2026-11-30T07:07:03.096572+00:00",
+  "commit": "f6e2902 + uncommitted src changes",
+  "before": {
+    "names": [
+      "!{6AF263BB-EB9F-4176-89E9-4F892EB0CA3D}"
+    ],
+    "solidworks": [
+      {
+        "pid": 22352,
+        "visible": true,
+        "embedded": false
+      }
+    ]
+  },
+  "hidden": {
+    "pid": 10420,
+    "name_registered_after_s": 2.33,
+    "working_set_gb": 0.26
+  },
+  "with_hidden": {
+    "names": [
+      "SolidWorks_PID_10420",
+      "!{6AF263BB-EB9F-4176-89E9-4F892EB0CA3D}",
+      "!{6AF263BB-EB9F-4176-89E9-4F892EB0CA3D}"
+    ],
+    "solidworks": [
+      {
+        "pid": 22352,
+        "visible": true,
+        "embedded": false
+      },
+      {
+        "pid": 10420,
+        "visible": false,
+        "embedded": true
+      }
+    ]
+  },
+  "get_active_object_pid": 22352,
+  "solidworks": "33.4.0",
+  "unbound_choice_pid": 22352,
+  "bound": {
+    "pid_reached": 10420,
+    "visible_after_connect": false,
+    "connect_s": 0.079,
+    "list_open_documents": {
+      "status": "success",
+      "error_type": null,
+      "message": "0 document(s) open",
+      "seconds": 1.045
+    }
+  },
+  "no_solidworks_pid": {
+    "pid": 6988,
+    "calls": {
+      "get_model_info": {
+        "status": "error",
+        "error_type": "solidworks_instance_missing",
+        "message": "No SolidWorks with process id 6988 can be reached (SOLIDWORKS_MCP_PID=6988): process 6988 is python.exe, not SolidWorks. This server works only in that one and starts or takes no other. SolidWorks reachable now: pid 22352 (visible); pid 10420 (hidden, started with /embed).",
+        "seconds": 0.017
+      },
+      "create_part": {
+        "status": "error",
+        "error_type": "solidworks_instance_missing",
+        "message": "No SolidWorks with process id 6988 can be reached (SOLIDWORKS_MCP_PID=6988): process 6988 is python.exe, not SolidWorks. This server works only in that one and starts or takes no other. SolidWorks reachable now: pid 22352 (visible); pid 10420 (hidden, started with /embed).",
+        "seconds": 0.019
+      },
+      "list_open_documents": {
+        "status": "error",
+        "error_type": "solidworks_instance_missing",
+        "message": "No SolidWorks with process id 6988 can be reached (SOLIDWORKS_MCP_PID=6988): process 6988 is python.exe, not SolidWorks. This server works only in that one and starts or takes no other. SolidWorks reachable now: pid 22352 (visible); pid 10420 (hidden, started with /embed).",
+        "seconds": 0.016
+      }
+    },
+    "solidworks_processes": [
+      10420,
+      22352
+    ]
+  },
+  "killed": {
+    "next_call": {
+      "status": "error",
+      "error_type": "solidworks_instance_missing",
+      "message": "No SolidWorks with process id 10420 can be reached (SOLIDWORKS_MCP_PID=10420): no process 10420 is running. This server works only in that one and starts or takes no other. SolidWorks reachable now: pid 22352 (visible).",
+      "seconds": 0.016
+    },
+    "adapter_still_bound_to": 10420,
+    "connected": false,
+    "names_after": [
+      "!{6AF263BB-EB9F-4176-89E9-4F892EB0CA3D}"
+    ],
+    "solidworks_processes": [
+      22352
+    ]
+  },
+  "after": {
+    "names": [
+      "!{6AF263BB-EB9F-4176-89E9-4F892EB0CA3D}"
+    ],
+    "solidworks": [
+      {
+        "pid": 22352,
+        "visible": true,
+        "embedded": false
+      }
+    ]
+  },
+  "checks": {
+    "the hidden one registered SolidWorks_PID_<pid>": true,
+    "the hidden one is reached by its pid, hidden": true,
+    "GetActiveObject still gives the one registered first": true,
+    "unbound, the visible one is chosen": true,
+    "bound, the hidden one is reached": true,
+    "bound, it stays hidden": true,
+    "a tool works through the bound server": true,
+    "every tool says no SolidWorks has that pid": true,
+    "no SolidWorks was started for a missing pid": true,
+    "after the kill the next tool says so": true,
+    "the adapter stays bound and takes no other": true,
+    "the other SolidWorks are as before": true
+  },
+  "passed": true
+}

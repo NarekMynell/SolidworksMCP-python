@@ -51,6 +51,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`SOLIDWORKS_MCP_PID` binds the server to one SolidWorks**, for a PC that
+  runs several (a specialist's own and hidden ones a PC agent starts with
+  `SLDWORKS.exe /embed`, one per Claude session). The server finds that
+  process id in the Running Object Table, under its `SolidWorks_PID_<pid>`
+  name or COM's shared one, and works only there: it never starts a
+  SolidWorks or takes another, on every reconnect too, and never changes
+  that SolidWorks's `Visible`. While it isn't there, every tool that needs
+  SolidWorks returns `solidworks_instance_missing` (or
+  `pid_setting_invalid`) with a hint, and each call tries again; a bound
+  SolidWorks whose process ends is reported the same way, never replaced.
+  Checked live on SolidWorks 2025 SP4 with a hidden instance of the test's
+  own (`docs/proofs/solidworks-instances.json`).
 - **Multi-body tools** (queue item 35): `list_bodies` names a part's solid
   bodies with each one's volume and bounding box; `combine_bodies` adds,
   subtracts or keeps the common volume of bodies (a mould core: a block
@@ -209,6 +221,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Without `SOLIDWORKS_MCP_PID`, several SolidWorks running: the server
+  takes the visible one**, and never a hidden one started with `/embed`
+  (another program's); when only those run, tools return
+  `solidworks_not_open` until SolidWorks is opened. With one SolidWorks, or
+  none, it attaches or starts one as before (a hidden one COM started, such
+  as a headless server's, is still taken). It used to take whichever
+  registered COM's shared name first, and show it.
 - **`create_sweep`** takes `profile` (name the profile sketch instead of
   relying on the sketch closed last) and `circular_profile_diameter` (sweep
   a circle, such as a spring's wire, with no profile sketch);

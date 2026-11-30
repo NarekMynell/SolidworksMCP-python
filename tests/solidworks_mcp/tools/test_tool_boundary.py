@@ -572,3 +572,83 @@ async def test_a_removed_input_is_refused_before_the_tool_runs() -> None:
         assert "`components` is no longer an input" in result["message"]
     assert kept == {"status": "success"}
     assert len(ran) == 1
+
+
+# ---- the gate: a tool that needs SolidWorks asks first ----------------------
+
+
+_MISSING = (
+    "No SolidWorks with process id 9 can be reached (SOLIDWORKS_MCP_PID=9): no "
+    "process 9 is running."
+)
+
+
+@pytest.mark.asyncio
+async def test_a_gate_message_is_the_tools_error_and_the_tool_never_runs() -> None:
+    ran: list[Any] = []
+
+    async def body(input_data: _Input) -> dict[str, Any]:
+        ran.append(input_data)
+        return {"status": "success"}
+
+    async def missing() -> str:
+        return _MISSING
+
+    wrapped = tool_boundary(body, gate=missing)
+    result = await wrapped({"radius": 1})
+    invalid = await wrapped({"radius": "x"})  # input first: it needs no SolidWorks
+
+    assert result["status"] == "error"
+    assert result["message"] == _MISSING
+    assert result["error_type"] == "solidworks_instance_missing"
+    assert "SOLIDWORKS_MCP_PID" in result["hint"]
+    assert isinstance(result["execution_time"], float)
+    assert invalid["error_type"] == "invalid_input"
+    assert ran == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer", [None, "", AsyncMock()])
+async def test_a_gate_with_no_message_lets_the_tool_run(answer: Any) -> None:
+    async def body() -> dict[str, Any]:
+        return {"status": "success"}
+
+    async def gate() -> Any:
+        return answer
+
+    assert await tool_boundary(body, gate=gate)() == {"status": "success"}
+
+
+@pytest.mark.asyncio
+async def test_only_tools_that_need_solidworks_running_are_gated() -> None:
+    from solidworks_mcp.tools.requirements import Requirement
+
+    mcp = FastMCP("t")
+    asked: list[str] = []
+
+    async def gate() -> str:
+        asked.append("asked")
+        return _MISSING
+
+    registrar = ToolRegistrar(
+        mcp,
+        hints=_TEST_HINTS,
+        levels=_TEST_LEVELS,
+        requirements={"second": Requirement.NOTHING},
+        gate=gate,
+    )
+
+    @registrar.tool()
+    async def body() -> dict[str, Any]:
+        return {"status": "success"}
+
+    @registrar.tool()
+    async def second() -> dict[str, Any]:
+        return {"status": "success"}
+
+    gated = await mcp.call_tool("body", {})
+    free = await mcp.call_tool("second", {})
+
+    assert gated.structured_content["error_type"] == "solidworks_instance_missing"
+    assert free.structured_content == {"status": "success"}
+    assert asked == ["asked"]

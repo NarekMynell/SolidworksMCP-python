@@ -16,7 +16,11 @@ from datetime import datetime
 from types import SimpleNamespace
 from typing import Any, TypeVar
 
-from ..exceptions import InputRefused, SolidWorksMCPError
+from ..exceptions import (
+    InputRefused,
+    SolidWorksInstanceUnavailable,
+    SolidWorksMCPError,
+)
 from . import sw_type_info
 from .base import (
     AdapterHealth,
@@ -50,6 +54,7 @@ from .solidworks import (
     SolidWorksWeldmentWeldsMixin,
     bitmap,
     default_entities,
+    instances,
 )
 from .solidworks.com_utils import (
     DEFAULT_COM_SETTLE_SECONDS,
@@ -62,7 +67,12 @@ from .solidworks.dialog_watch import DialogWatch, refused_message, waited_messag
 from .solidworks.feature_walk import walk_feature_tree
 from .solidworks.features import _null_callout, _select_feature_by_name
 from .solidworks.io import _byref_int
-from .solidworks.user_settings import UserSettings, notes_folder
+from .solidworks.user_settings import (
+    UserSettings,
+    notes_folder,
+    process_alive,
+    process_started,
+)
 
 try:
     import pythoncom
@@ -360,20 +370,30 @@ class _ComSessionCoordinator:
         self._adapter._com_initialized = False
         self._adapter._com_thread_id = None
 
-    async def acquire_solidworks_application(self) -> Any:
-        """Acquire a live SolidWorks COM application object with retries.
+    async def acquire_solidworks_application(self, wait_seconds: float = 0.0) -> Any:
+        """Acquire the SolidWorks this server uses (``solidworks.instances``).
 
-        Attempts up to 8 connect-cycles.  Each cycle first tries
-        ``win32com.client.GetActiveObject("SldWorks.Application")`` to bind to
-        a running instance, then falls back to
-        ``win32com.client.Dispatch("SldWorks.Application")`` to start one.
-        Between cycles the coroutine sleeps 1 second so that a slow
-        SolidWorks launch has time to register its COM class.
+        Bound (``SOLIDWORKS_MCP_PID``): only the instance with that process
+        id, found in the Running Object Table; waits up to ``wait_seconds``
+        while that process runs but hasn't registered yet. Never starts a
+        SolidWorks or takes another one.
+
+        Unbound: a visible instance first, never a hidden one started with
+        ``/embed`` (another program's); with no SolidWorks in the table, or
+        when the table can't be read, as before: up to 8 cycles of
+        ``GetActiveObject("SldWorks.Application")`` then
+        ``Dispatch("SldWorks.Application")``, which starts one, 1 s apart.
+
+        Args:
+            wait_seconds: How long a bound connection waits for its SolidWorks
+                to register.
 
         Returns:
             Any: The live ``SldWorks.Application`` COM object.
 
         Raises:
+            SolidWorksInstanceUnavailable: The bound SolidWorks isn't there,
+                or, unbound, every SolidWorks is another program's hidden one.
             SolidWorksMCPError: After all retries are exhausted, wraps the
                 last ``pywintypes.com_error`` or raises a generic message
                 when the returned object is ``None``.
@@ -382,6 +402,86 @@ class _ComSessionCoordinator:
             Sets ``adapter.swApp`` to the acquired COM object.
         """
         self._adapter.swApp = None
+        setting = self._adapter._bound_pid
+        if setting is not None:
+            app = await self._acquire_bound(setting, wait_seconds)
+        else:
+            app = self._choose_unbound()
+            if app is None:
+                app = await self._acquire_default()
+        self._adapter.swApp = app
+        return app
+
+    async def _acquire_bound(self, setting: int | str, wait_seconds: float) -> Any:
+        """The bound SolidWorks's application object; waits while it registers.
+
+        Every COM object read on the way is let go before this returns or
+        raises (pitfall 48: one released after ``CoUninitialize`` breaks the
+        next connections).
+        """
+        if not isinstance(setting, int):
+            raise SolidWorksInstanceUnavailable(
+                instances.invalid_setting_message(setting)
+            )
+        deadline = time.monotonic() + max(wait_seconds, 0.0)
+        while True:
+            try:
+                found = instances.find_bound(pythoncom, _dynamic_dispatch, setting)
+            except Exception as error:  # the table can't be read: never fall back
+                raise SolidWorksInstanceUnavailable(
+                    f"Can't read the Running Object Table to find SolidWorks "
+                    f"{setting} ({instances.PID_SETTING}={setting}): {error}"
+                ) from None
+            if found is not None:
+                logger.info("Bound to SolidWorks {}", found.describe())
+                return found.app
+            alive = process_started(setting) is not None
+            program = (instances.process_name(setting) or "") if alive else ""
+            other = bool(program) and program.lower() != instances.SOLIDWORKS_EXE
+            if not alive or other or time.monotonic() >= deadline:
+                break
+            await asyncio.sleep(0.5)
+        raise SolidWorksInstanceUnavailable(self._missing_message(setting, alive))
+
+    def _missing_message(self, pid: int, alive: bool) -> str:
+        """The bound-instance error, naming what runs (its COM objects let go here)."""
+        try:
+            running = instances.read_instances(pythoncom, _dynamic_dispatch)
+        except Exception:
+            running = []
+        try:
+            return instances.missing_message(pid, running, alive)
+        finally:
+            running.clear()
+
+    def _choose_unbound(self) -> Any:
+        """The unbound choice (``instances.choose_unbound``); None to attach as before.
+
+        Raises:
+            SolidWorksInstanceUnavailable: Only another program's hidden
+                SolidWorks runs.
+        """
+        try:
+            running = instances.read_instances(pythoncom, _dynamic_dispatch)
+        except Exception as error:  # the table can't be read: as before
+            logger.debug("Running Object Table not read: {}", error)
+            return None
+        refused: str | None = None
+        try:
+            chosen = instances.choose_unbound(running)
+            if chosen is not None:
+                logger.info("Connecting to SolidWorks {}", chosen.describe())
+                return chosen.app
+        except SolidWorksInstanceUnavailable as error:
+            refused = str(error)
+        finally:
+            running.clear()  # the others' COM objects go now, before any CoUninitialize
+        if refused is not None:
+            raise SolidWorksInstanceUnavailable(refused)
+        return None
+
+    async def _acquire_default(self) -> Any:
+        """Attach to the running SolidWorks or start one: the original loop."""
         last_error: Exception | None = None
         # Force late binding (dynamic.Dispatch) — the gen_py wrapper provides
         # method-name lookup for flag_methods but early-bound dispatches
@@ -442,16 +542,18 @@ class _ComSessionCoordinator:
             "Confirm SolidWorks is fully launched and dismiss any startup dialogs."
         )
 
-    async def connect(self) -> None:
+    async def connect(self, wait_seconds: float = 0.0) -> None:
         """Orchestrate the full SolidWorks connection sequence.
 
         Performs in order:
 
         1. Initialise the COM apartment.
-        2. Acquire the ``SldWorks.Application`` COM object (with retries).
+        2. Acquire the ``SldWorks.Application`` COM object (the bound one, or
+           the unbound choice; :meth:`acquire_solidworks_application`).
         3. Wait for the server to become ready.
-        4. Show the application window (hidden instead when
-           ``SOLIDWORKS_MCP_HEADLESS`` is set).
+        4. Unbound only: show the application window (hidden instead when
+           ``SOLIDWORKS_MCP_HEADLESS`` is set). A bound SolidWorks keeps its
+           visibility: a PC agent's hidden instance stays hidden.
         5. Put back the user's options a server stopped mid-call left off
            (:class:`~.solidworks.user_settings.UserSettings`). The options
            automation needs off are switched per operation, not here, so the
@@ -460,21 +562,37 @@ class _ComSessionCoordinator:
         On any failure the adapter state is cleaned up (``swApp`` set to
         ``None``, COM apartment uninitialised) before re-raising.
 
+        Args:
+            wait_seconds: How long a bound connection waits for its SolidWorks
+                to register in the Running Object Table.
+
         Raises:
-            SolidWorksMCPError: Wraps any underlying COM or timeout error.
+            SolidWorksInstanceUnavailable: The SolidWorks this server may use
+                isn't there (re-raised as it is).
+            SolidWorksMCPError: Wraps any other COM or timeout error.
         """
         try:
             self.initialize_com_apartment()
-            app = await self.acquire_solidworks_application()
+            app = await self.acquire_solidworks_application(wait_seconds)
             self._adapter._attempt(
                 lambda: sw_type_info.flag_methods(app, "ISldWorks"), default=0
             )
             await self.wait_for_server_ready(app)
-            app.Visible = not _headless_requested()
+            if self._adapter._bound_pid is None:
+                app.Visible = not _headless_requested()
+            elif _headless_requested():
+                logger.info(
+                    "SOLIDWORKS_MCP_HEADLESS is ignored for a bound SolidWorks: "
+                    "its visibility is left as it is"
+                )
             try:
                 self._adapter._user_settings.recover(app)
             except Exception as error:  # a repair, never a reason not to connect
                 logger.warning("Putting back SolidWorks options failed: {}", error)
+        except SolidWorksInstanceUnavailable:
+            self._adapter.swApp = None
+            self.uninitialize_com_apartment()
+            raise
         except Exception as exc:
             self._adapter.swApp = None
             self.uninitialize_com_apartment()
@@ -1828,6 +1946,17 @@ class PyWin32Adapter(
         self._watching = False
         # The user's options automation needs off: off during each operation.
         self._user_settings = UserSettings(notes_folder())
+        # The SolidWorks this server is bound to (SOLIDWORKS_MCP_PID), fixed
+        # for the adapter's life so every reconnect takes the same one: None
+        # (unbound), its process id, or the setting's text when it isn't one.
+        self._bound_pid: int | str | None = instances.pid_setting(
+            self.config_dict, os.environ
+        )
+        # When the bound SolidWorks started (tells a reused process id apart).
+        self._bound_started: float | None = None
+        # Why the last connect was refused (instances), so tools say it.
+        self._unavailable: str | None = None
+        self._reconnecting: asyncio.Lock | None = None
 
         # COM constants (equivalent to SolidWorks API constants)
         self.constants = {
@@ -1904,12 +2033,73 @@ class PyWin32Adapter(
     async def connect(self) -> None:
         """Connect to SolidWorks COM and prepare automation-safe session state.
 
+        A bound adapter (``SOLIDWORKS_MCP_PID``) waits up to
+        ``instances.BIND_WAIT_SECONDS`` for its SolidWorks to register.
+
         Raises:
+            SolidWorksInstanceUnavailable: The SolidWorks this server may use
+                isn't there.
             SolidWorksMCPError: If connection or readiness checks fail.
         """
-        await self._session_coordinator.connect()
+        await self._connect(instances.BIND_WAIT_SECONDS)
+
+    async def _connect(self, wait_seconds: float) -> None:
+        """Connect, noting a refusal for :meth:`connection_problem`.
+
+        Args:
+            wait_seconds: How long a bound connection waits for its SolidWorks.
+        """
+        try:
+            await self._session_coordinator.connect(wait_seconds)
+        except SolidWorksInstanceUnavailable as refused:
+            self._unavailable = str(refused)
+            raise
+        self._unavailable = None
         pid = self._attempt(lambda: int(self.swApp.GetProcessID()))  # type: ignore[union-attr]
         self._watch_pid = pid if isinstance(pid, int) and pid > 0 else None
+        if isinstance(self._bound_pid, int):
+            self._bound_started = process_started(self._bound_pid)
+
+    async def connection_problem(self) -> str | None:
+        """Why this server's tools can't reach SolidWorks now, or None.
+
+        Asked before each tool that needs SolidWorks running. Only this
+        fork's binding rules stop a tool: the SolidWorks ``SOLIDWORKS_MCP_PID``
+        names isn't there (never connected, or its process has ended), or an
+        unbound connect found only another program's hidden SolidWorks. Each
+        call tries the connection again, with the same binding and no wait,
+        so a SolidWorks that starts later is picked up. An unbound server
+        that connected, or failed for another reason, is left as it was.
+
+        Returns:
+            str | None: The error the tool returns instead, or None.
+        """
+        bound = self._bound_pid is not None
+        if not bound and self._unavailable is None:
+            return None
+        if self.swApp is not None and not self._bound_ended():
+            return None
+        if self._reconnecting is None:
+            self._reconnecting = asyncio.Lock()
+        async with self._reconnecting:
+            if self.swApp is not None:
+                if not self._bound_ended():
+                    return None  # another call reconnected meanwhile
+                logger.warning(
+                    "SolidWorks {} has ended; this server stays bound to it",
+                    self._bound_pid,
+                )
+                await self.disconnect()
+            try:
+                await self._connect(0.0)
+            except SolidWorksMCPError as error:
+                return str(error)
+        return None
+
+    def _bound_ended(self) -> bool:
+        """Whether the bound SolidWorks's process has ended (or its id was reused)."""
+        pid = self._bound_pid
+        return isinstance(pid, int) and not process_alive(pid, self._bound_started)
 
     async def disconnect(self) -> None:
         """Disconnect from SolidWorks application.

@@ -50,6 +50,10 @@ _INVALID_INPUT_HINT = (
 )
 _CLASSIFIER = ErrorClassifier()
 
+#: Asked before a tool that needs SolidWorks running: the error the tool
+#: returns instead, or None (the adapter's ``connection_problem``).
+Gate = Callable[[], Awaitable[str | None]]
+
 
 class InvalidInputError(ValueError):
     """The tool's input failed validation; the adapter was not called."""
@@ -217,6 +221,7 @@ def tool_boundary(
     fn: Callable[..., Awaitable[dict[str, Any]]],
     classifier: ErrorClassifier = _CLASSIFIER,
     warning: str | None = None,
+    gate: Gate | None = None,
 ) -> Callable[..., Awaitable[dict[str, Any]]]:
     """Wrap an async tool so every failure becomes an error payload.
 
@@ -229,6 +234,8 @@ def tool_boundary(
         warning: Added as ``warning`` to every successful result (a beta or
             experimental tool's level), after any warning of the tool's own;
             errors carry a ``hint`` instead.
+        gate: Asked once the input is read, before the tool runs: a message
+            it returns is the tool's error, and the tool doesn't run.
 
     A dict passed where the tool expects its input model is validated as
     that model first, so a script can call any tool function with a dict, as
@@ -265,6 +272,9 @@ def tool_boundary(
 
         try:
             bound = with_models(args, kwargs)
+            problem = await gate() if gate is not None else None
+            if isinstance(problem, str) and problem:
+                return error_payload(problem, classifier.classify(problem), elapsed())
             result = await fn(*bound.args, **bound.kwargs)
         except InvalidInputError as exc:
             return error_payload(
@@ -334,8 +344,9 @@ class ToolRegistrar:
     table, its family tag (see :func:`tool_family`), and its support level
     from the levels table: a ``level:<level>`` tag and, below stable, a
     ``warning`` on success. A ``needs:<requirement>`` tag says what it needs
-    from SolidWorks (``tools/requirements.py``). Everything else is
-    forwarded to the wrapped server unchanged.
+    from SolidWorks (``tools/requirements.py``); a tool that needs it
+    running asks ``gate`` first. Everything else is forwarded to the wrapped
+    server unchanged.
     """
 
     def __init__(
@@ -345,12 +356,14 @@ class ToolRegistrar:
         hints: Mapping[str, ToolHints] = TOOL_HINTS,
         levels: Mapping[str, Support] = SUPPORT_LEVELS,
         requirements: Mapping[str, Requirement] = REQUIREMENTS,
+        gate: Gate | None = None,
     ) -> None:
         self._mcp = mcp
         self._classifier = classifier
         self._hints = hints
         self._levels = levels
         self._requirements = requirements
+        self._gate = gate
 
     def _support(self, name: str) -> Support:
         """The support entry of a tool being registered.
@@ -410,8 +423,17 @@ class ToolRegistrar:
         return merged
 
     def _wrap(self, fn: Callable[..., Awaitable[dict[str, Any]]], name: str) -> Any:
-        """The tool inside the boundary, with its level's success warning."""
-        return tool_boundary(fn, self._classifier, self._support(name).warning())
+        """The tool inside the boundary, with its level's success warning.
+
+        Only a tool that needs SolidWorks running is gated.
+        """
+        running = requirement_of(name, self._requirements) is Requirement.RUNNING
+        return tool_boundary(
+            fn,
+            self._classifier,
+            self._support(name).warning(),
+            self._gate if running else None,
+        )
 
     @classmethod
     def of(cls, mcp: Any) -> ToolRegistrar:

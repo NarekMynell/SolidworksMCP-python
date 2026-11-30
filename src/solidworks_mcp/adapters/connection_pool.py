@@ -448,6 +448,21 @@ class ConnectionPoolAdapter(SolidWorksAdapter):
         """
         return self.pool_initialized and len(self.pool) > 0
 
+    async def connection_problem(self) -> str | None:
+        """The first problem of the pooled adapters, each asked once.
+
+        Every slot may hold the same adapter. An empty pool has no answer of
+        its own: its calls then fail as the pool's do.
+
+        Returns:
+            str | None: Why tools can't reach SolidWorks now, or None.
+        """
+        for adapter in {id(a): a for a in self.pool}.values():
+            problem = await adapter.connection_problem()
+            if problem:
+                return problem
+        return None
+
     async def health_check(self) -> AdapterHealth:
         """Get health status of the connection pool.
 

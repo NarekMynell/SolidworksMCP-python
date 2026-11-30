@@ -63,6 +63,35 @@ class ErrorRule:
 
 DEFAULT_RULES: tuple[ErrorRule, ...] = (
     ErrorRule(
+        error_type="pid_setting_invalid",
+        hint=(
+            "The server's SOLIDWORKS_MCP_PID isn't a process id, so it connects "
+            "to no SolidWorks. Tell the user: it needs the process id of the "
+            "SolidWorks to use, then a restart of the server."
+        ),
+        patterns=(r"SOLIDWORKS_MCP_PID must be a process id",),
+    ),
+    ErrorRule(
+        error_type="solidworks_instance_missing",
+        hint=(
+            "This server works only in the SolidWorks that SOLIDWORKS_MCP_PID "
+            "names, and can't reach it now. Don't start SolidWorks or look for "
+            "another one: tell the user, or the program that started this "
+            "session, that it isn't running. Each call tries again, so once it "
+            "runs the next call works."
+        ),
+        patterns=(r"\(SOLIDWORKS_MCP_PID=\d+\)",),
+    ),
+    ErrorRule(
+        error_type="solidworks_not_open",
+        hint=(
+            "Every SolidWorks running is a hidden one another program (such as "
+            "a PC agent) started, and this server doesn't take those over. Ask "
+            "the user to open SolidWorks; the next call connects by itself."
+        ),
+        patterns=(r"only hidden solidworks instances",),
+    ),
+    ErrorRule(
         error_type="solidworks_unavailable",
         hint=(
             "SolidWorks is not reachable - it was closed or crashed. Restart "

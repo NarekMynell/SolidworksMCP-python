@@ -101,3 +101,12 @@ def test_conftest_guard_lets_other_com_servers_through() -> None:
     dictionary = win32com_client.Dispatch("Scripting.Dictionary")
     dictionary.Add("key", "value")
     assert dictionary.Count == 1
+
+
+@pytest.mark.skipif(REAL_INTEGRATION, reason="the guard is off in live runs")
+def test_conftest_guard_shows_an_empty_running_object_table() -> None:
+    """A fake-COM test that reads the table never reaches a SolidWorks that is open."""
+    pythoncom = pytest.importorskip("pythoncom")
+
+    assert getattr(pythoncom.GetRunningObjectTable, "running_object_table_guard", False)
+    assert list(pythoncom.GetRunningObjectTable().EnumRunning()) == []

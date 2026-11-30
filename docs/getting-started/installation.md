@@ -147,6 +147,22 @@ It reads the source before it runs; it is not a sandbox, and Windows can't take 
 
 Set it in the `env` of the client's `solidworks` entry, as in section 4: `"SOLIDWORKS_MCP_ALLOW_VBA_SOURCE": "restricted"`.
 
+## 6. Which SolidWorks the server uses
+
+With one SolidWorks open, the server uses it. With several on one PC (yours, and hidden ones another program, such as a PC agent, starts with `SLDWORKS.exe /embed`), these settings decide. Set them in the `env` of the client's `solidworks` entry, as in section 4.
+
+**`SOLIDWORKS_MCP_PID`** binds the server to the SolidWorks with that process id:
+
+- It finds that SolidWorks in the Running Object Table and works only there. It never starts a SolidWorks and never takes another one, on every reconnect too.
+- It leaves that SolidWorks's window as it is: a hidden one stays hidden, and `SOLIDWORKS_MCP_HEADLESS` has no effect.
+- While that SolidWorks isn't there (still starting, closed or crashed), every tool that needs SolidWorks returns `error_type: "solidworks_instance_missing"`, with a message naming the SolidWorks that do run, and the next call tries again. At start the server waits up to 10 s for a SolidWorks with that id that is still registering. A value that isn't a process id gives `pid_setting_invalid`.
+
+**Without it**, the server takes a visible SolidWorks, the one COM's shared name gives when that one is visible. It never takes a hidden SolidWorks started with `/embed`: when only those run, tools that need SolidWorks return `solidworks_not_open`, and the next call after you open SolidWorks connects. With no SolidWorks running it starts one, as before.
+
+**`SOLIDWORKS_MCP_HEADLESS=1`** keeps the window of the SolidWorks the server takes hidden instead of showing it (unbound only).
+
+A SolidWorks opened by hand is in the table under COM's shared name only, and that name gives the SolidWorks that registered it first. One opened after a hidden one has started can't be reached, bound or not; the error then names it. This follows from what was measured, but wasn't tried: see [COM pitfall 50](../agents/com-api-pitfalls.md#50-several-solidworks-on-one-pc-the-running-object-table).
+
 ## Install from source
 
 To work on the server itself, install it from a clone. You need [Python 3.13+](https://www.python.org/downloads/windows/), installed with **Add python.exe to PATH** ticked, and Git.

@@ -13,6 +13,19 @@ class SolidWorksConnectionError(SolidWorksMCPError):
     pass
 
 
+class SolidWorksInstanceUnavailable(SolidWorksConnectionError):
+    """The SolidWorks this server may use isn't there.
+
+    Either the one ``SOLIDWORKS_MCP_PID`` names isn't running (or the setting
+    isn't a process id), or, without it, every SolidWorks running is a hidden
+    one another program started. The server then starts no SolidWorks and
+    takes no other one; its tools return the message, and each call tries
+    again.
+    """
+
+    pass
+
+
 class SolidWorksOperationError(SolidWorksMCPError):
     """Exception raised when SolidWorks operation fails."""
 
