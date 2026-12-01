@@ -148,7 +148,8 @@ profiles sketched and extruded one by one.
    say why one stays open. `create_cuts` and `create_plates` refuse a hole
    the steel would close before they make anything, saying where to move
    it: holes in a rolled section go on its gauge line, clear of the root
-   radius.
+   radius. In the assembly, `check_interference`'s `holes.closed` names the
+   bolt holes of two pieces that don't line up (`lines_up_with`).
 5. `set_material` with a structural steel: `list_available_materials`
    with `search` `S235` or `S355` gives names such as `1.0037 (S235JR)`;
    the library is found by itself.

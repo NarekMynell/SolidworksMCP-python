@@ -930,12 +930,8 @@ class MockWeldmentsMixin:
                 "group_sizes": [len(g) for g in groups[:listed]],
                 "clean": not pairs and not loose,
                 "pairs_checked": len(pairs),
-                "holes": {
-                    "checked": True,
-                    "near_steel": 0,
-                    "closed_count": 0,
-                    "closed": [],
-                },
+                # Members are centre lines here: no hole to cast a ray through.
+                "holes": {"checked": False, "reason": "the mock has no geometry"},
                 "seconds": 0.0,
             },
         )

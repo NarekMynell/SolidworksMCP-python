@@ -40,6 +40,7 @@ _RESPONSE_KEYS = {
     "error_type",
     "length_m",
     "length_mm",
+    "lines_up_with",
     "measured_change",
     "runout_mm",
     "shift_mm",

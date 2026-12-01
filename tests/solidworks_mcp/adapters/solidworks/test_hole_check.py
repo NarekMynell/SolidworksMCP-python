@@ -351,7 +351,8 @@ def test_steel_of_reads_names_and_boxes() -> None:
 
     steel = hc.steel_of(part)
 
-    assert [name for name, _, _ in steel] == ["Tie"]
+    assert [body.name for body in steel] == ["Tie"]
+    assert steel[0].placement is None
 
 
 # --- a part's holes, read off its faces ---
@@ -397,6 +398,14 @@ class _Face:
     def GetUVBounds(self) -> tuple[float, ...]:
         return (0.0, self.turn, self.span[0] * M, self.span[1] * M)
 
+    def GetBox(self) -> tuple[float, ...]:
+        return self.box
+
+    @property
+    def Normal(self) -> tuple[float, ...]:
+        # A curved face's normal is a zero vector; a flat one's, its own.
+        return (0.0, 0.0, 0.0) if self.cylinder is not None else (0.0, 1.0, 0.0)
+
 
 def _tie_with_drain() -> Body:
     tie = angle_tie()
@@ -439,8 +448,8 @@ def test_a_part_s_hole_on_the_root_radius_is_found_closed() -> None:
     assert entry["at_mm"] == [250.0, 282.5, -16.0]
     assert entry["diameter_mm"] == 10.0
     assert 15 <= entry["closed_percent"] <= 45
-    # Toward the vertical leg (+z), and how far to move away from it.
-    assert entry["toward"] == pytest.approx([0.0, 0.0, 1.0], abs=0.05)
+    # The steel is toward the vertical leg (+z): move it away, toward -z.
+    assert entry["toward"] == pytest.approx([0.0, 0.0, -1.0], abs=0.05)
     assert 4.5 <= entry["shift_mm"] <= 6.0
     # The hole away from other steel was never asked about its surface.
     assert asked == ["surface"]
@@ -506,3 +515,267 @@ def test_near_steel_counts_what_lies_beside_or_on_a_face() -> None:
     assert hc.near_steel(hole_box, [("root", root)], face, [])
     assert hc.near_steel(hole_box, [], face, [(0.25, 0.287, -0.02, 0.3, 0.3, 0.0)])
     assert not hc.near_steel(hole_box, [], face, [(1.0, 1.0, 1.0, 2.0, 2.0, 2.0)])
+
+
+# --- an assembly's holes ---
+
+
+class _Transform:
+    """A component's place: its axes in the assembly (columns) and its shift (mm)."""
+
+    def __init__(
+        self, axes: tuple[tuple[float, ...], ...], shift_mm: tuple[float, ...]
+    ) -> None:
+        self.axes = axes
+        self.shift = tuple(c * M for c in shift_mm)
+
+
+class _MathPoint:
+    def __init__(self, xyz: tuple[float, ...]) -> None:
+        self.xyz = xyz
+
+    def MultiplyTransform(self, transform: _Transform) -> _MathPoint:
+        a, b, c = transform.axes
+        return _MathPoint(
+            tuple(
+                transform.shift[k]
+                + self.xyz[0] * a[k]
+                + self.xyz[1] * b[k]
+                + self.xyz[2] * c[k]
+                for k in range(3)
+            )
+        )
+
+    @property
+    def ArrayData(self) -> tuple[float, ...]:
+        return self.xyz
+
+
+class _Math:
+    def CreatePoint(self, data: Any) -> _MathPoint:
+        return _MathPoint(tuple(float(v) for v in getattr(data, "value", data)))
+
+
+class _Plate(Body):
+    """A 100 x 100 x 10 plate in its own axes (y 0-10), a Ø14 hole through it at its middle, and its faces."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Plate",
+            [((-50, 0, -50), (50, 10, 50))],
+            holes=[(1, (0.0, 0.0), 7.0, (0.0, 10.0))],
+        )
+        hole = _Face((-7, 0, -7, 7, 10, 7), (0, 0, 0, 0, 1, 0, 7), span=(0.0, 10.0))
+        top = _Face((-50, 10, -50, 50, 10, 50))
+        self.faces = [hole, top]
+
+    def GetFaces(self) -> list[Any]:
+        return list(self.faces)
+
+
+class _Component:
+    def __init__(
+        self,
+        name: str,
+        bodies: list[Any],
+        transform: _Transform | None = None,
+        suppressed: bool = False,
+        visible: int = 1,
+    ) -> None:
+        self.Name2 = name
+        self.bodies = bodies
+        self.Transform2 = transform
+        self.suppressed = suppressed
+        self.Visible = visible
+
+    def IsSuppressed(self) -> bool:
+        return self.suppressed
+
+    def GetBodies2(self, _kind: int) -> list[Any]:
+        return list(self.bodies)
+
+
+_SAME = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+
+
+def _lapped(shift_x: float) -> tuple[Scene, list[hc.Piece]]:
+    """Plate A, and plate B laid on its top face, B's hole ``shift_x`` mm off A's."""
+    a, b = _Plate(), _Plate()
+    components = [
+        _Component("A-1", [a]),
+        _Component("B-1", [b], _Transform(_SAME, (shift_x, 10.0, 0.0))),
+        _Component("Off-1", [_Plate()], suppressed=True),
+        _Component(
+            "Hidden-1", [_Plate()], _Transform(_SAME, (0.0, -10.0, 0.0)), visible=0
+        ),
+        _Component("Empty-1", []),
+    ]
+    assembly = SimpleNamespace(GetComponents=lambda _top: components)
+    app = SimpleNamespace(GetMathUtility=_Math)
+    return Scene([a, b]), hc.pieces_of(app, assembly, hidden=False)
+
+
+def test_a_placement_moves_points_and_back() -> None:
+    # Turned 90° about y, then moved: its x runs along the assembly's -z.
+    place = hc.Placement(
+        ((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)), (0.1, 0.2, 0.3)
+    )
+    point = (0.01, 0.02, 0.03)
+
+    moved = place.to_model(point)
+
+    assert moved == pytest.approx((0.13, 0.22, 0.29))
+    assert place.to_local(moved) == pytest.approx(point)
+    assert place.vector_to_local(
+        place.vector_to_model((1.0, 0.0, 0.0))
+    ) == pytest.approx((1.0, 0.0, 0.0))
+    assert place.box_to_model((0.0, 0.0, 0.0, 0.01, 0.02, 0.03)) == pytest.approx(
+        (0.1, 0.2, 0.29, 0.13, 0.22, 0.3)
+    )
+    found = hc.placement_of(_Math(), _Transform(place.axes, (100.0, 200.0, 300.0)))
+    for got, want in zip(found.axes, place.axes, strict=True):
+        assert got == pytest.approx(want)
+    assert found.shift == pytest.approx((0.1, 0.2, 0.3))
+    assert hc.placement_of(_Math(), None).shift == (0.0, 0.0, 0.0)
+
+
+def test_the_pieces_of_an_assembly() -> None:
+    _, pieces = _lapped(5.0)
+
+    assert [p.name for p in pieces] == ["A-1", "B-1"]
+    # B's box, in the assembly: lifted onto A, moved 5 mm along x.
+    assert pieces[1].bodies[0][3] == pytest.approx(
+        (-0.045, 0.01, -0.05, 0.055, 0.02, 0.05)
+    )
+    assert [
+        p.name
+        for p in hc.pieces_of(
+            SimpleNamespace(GetMathUtility=_Math),
+            SimpleNamespace(
+                GetComponents=lambda _top: [
+                    _Component("Hidden-1", [_Plate()], visible=0)
+                ]
+            ),
+            hidden=True,
+        )
+    ] == ["Hidden-1"]
+
+
+def test_bolt_holes_of_two_pieces_that_dont_line_up_are_closed_by_each_other() -> None:
+    scene, pieces = _lapped(5.0)
+
+    found = hc.assembly_holes(pieces, scene, None, 25)
+
+    assert found["near_steel"] == 2 and found["closed_count"] == 2
+    by_body = {entry["body"]: entry for entry in found["closed"]}
+    assert by_body["A-1/Plate"]["by"] == ["B-1/Plate"]
+    assert by_body["B-1/Plate"]["by"] == ["A-1/Plate"]
+    # They don't line up: each names the other's hole, 5 mm off along x.
+    assert by_body["A-1/Plate"]["at_mm"] == [0.0, 5.0, 0.0]
+    assert by_body["B-1/Plate"]["at_mm"] == [5.0, 15.0, 0.0]
+    assert (
+        by_body["A-1/Plate"]["lines_up_with"]
+        == "the Ø14 hole of B-1/Plate at [5.0, 15.0, 0.0]"
+    )
+    assert by_body["A-1/Plate"]["toward"] == pytest.approx([1.0, 0.0, 0.0], abs=1e-9)
+    assert by_body["B-1/Plate"]["toward"] == pytest.approx([-1.0, 0.0, 0.0], abs=1e-9)
+    assert by_body["A-1/Plate"]["shift_mm"] == by_body["B-1/Plate"]["shift_mm"] == 5.0
+    # Only the pieces asked for have their holes checked.
+    assert hc.assembly_holes(pieces, scene, {"B-1"}, 25)["closed_count"] == 1
+
+
+def test_bolt_holes_that_line_up_are_clear() -> None:
+    scene, pieces = _lapped(0.0)
+
+    assert hc.assembly_holes(pieces, scene, None, 25) == {
+        "near_steel": 2,
+        "closed_count": 0,
+        "closed": [],
+    }
+
+
+def test_the_interference_check_s_holes_say_when_they_could_not_be_read() -> None:
+    from solidworks_mcp.adapters.solidworks import io
+
+    scene, _ = _lapped(5.0)
+    assembly = SimpleNamespace(
+        GetComponents=lambda _top: [
+            _Component("A-1", [_Plate()]),
+            _Component("B-1", [_Plate()], _Transform(_SAME, (5.0, 10.0, 0.0))),
+        ],
+        Extension=scene.Extension,
+        GetRayIntersectionsPoints=scene.GetRayIntersectionsPoints,
+    )
+    good = SimpleNamespace(
+        swApp=SimpleNamespace(GetMathUtility=_Math), currentModel=assembly
+    )
+    broken = SimpleNamespace(swApp=SimpleNamespace(), currentModel=assembly)
+
+    checked = io._assembly_holes(good, None, False)
+    failed = io._assembly_holes(broken, None, False)
+
+    assert checked["checked"] is True and checked["near_steel"] == 2
+    assert failed["checked"] is False and failed["reason"].startswith("AttributeError")
+
+
+def test_a_plate_hole_that_doesnt_line_up_with_the_ply_under_it_says_where_to_line_it_up() -> (
+    None
+):
+    # A plate already there (y -10..0) with a Ø22 hole at x 105, z 100; the
+    # new plate's hole above it at x 100: 5 mm off.
+    under = Body(
+        "PL-under",
+        [((0, -10, 0), (200, 0, 200))],
+        holes=[(1, (105.0, 100.0), 11.0, (-10.0, 0.0))],
+    )
+    under.faces = [  # type: ignore[attr-defined]
+        _Face(
+            (94, -10, 89, 116, 0, 111), (105, -10, 100, 0, 1, 0, 11), span=(0.0, 10.0)
+        ),
+        _Face((0, 0, 0, 200, 0, 200)),
+    ]
+    scene = Scene([under])
+
+    verdict = _one(scene, _plate_hole(100, 100, 22))
+
+    assert verdict.state == "closed" and verdict.by == ["PL-under"]
+    assert verdict.ply is not None
+    label, du, dv = verdict.ply
+    assert label == "the Ø22 hole of PL-under at [105.0, -5.0, 100.0]"
+    assert (du, dv) == pytest.approx((0.005, 0.0))
+    text = hc.describe(verdict)
+    assert "doesn't line up with the Ø22 hole of PL-under" in text
+    assert "whose axis is 5 mm off, toward +x" in text
+    assert "line them up: this one to [105, 100], or that one onto it" in text
+    entry = hc.entry(verdict)
+    assert entry["lines_up_with"] == label and entry["shift_mm"] == 5.0
+    assert entry["toward"] == pytest.approx([1.0, 0.0, 0.0])
+
+
+def test_a_shutting_body_whose_faces_cant_be_read_only_says_less() -> None:
+    class Unread(Body):
+        def GetFaces(self) -> list[Any]:
+            raise RuntimeError("no faces")
+
+    lid = Unread("Lid", [((105, 10, 0), (200, 20, 200))])
+
+    verdict = _one(Scene([lid]), _plate_hole(100, 100, 22))
+
+    assert verdict.state == "closed" and verdict.ply is None
+    assert "Lid lies on it, on its +x side" in hc.describe(verdict)
+
+
+def test_a_pin_through_a_hole_fills_it_and_a_lid_on_it_still_closes_it() -> None:
+    # A 15 mm square pin (the scene draws no round one) through a Ø22 hole of
+    # a 10 mm plate (y 0-10), standing out both sides: steel on the axis out
+    # to the ring at half the radius. A lid on the plate over the next hole.
+    pin = Body("Pin", [((92.5, -20, 92.5), (107.5, 30, 107.5))])
+    lid = Body("Lid", [((180, 10, 80), (220, 20, 120))])
+    scene = Scene([pin, lid])
+
+    pinned = _one(scene, _plate_hole(100, 100, 22))
+    covered = _one(scene, _plate_hole(200, 100, 22))
+
+    assert pinned.state == "filled"
+    assert hc.problems([pinned]) == []
+    assert covered.state == "closed" and covered.by == ["Lid"]

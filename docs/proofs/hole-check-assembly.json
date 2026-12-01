@@ -1,0 +1,166 @@
+{
+  "checked_at": "2026-12-01T12:41:38.894292+00:00",
+  "solidworks": "33.4.0",
+  "commit": "6702bfa + uncommitted src changes",
+  "visible": false,
+  "off": {
+    "reply": {
+      "status": "success",
+      "message": "0 interference(s); 4 closed hole(s)",
+      "data": {
+        "interference_found": false,
+        "interference_count": 0,
+        "interferences": [],
+        "touching_count": 0,
+        "touching": [],
+        "coincident_treated_as_interference": false,
+        "scope": "whole assembly",
+        "tolerance_applied": null,
+        "holes": {
+          "checked": true,
+          "near_steel": 4,
+          "closed_count": 4,
+          "closed": [
+            {
+              "body": "splice_b-1/SP-1 Splice",
+              "at_mm": [
+                -25.0,
+                15.0,
+                0.0
+              ],
+              "diameter_mm": 14.0,
+              "closed_percent": 44,
+              "by": [
+                "splice_a-1/SP-1 Splice"
+              ],
+              "lines_up_with": "the Ø14 hole of splice_a-1/SP-1 Splice at [-30.0, 5.0, 0.0]",
+              "toward": [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              "shift_mm": 5.0
+            },
+            {
+              "body": "splice_b-1/SP-1 Splice",
+              "at_mm": [
+                35.0,
+                15.0,
+                0.0
+              ],
+              "diameter_mm": 14.0,
+              "closed_percent": 44,
+              "by": [
+                "splice_a-1/SP-1 Splice"
+              ],
+              "lines_up_with": "the Ø14 hole of splice_a-1/SP-1 Splice at [30.0, 5.0, 0.0]",
+              "toward": [
+                -1.0,
+                0.0,
+                0.0
+              ],
+              "shift_mm": 5.0
+            },
+            {
+              "body": "splice_a-1/SP-1 Splice",
+              "at_mm": [
+                -30.0,
+                5.0,
+                0.0
+              ],
+              "diameter_mm": 14.0,
+              "closed_percent": 44,
+              "by": [
+                "splice_b-1/SP-1 Splice"
+              ],
+              "lines_up_with": "the Ø14 hole of splice_b-1/SP-1 Splice at [-25.0, 15.0, 0.0]",
+              "toward": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "shift_mm": 5.0
+            },
+            {
+              "body": "splice_a-1/SP-1 Splice",
+              "at_mm": [
+                30.0,
+                5.0,
+                0.0
+              ],
+              "diameter_mm": 14.0,
+              "closed_percent": 44,
+              "by": [
+                "splice_b-1/SP-1 Splice"
+              ],
+              "lines_up_with": "the Ø14 hole of splice_b-1/SP-1 Splice at [35.0, 15.0, 0.0]",
+              "toward": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "shift_mm": 5.0
+            }
+          ]
+        }
+      },
+      "execution_time": 0.5234823226928711
+    },
+    "seconds": 1.53
+  },
+  "true": {
+    "reply": {
+      "status": "success",
+      "message": "0 interference(s)",
+      "data": {
+        "interference_found": false,
+        "interference_count": 0,
+        "interferences": [],
+        "touching_count": 0,
+        "touching": [],
+        "coincident_treated_as_interference": false,
+        "scope": "whole assembly",
+        "tolerance_applied": null,
+        "holes": {
+          "checked": true,
+          "near_steel": 4,
+          "closed_count": 0,
+          "closed": []
+        }
+      },
+      "execution_time": 0.4285593032836914
+    },
+    "seconds": 1.44
+  },
+  "pinned": {
+    "reply": {
+      "status": "success",
+      "message": "0 interference(s)",
+      "data": {
+        "interference_found": false,
+        "interference_count": 0,
+        "interferences": [],
+        "touching_count": 0,
+        "touching": [],
+        "coincident_treated_as_interference": false,
+        "scope": "whole assembly",
+        "tolerance_applied": null,
+        "holes": {
+          "checked": true,
+          "near_steel": 1,
+          "closed_count": 0,
+          "closed": []
+        }
+      },
+      "execution_time": 0.40161943435668945
+    },
+    "seconds": 1.41
+  },
+  "checks": {
+    "5 mm off: every hole of both closed by the other, and said so": true,
+    "5 mm off: each lines up with the other's hole, 5 mm along x": true,
+    "laid true: no hole closed": true,
+    "a pin through a hole: it fills it, nothing closed, no clash": true
+  },
+  "passed": true
+}

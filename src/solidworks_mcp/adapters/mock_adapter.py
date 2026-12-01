@@ -3842,6 +3842,8 @@ class MockSolidWorksAdapter(
                 ),
                 "scope": "whole assembly",
                 "tolerance_applied": None,
+                # Nor can it cast a ray through a hole.
+                "holes": {"checked": False, "reason": "the mock has no geometry"},
             },
             execution_time=self._delays["model_operation"],
         )

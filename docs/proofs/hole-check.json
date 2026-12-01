@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-01T11:05:45.832845+00:00",
+  "checked_at": "2026-12-01T12:41:05.614454+00:00",
   "solidworks": "33.4.0",
-  "commit": "7a71be4 + uncommitted src changes",
+  "commit": "6702bfa + uncommitted src changes",
   "visible": false,
   "tie": {
     "box_mm": [
@@ -51,9 +51,9 @@
       "message": "Failed to cut the members: Error in create_cuts: 2 of the 2 hole(s) would not be clear, so nothing was cut. Tie drains: the Ø8 hole at [-200, 10] is about 36% closed: the steel of Tie runs on 1.5 mm past the cut, on its -y side from 0.8 mm off its centre; move it 5 mm the other way, to [-200, 15]; Tie drains: the Ø8 hole at [200, 10] is about 36% closed: the steel of Tie runs on 1.5 mm past the cut, on its -y side from 0.8 mm off its centre; move it 5 mm the other way, to [200, 15]. Positions are in each entry's own x/y (mm). Holes in a rolled section go on its gauge line, clear of the root radius.",
       "error_type": "hole_not_clear",
       "hint": "Move each hole the message names as it says (its position is in that cut's or plate's own x/y), then call again with the whole list: nothing was made. A hole in a rolled section goes on its gauge line, clear of the root radius; a body lying on a hole needs a matching hole, or the hole goes elsewhere; a cut that stops inside the steel needs its origin on the steel's middle and enough depth.",
-      "execution_time": 0.04010772705078125
+      "execution_time": 0.05547952651977539
     },
-    "seconds": 1.06
+    "seconds": 1.08
   },
   "drains_moved_to": [
     -200,
@@ -87,14 +87,14 @@
         "refused": []
       }
     },
-    "execution_time": 1.027808666229248
+    "execution_time": 0.9872820377349854
   },
   "plate_refused": {
     "status": "error",
     "message": "Failed to add the plates: Error in create_plates: 1 of the 2 hole(s) would not be clear, so nothing was added. BP-1 Base plate: the Ø22 hole at [40, 0] is about 23% closed: Column lies on it, on its -x side and over its centre; move it 13.5 mm the other way, to [53.5, 0]. Positions are in each entry's own x/y (mm). Holes in a rolled section go on its gauge line, clear of the root radius.",
     "error_type": "hole_not_clear",
     "hint": "Move each hole the message names as it says (its position is in that cut's or plate's own x/y), then call again with the whole list: nothing was made. A hole in a rolled section goes on its gauge line, clear of the root radius; a body lying on a hole needs a matching hole, or the hole goes elsewhere; a cut that stops inside the steel needs its origin on the steel's middle and enough depth.",
-    "execution_time": 0.012735605239868164
+    "execution_time": 0.027222871780395508
   },
   "plate_made": {
     "status": "success",
@@ -124,7 +124,7 @@
       },
       "bodies_after": 3
     },
-    "execution_time": 1.187615156173706
+    "execution_time": 1.1932995319366455
   },
   "joints_clean": {
     "reply": {
@@ -215,11 +215,11 @@
           "closed_count": 0,
           "closed": []
         },
-        "seconds": 0.2
+        "seconds": 0.1
       },
-      "execution_time": 0.1754627227783203
+      "execution_time": 0.07461428642272949
     },
-    "seconds": 1.19
+    "seconds": 1.09
   },
   "joints_closed": {
     "reply": {
@@ -237,21 +237,6 @@
         "open_ends": {
           "count": 3,
           "ends": [
-            {
-              "body": "Column",
-              "at_mm": [
-                1500.1,
-                1000.0,
-                -0.1
-              ],
-              "normal": [
-                0.0,
-                1.0,
-                0.0
-              ],
-              "hollow": true,
-              "covered_percent": 0
-            },
             {
               "body": "Under",
               "at_mm": [
@@ -278,6 +263,21 @@
                 -0.0,
                 -0.0,
                 1.0
+              ],
+              "hollow": true,
+              "covered_percent": 0
+            },
+            {
+              "body": "Column",
+              "at_mm": [
+                1500.1,
+                1000.0,
+                -0.1
+              ],
+              "normal": [
+                0.0,
+                1.0,
+                0.0
               ],
               "hollow": true,
               "covered_percent": 0
@@ -354,17 +354,17 @@
         },
         "seconds": 0.1
       },
-      "execution_time": 0.10279226303100586
+      "execution_time": 0.11693501472473145
     },
-    "seconds": 1.12,
+    "seconds": 1.13,
     "under": "20 x 20 x 2"
   },
   "seconds": {
-    "create_cuts refused (the whole call)": 1.06,
-    "the check of two drains alone, ms": 15.8,
+    "create_cuts refused (the whole call)": 1.08,
+    "the check of two drains alone, ms": 18.1,
     "check_joints without the holes": 1.08,
-    "check_joints clean": 1.19,
-    "check_joints with the closed drain": 1.12
+    "check_joints clean": 1.09,
+    "check_joints with the closed drain": 1.13
   },
   "checks": {
     "the tie: heel at y 0, z 0, the leg to z -35": true,

@@ -39,8 +39,8 @@ wall, 30 bodies):
   and no exit: drains centred on an ISO 35 x 35 x 5's tangent read 64%
   closed, 36% once such an entry was taken for the graze it is and the
   sample points were turned off the round numbers faces sit at.
-- The whole check: 14 ms for two drains; ``check_joints`` on Test2's back
-  wall (30 bodies, 72 holes near other steel) 1.7 s with it, 1.2 s without
+- The whole check: 16 ms for two drains; ``check_joints`` on Test2's back
+  wall (30 bodies, 72 holes near other steel) 1.78 s with it, 1.18 s without
   (``docs/proofs/hole-check.json`` measures it on every run).
 """
 
@@ -48,8 +48,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass, field, replace
+from typing import Any, NamedTuple
 
 from .. import sw_type_info as _sw_type_info
 from .com_utils import as_list, dispatch_array, double_array
@@ -199,7 +199,9 @@ class Verdict:
     its rim, toward ``off_side``: it runs off the steel or into another
     opening; a closed hole may run off too); ``nowhere`` (a cut's hole with
     no steel in it or round it: the cut is misplaced); ``pin`` (its disk is
-    steel: the face is a pin's or a tube's outside, not a hole).
+    its own steel: the face is a pin's or a tube's outside, not a hole);
+    ``filled`` (another body's steel on its axis, through it: a pin or a
+    bolt in it, as an assembly has them).
     """
 
     hole: Hole
@@ -215,6 +217,66 @@ class Verdict:
     shallow: bool = False
     off: float = 0.0
     off_side: tuple[float, float] | None = None
+    #: The hole of a body shutting it whose axis runs beside this one's, so
+    #: close the two overlap: plies whose holes don't line up. Its label, and
+    #: where its axis is (m) in this hole's own x/y.
+    ply: tuple[str, float, float] | None = None
+
+
+@dataclass(frozen=True)
+class Placement:
+    """Where a component's own axes stand in its assembly (m): a model point is ``shift`` plus the local one along ``axes``."""
+
+    axes: tuple[Vector, Vector, Vector]
+    shift: Vector
+
+    def vector_to_model(self, v: Vector) -> Vector:
+        """A local direction in the assembly."""
+        a, b, c = self.axes
+        return (
+            v[0] * a[0] + v[1] * b[0] + v[2] * c[0],
+            v[0] * a[1] + v[1] * b[1] + v[2] * c[1],
+            v[0] * a[2] + v[1] * b[2] + v[2] * c[2],
+        )
+
+    def to_model(self, p: Vector) -> Vector:
+        """A local point in the assembly."""
+        v = self.vector_to_model(p)
+        return (v[0] + self.shift[0], v[1] + self.shift[1], v[2] + self.shift[2])
+
+    def vector_to_local(self, v: Vector) -> Vector:
+        """An assembly direction in the component's own axes."""
+        return tuple(  # type: ignore[return-value]
+            v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2] for axis in self.axes
+        )
+
+    def to_local(self, p: Vector) -> Vector:
+        """An assembly point in the component's own axes."""
+        return self.vector_to_local(
+            (p[0] - self.shift[0], p[1] - self.shift[1], p[2] - self.shift[2])
+        )
+
+    def box_to_model(self, box: Box) -> Box:
+        """The assembly box round a local one."""
+        corners = [
+            self.to_model((x, y, z))
+            for x in (box[0], box[3])
+            for y in (box[1], box[4])
+            for z in (box[2], box[5])
+        ]
+        lo = [min(c[k] for c in corners) for k in range(3)]
+        hi = [max(c[k] for c in corners) for k in range(3)]
+        return (lo[0], lo[1], lo[2], hi[0], hi[1], hi[2])
+
+
+class Steel(NamedTuple):
+    """A body the rays are asked of: its name, the body, its box where the holes are (m), and, for a
+    component's body in an assembly, where the component stands (the body answers in its own axes)."""
+
+    name: str
+    ref: Any
+    box: Box
+    placement: Placement | None = None
 
 
 @dataclass
@@ -315,34 +377,45 @@ def cast(
     model: Any,
     holes: Sequence[Hole],
     rays: list[_Ray],
-    bodies: Sequence[tuple[str, Any, Box]],
+    bodies: Sequence[Steel],
 ) -> None:
     """Fill each ray's steel: each body is asked of the rays of the holes whose box meets its box, in one call.
+
+    A component's body answers in its own axes (measured: an assembly's
+    component bodies from ``IComponent2::GetBodies2`` lie where their part
+    has them), so its rays are put in those axes first; a distance along a
+    ray is the same in both.
 
     Raises:
         RuntimeError: SolidWorks answered a body's rays with nothing to read.
     """
     boxes = [hole.box() for hole in holes]
     asked = [
-        (name, ref, mine)
-        for name, ref, box in bodies
-        if (mine := [ray for ray in rays if boxes_meet(boxes[ray.hole], box)])
+        (body, mine)
+        for body in bodies
+        if (mine := [ray for ray in rays if boxes_meet(boxes[ray.hole], body.box)])
     ]
     if not asked:
         return
     extension = _sw_type_info.flagged(model.Extension, "IModelDocExtension")
-    for name, ref, mine in asked:
+    for body, mine in asked:
+        place = body.placement
         bases: list[Vector] = []
+        axes: list[Vector] = []
         points: list[float] = []
         vectors: list[float] = []
         for ray in mine:
             hole = holes[ray.hole]
             base = hole.point(ray.x, ray.y, hole.window[0] - START_M)
+            axis = hole.axis
+            if place is not None:
+                base, axis = place.to_local(base), place.vector_to_local(axis)
             bases.append(base)
+            axes.append(axis)
             points.extend(base)
-            vectors.extend(hole.axis)
+            vectors.extend(axis)
         count = extension.RayIntersections(
-            dispatch_array([ref]),
+            dispatch_array([body.ref]),
             double_array(points),
             double_array(vectors),
             RAY_OPTIONS,
@@ -355,7 +428,7 @@ def cast(
         raw = as_list(model.GetRayIntersectionsPoints())
         if len(raw) < int(count) * HIT_FIELDS:
             raise RuntimeError(
-                f"SolidWorks gave {len(raw)} numbers for {count} ray hits on {name}"
+                f"SolidWorks gave {len(raw)} numbers for {count} ray hits on {body.name}"
             )
         hits: dict[int, list[tuple[float, int]]] = {}
         for i in range(int(count)):
@@ -364,17 +437,15 @@ def cast(
             if not 0 <= index < len(mine):
                 continue
             hole = holes[mine[index].hole]
-            base = bases[index]
-            along = sum(
-                (float(record[3 + k]) - base[k]) * hole.axis[k] for k in range(3)
-            )
+            base, axis = bases[index], axes[index]
+            along = sum((float(record[3 + k]) - base[k]) * axis[k] for k in range(3))
             hits.setdefault(index, []).append(
                 (hole.window[0] - START_M + along, int(record[2]))
             )
         for index, found in hits.items():
             steel = spans(found)
             if steel:
-                mine[index].steel.setdefault(name, []).extend(steel)
+                mine[index].steel.setdefault(body.name, []).extend(steel)
 
 
 def rays_for(
@@ -460,6 +531,22 @@ def judge(hole: Hole, rays: list[_Ray], inner: list[int], rim: list[int]) -> Ver
         if verdict.state == "open":
             verdict.state = "narrowed"
         return verdict
+    # Steel on its axis, out to some ring and no further (the outer one
+    # whole if the inner one is), inside the hole: a pin or a bolt through it.
+    if (
+        not hole.cuts
+        and CENTRE in hit
+        and all(n in (0, w) for n, w in zip(counts, whole, strict=True))
+        and (counts[1] == 0 or counts[0] == whole[0])
+        and any(
+            _in_slab(hole, span) > THIN_M
+            for found in rays[inner[CENTRE]].steel.values()
+            for span in found
+        )
+    ):
+        if verdict.state == "open":
+            verdict.state = "filled"
+        return verdict
     verdict.state = "closed"
     verdict.share = sum(SAMPLES[k][2] for k in hit)
     verdict.by = sorted({name for k in hit for name in blocked[k]})
@@ -488,11 +575,15 @@ def judge(hole: Hole, rays: list[_Ray], inner: list[int], rim: list[int]) -> Ver
 
 
 #: Directions tried for the edge of the steel in a hole, after its own axes;
-#: one within 3° of an axis is that axis (a band of steel, a wall's edge
-#: under a plate's hole, gave -x 0.3° off).
+#: one within 10° of an axis is that axis: the sample points, turned 7°, lean
+#: the mean of a round piece of steel off it (a ply's hole 5 mm off: 7°), and
+#: a move that far off the steel's edge still clears it by the margin, up to a
+#: radius of about 60 mm.
 SIDES = 72
 AXES = ((1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0))
-ON_AXIS = math.cos(math.radians(3.0))
+ON_AXIS = math.cos(math.radians(10.0))
+#: Two holes' axes run side by side within this (cos 2°).
+PARALLEL = math.cos(math.radians(2.0))
 
 
 def side_of(
@@ -558,12 +649,11 @@ def line_rays(index: int, side: tuple[float, float]) -> list[_Ray]:
 def check(
     model: Any,
     holes: Sequence[Hole],
-    bodies: Sequence[tuple[str, Any, Box]],
+    bodies: Sequence[Steel],
 ) -> list[Verdict]:
     """Every hole's verdict: rays across each hole, then, for each closed on one side, across it along that side.
 
-    ``bodies`` are (name, body, box in m) of the steel to look for, the
-    holes' own included.
+    ``bodies`` are the steel to look for, the holes' own included.
     """
     rays, inner, rim = rays_for(holes)
     cast(model, holes, rays, bodies)
@@ -582,7 +672,58 @@ def check(
             ]
             if first:
                 verdicts[i].edge = min(first) * hole.radius
+    named = {body.name: body for body in bodies}
+    for hole, verdict in zip(holes, verdicts, strict=True):
+        if verdict.state == "closed":
+            verdict.ply = ply_of(hole, [named[n] for n in verdict.by if n in named])
     return verdicts
+
+
+#: A box that never makes a hole a tube's bore by its width (the length still does).
+_ANY_BOX: Box = (-math.inf, -math.inf, -math.inf, math.inf, math.inf, math.inf)
+
+
+def ply_of(hole: Hole, shutting: Sequence[Steel]) -> tuple[str, float, float] | None:
+    """The hole of a body shutting this one whose axis runs beside it, near enough that the two overlap.
+
+    Read off the shutting bodies' curved faces that lie in the hole's reach
+    (a few, and only for a closed hole): the nearest such hole parallel to
+    it. ``None`` when the steel is no other hole's edge (a root radius, a
+    wall, a plate without a hole there).
+    """
+    box = hole.box()
+    best: tuple[str, float, float] | None = None
+    nearest = math.inf
+    for body in shutting:
+        place = body.placement
+        try:
+            faces = faces_of(body.ref)
+        except Exception:  # noqa: BLE001 - a body that can't be read only says less
+            continue
+        for face, face_box, planar in faces:
+            seen = place.box_to_model(face_box) if place is not None else face_box
+            if planar or not boxes_meet(seen, box):
+                continue
+            found = cylinder(face)
+            other = hole_of(body.name, _ANY_BOX, found) if found else None
+            if other is None:
+                continue
+            if place is not None:
+                other = _placed(other, place)
+            if abs(sum(other.axis[k] * hole.axis[k] for k in range(3))) < PARALLEL:
+                continue
+            d = [other.centre[k] - hole.centre[k] for k in range(3)]
+            along = sum(d[k] * hole.axis[k] for k in range(3))
+            across = [d[k] - along * hole.axis[k] for k in range(3)]
+            off = math.sqrt(sum(c * c for c in across))
+            if off < hole.radius + other.radius and off < nearest:
+                nearest = off
+                best = (
+                    other.label,
+                    sum(across[k] * hole.u[k] for k in range(3)),
+                    sum(across[k] * hole.v[k] for k in range(3)),
+                )
+    return best
 
 
 def shift_of(verdict: Verdict) -> float | None:
@@ -641,6 +782,22 @@ def _closed(verdict: Verdict) -> str:
     hole = verdict.hole
     by = ", ".join(verdict.by[:3])
     share = f"about {max(1, round(100 * verdict.share))}%"
+    if verdict.ply is not None:
+        label, du, dv = verdict.ply
+        off = math.hypot(du, dv)
+        text = (
+            f"{hole.label} is {share} closed: it doesn't line up with {label}, "
+            f"whose axis is {_mm(off)} mm off, toward {_toward((du / off, dv / off))}"
+            if off > 0
+            else f"{hole.label} is {share} closed by {label}"
+        )
+        if hole.at is not None and off > 0:
+            x = hole.at[0] + du * 1000.0
+            y = hole.at[1] + dv * 1000.0
+            text += f"; line them up: this one to [{round(x, 2):g}, {round(y, 2):g}], or that one onto it"
+        else:
+            text += "; line them up"
+        return text
     if verdict.side is None:
         if verdict.shallow:
             return (
@@ -757,15 +914,19 @@ def hole_of(
     )
 
 
-def steel_of(part: Any) -> list[tuple[str, Any, Box]]:
-    """Every solid body of a part, hidden ones too: name, body and box (m)."""
-    found: list[tuple[str, Any, Box]] = []
+def steel_of(part: Any) -> list[Steel]:
+    """Every solid body of a part, hidden ones too, with its box (m)."""
+    found: list[Steel] = []
     for raw in as_list(part.GetBodies2(0, False)):
         body = _sw_type_info.flagged(raw, "IBody2")
         box = [float(v) for v in as_list(body.GetBodyBox())]
         if len(box) == 6:
             found.append(
-                (str(body.Name), body, (box[0], box[1], box[2], box[3], box[4], box[5]))
+                Steel(
+                    str(body.Name),
+                    body,
+                    (box[0], box[1], box[2], box[3], box[4], box[5]),
+                )
             )
     return found
 
@@ -780,9 +941,21 @@ def entry(verdict: Verdict) -> dict[str, Any]:
         "closed_percent": max(1, round(100.0 * verdict.share)),
         "by": verdict.by,
     }
+    if verdict.ply is not None:
+        label, du, dv = verdict.ply
+        off = math.hypot(du, dv)
+        found["lines_up_with"] = label
+        if off > 0:
+            # Onto the other hole's axis: that way, that far.
+            found["toward"] = [
+                round((du * hole.u[k] + dv * hole.v[k]) / off, 3) for k in range(3)
+            ]
+            found["shift_mm"] = round(off * 1000.0, 1)
+        return found
     if verdict.side is not None:
+        # Away from the steel: the other way.
         found["toward"] = [
-            round(verdict.side[0] * hole.u[k] + verdict.side[1] * hole.v[k], 3)
+            round(-(verdict.side[0] * hole.u[k] + verdict.side[1] * hole.v[k]), 3)
             for k in range(3)
         ]
         shift = shift_of(verdict)
@@ -818,7 +991,7 @@ def part_holes(
             if hole is not None:
                 holes.append(hole)
     verdicts = (
-        check(model, holes, [(n, ref, box) for n, ref, box, _ in bodies])
+        check(model, holes, [Steel(n, ref, box) for n, ref, box, _ in bodies])
         if holes
         else []
     )
@@ -856,3 +1029,160 @@ def near_steel(
         if holds < 2:
             return True
     return False
+
+
+# --- an assembly's holes: each component's hole near another's steel (check_interference) ---
+
+
+def grown(box: Box, by: float = REACH_MAX_M) -> Box:
+    """A box grown by ``by`` every way (m)."""
+    return (
+        box[0] - by,
+        box[1] - by,
+        box[2] - by,
+        box[3] + by,
+        box[4] + by,
+        box[5] + by,
+    )
+
+
+def placement_of(math: Any, transform: Any) -> Placement:
+    """Where a component stands, read by moving its origin and a point along each axis with SolidWorks' own math.
+
+    No transform (the assembly's own geometry) is where the assembly is.
+    """
+    if transform is None:
+        return Placement(
+            ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)), (0.0, 0.0, 0.0)
+        )
+
+    def moved(point: Vector) -> Vector:
+        made = _sw_type_info.flagged(
+            math.CreatePoint(double_array(list(point))), "IMathPoint"
+        )
+        data = [float(v) for v in as_list(made.MultiplyTransform(transform).ArrayData)]
+        return (data[0], data[1], data[2])
+
+    origin = moved((0.0, 0.0, 0.0))
+    axes = []
+    for unit_point in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)):
+        end = moved(unit_point)
+        axes.append(_unit((end[0] - origin[0], end[1] - origin[1], end[2] - origin[2])))
+    return Placement((axes[0], axes[1], axes[2]), origin)
+
+
+@dataclass
+class Piece:
+    """A component of an assembly, read for the hole check: where it stands and its bodies (own axes, m)."""
+
+    name: str
+    placement: Placement
+    #: Each body's name, body, box in its own axes and box in the assembly.
+    bodies: list[tuple[str, Any, Box, Box]]
+
+
+def pieces_of(app: Any, assembly: Any, hidden: bool) -> list[Piece]:
+    """The assembly's components that have solid bodies (not suppressed; hidden ones only with ``hidden``)."""
+    math = _sw_type_info.flagged(app.GetMathUtility(), "IMathUtility")
+    found: list[Piece] = []
+    for raw in as_list(assembly.GetComponents(False)):
+        component = _sw_type_info.flagged(raw, "IComponent2")
+        if component.IsSuppressed() or (not hidden and component.Visible == 0):
+            continue
+        bodies = as_list(component.GetBodies2(0))
+        if not bodies:
+            continue
+        placement = placement_of(math, component.Transform2)
+        read: list[tuple[str, Any, Box, Box]] = []
+        for item in bodies:
+            body = _sw_type_info.flagged(item, "IBody2")
+            box = [float(v) for v in as_list(body.GetBodyBox())]
+            if len(box) == 6:
+                local = (box[0], box[1], box[2], box[3], box[4], box[5])
+                read.append(
+                    (str(body.Name), body, local, placement.box_to_model(local))
+                )
+        if read:
+            found.append(Piece(str(component.Name2), placement, read))
+    return found
+
+
+def faces_of(body: Any) -> list[tuple[Any, Box, bool]]:
+    """A body's faces: each face, its box (own axes, m) and whether it is planar."""
+    found: list[tuple[Any, Box, bool]] = []
+    for raw in as_list(body.GetFaces()):
+        face = _sw_type_info.flagged(raw, "IFace2")
+        box = [float(v) for v in as_list(face.GetBox())]
+        normal = [float(v) for v in as_list(face.Normal)]
+        if len(box) == 6:
+            found.append(
+                (
+                    face,
+                    (box[0], box[1], box[2], box[3], box[4], box[5]),
+                    len(normal) == 3 and any(abs(c) > 1e-9 for c in normal),
+                )
+            )
+    return found
+
+
+def assembly_holes(
+    pieces: Sequence[Piece], model: Any, only: set[str] | None, listed: int
+) -> dict[str, Any]:
+    """Each component's holes that lie near another component's steel, checked across the assembly.
+
+    A hole of one piece is shut as much by another's steel as by its own: a
+    fin plate's bolt hole by a tie whose hole doesn't line up, a drain by the
+    piece set on it. Only bodies whose box meets another piece's are read
+    face by face, and only curved faces near another piece's steel are asked
+    about their surface; their holes are checked against every piece near
+    them, their own included (``pieces`` only of ``only``, when given).
+    """
+    steel = [
+        Steel(f"{piece.name}/{name}", ref, box, piece.placement)
+        for piece in pieces
+        for name, ref, _, box in piece.bodies
+    ]
+    holes: list[Hole] = []
+    for piece in pieces:
+        if only is not None and piece.name not in only:
+            continue
+        others = [
+            grown(box)
+            for other in pieces
+            if other is not piece
+            for _, _, _, box in other.bodies
+        ]
+        for name, ref, local, model_box in piece.bodies:
+            if not any(boxes_meet(model_box, box) for box in others):
+                continue
+            for face, face_box, planar in faces_of(ref):
+                if planar or not any(
+                    boxes_meet(piece.placement.box_to_model(face_box), box)
+                    for box in others
+                ):
+                    continue
+                found = cylinder(face)
+                hole = hole_of(f"{piece.name}/{name}", local, found) if found else None
+                if hole is not None:
+                    holes.append(_placed(hole, piece.placement))
+    verdicts = check(model, holes, steel) if holes else []
+    closed = [v for v in verdicts if v.state == "closed"]
+    return {
+        "near_steel": sum(1 for v in verdicts if v.state != "pin"),
+        "closed_count": len(closed),
+        "closed": [entry(v) for v in closed[:listed]],
+    }
+
+
+def _placed(hole: Hole, placement: Placement) -> Hole:
+    """A component's hole where it stands in the assembly."""
+    centre = placement.to_model(hole.centre)
+    at = [round(c * 1000.0, 1) for c in centre]
+    return replace(
+        hole,
+        label=f"the Ø{round(2000.0 * hole.radius, 2):g} hole of {hole.body} at {at}",
+        centre=centre,
+        axis=placement.vector_to_model(hole.axis),
+        u=placement.vector_to_model(hole.u),
+        v=placement.vector_to_model(hole.v),
+    )

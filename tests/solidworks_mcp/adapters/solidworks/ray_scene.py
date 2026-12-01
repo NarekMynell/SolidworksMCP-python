@@ -67,6 +67,10 @@ class Body:
             for axis, centre, r, (a, b) in holes
         ]
 
+    def GetFaces(self) -> list[Any]:
+        """Its faces, when a test gives it some (``faces``): none by default."""
+        return list(getattr(self, "faces", []))
+
     def GetBodyBox(self) -> tuple[float, ...]:
         lo = [min(b[0][k] for b in self.boxes) for k in range(3)]
         hi = [max(b[1][k] for b in self.boxes) for k in range(3)]

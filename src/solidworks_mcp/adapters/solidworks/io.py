@@ -14,7 +14,7 @@ from ...exceptions import InputRefused
 from ...utils.sw_dependencies import dependency_paths
 from .. import sw_type_info as _sw_type_info
 from ..base import AdapterResult, AdapterResultStatus, MassProperties, SolidWorksModel
-from . import default_entities
+from . import default_entities, hole_check
 from .com_utils import (
     SAVE_AS_COPY,
     SAVE_AS_CURRENT_VERSION,
@@ -914,6 +914,27 @@ TOUCHING_DEPTH_MM = 0.01
 #: A thin interference this large or larger stays an interference: its body's
 #: depth is an average over its lumps, and could hide a deep one.
 TOUCHING_SLIVER_MAX_MM3 = 100.0
+
+
+def _assembly_holes(
+    adapter: Any, only: set[str] | None, hidden: bool
+) -> dict[str, Any]:
+    """Each component's holes near another component's steel, checked (:mod:`.hole_check`).
+
+    A check SolidWorks can't answer says so (``checked`` false and why)
+    instead of failing the interference check.
+    """
+    try:
+        model = _sw_type_info.flagged(adapter.currentModel, "IModelDoc2")
+        pieces = hole_check.pieces_of(
+            adapter.swApp, _sw_type_info.flagged(model, "IAssemblyDoc"), hidden
+        )
+        return {
+            "checked": True,
+            **hole_check.assembly_holes(pieces, model, only, 25),
+        }
+    except Exception as exc:  # noqa: BLE001 - reported, the interferences stand
+        return {"checked": False, "reason": f"{type(exc).__name__}: {exc}"}
 
 
 def _interference_details(adapter: Any, interferences: Any) -> list[dict[str, Any]]:
@@ -4372,8 +4393,11 @@ class SolidWorksIOMixin:
             overlap volumes in mm^3 (and ``depth_mm``); overlaps under
             ``TOUCHING_MM3`` or thinner than ``TOUCHING_DEPTH_MM`` are faces
             set against each other, counted in ``touching_count`` and listed
-            (ten) in ``touching``, not as interferences. ``ERROR`` when
-            there is no active model or the active document is not an
+            (ten) in ``touching``, not as interferences; ``holes``, each
+            component's holes near another's steel checked with rays
+            (:mod:`.hole_check`): ``closed`` lists those steel shuts (bolt
+            holes that don't line up, a piece set on a drain). ``ERROR``
+            when there is no active model or the active document is not an
             assembly.
 
         Raises:
@@ -4482,6 +4506,9 @@ class SolidWorksIOMixin:
                 # Said plainly rather than silently dropped: a caller passing a
                 # tolerance would otherwise assume it was applied.
                 "tolerance_applied": None,
+                "holes": _assembly_holes(
+                    adapter, wanted_names or None, not ignore_hidden
+                ),
             }
 
         return cast(

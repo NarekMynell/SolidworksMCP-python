@@ -1663,3 +1663,10 @@ SolidWorks 2025 SP4:
   `IFace2.FaceInSurfaceSense` was true on the holes and the root radius
   (concave), false on the toe radii (convex), but `hole_check` tells a hole
   from a pin by its rays (a pin's disk is steel).
+- In an assembly, `IComponent2.GetBodies2` gives a component's bodies where
+  its part has them, and `RayIntersections` on the assembly takes them so:
+  rays through a fin plate's hole at x 87 hit the fins of all seven ribs of
+  the Opus Test2 bus stop, placed 900 mm apart. Each component's rays go in
+  its own axes, read off `IComponent2.Transform2` by moving its origin and a
+  point along each axis with `IMathUtility.CreatePoint` and
+  `IMathPoint.MultiplyTransform`; a distance along a ray is the same in both.

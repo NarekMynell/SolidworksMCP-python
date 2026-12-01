@@ -356,3 +356,120 @@ async def test_holes_the_steel_would_close(scratch: Any, tmp_path: Path) -> None
             json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
     assert receipt["passed"], {k: v for k, v in checks.items() if not v}
+
+
+ASSEMBLY_RECEIPT = ROOT / "docs" / "proofs" / "hole-check-assembly.json"
+SPLICE = {
+    "name": "Splice",
+    "mark": "SP-1",
+    "thickness": 10,
+    "width": 120,
+    "height": 80,
+    "origin": [0, 0, 0],
+    "normal": [0, 1, 0],
+    "holes": [{"diameter": 14, "positions": [[-30, 0], [30, 0]]}],
+}
+
+
+async def _splice(
+    tools: dict[str, Any], adapter: Any, path: Path, scratch: Any
+) -> None:
+    """A 120 x 80 x 10 splice plate with two Ø14 holes, saved and closed."""
+    assert (await tools["create_part"]({"name": path.stem}))["status"] == "success"
+    made = await tools["create_plates"]({"plates": [SPLICE]})
+    assert made["status"] == "success", made
+    saved = await adapter.save_file(str(path))
+    assert saved.is_success, saved.error
+    scratch.written_files.append(str(path))
+    assert (await tools["close_model"]({"save": False}))["status"] == "success"
+
+
+async def _pin(tools: dict[str, Any], adapter: Any, path: Path, scratch: Any) -> None:
+    """A Ø12 pin 50 mm long, standing up from its origin on the Top plane, saved and closed."""
+    assert (await tools["create_part"]({"name": path.stem}))["status"] == "success"
+    sketch = await adapter.create_sketch("Top")
+    assert (await adapter.add_circle(0.0, 0.0, 6.0)).is_success
+    assert (await adapter.exit_sketch()).is_success
+    made = await tools["create_extrusion"]({"sketch_name": sketch.data, "depth": 50.0})
+    assert made["status"] == "success", made
+    saved = await adapter.save_file(str(path))
+    assert saved.is_success, saved.error
+    scratch.written_files.append(str(path))
+    assert (await tools["close_model"]({"save": False}))["status"] == "success"
+
+
+async def test_bolt_holes_of_two_pieces_that_dont_line_up(
+    scratch: Any, tmp_path: Path
+) -> None:
+    """Two splice plates, one laid on the other 5 mm along x: check_interference says the holes don't line up; laid true, nothing."""
+    adapter = scratch.adapter
+    tools = await _tools(adapter)
+    receipt: dict[str, Any] = {
+        "checked_at": datetime.now(UTC).isoformat(),
+        "solidworks": str(adapter._get_attr_or_call(adapter.swApp, "RevisionNumber")),
+        "commit": _commit(),
+        "visible": bool(adapter._get_attr_or_call(adapter.swApp, "Visible")),
+    }
+    checks: dict[str, bool] = {}
+    try:
+        a, b = tmp_path / "splice_a.SLDPRT", tmp_path / "splice_b.SLDPRT"
+        pin = tmp_path / "pin.SLDPRT"
+        await _splice(tools, adapter, a, scratch)
+        await _splice(tools, adapter, b, scratch)
+        await _pin(tools, adapter, pin, scratch)
+        for name, off in (("off", 5.0), ("true", 0.0), ("pinned", None)):
+            assert (await tools["create_assembly"]({"name": f"splices_{name}"}))[
+                "status"
+            ] == "success"
+            second = (
+                {"file_path": str(b), "x": off, "y": 10, "z": 0}
+                if off is not None
+                # A Ø12 pin through A's hole at x -30, standing out 20 mm below.
+                else {"file_path": str(pin), "x": -30, "y": -20, "z": 0}
+            )
+            added = await tools["add_components"](
+                {"items": [{"file_path": str(a)}, second], "fix": True}
+            )
+            assert added["status"] == "success", added
+            started = time.perf_counter()
+            reply = await tools["check_interference"]({})
+            seconds = round(time.perf_counter() - started, 2)
+            receipt[name] = {"reply": reply, "seconds": seconds}
+            holes = (reply.get("data") or {}).get("holes") or {}
+            found = holes.get("closed") or []
+            if name == "off":
+                checks[
+                    "5 mm off: every hole of both closed by the other, and said so"
+                ] = (
+                    holes.get("checked") is True
+                    and holes.get("closed_count") == 4
+                    and "4 closed hole(s)" in str(reply.get("message"))
+                )
+                checks[
+                    "5 mm off: each lines up with the other's hole, 5 mm along x"
+                ] = len(found) == 4 and all(
+                    "lines_up_with" in entry
+                    and entry.get("shift_mm") == 5.0
+                    and abs(abs(entry["toward"][0]) - 1.0) < 1e-3
+                    for entry in found
+                )
+            elif name == "true":
+                checks["laid true: no hole closed"] = (
+                    holes.get("checked") is True and holes.get("closed_count") == 0
+                )
+            else:
+                checks[
+                    "a pin through a hole: it fills it, nothing closed, no clash"
+                ] = (
+                    holes.get("checked") is True
+                    and holes.get("closed_count") == 0
+                    and (reply.get("data") or {}).get("interference_count") == 0
+                )
+            assert (await tools["close_model"]({"save": False}))["status"] == "success"
+    finally:
+        receipt["checks"] = checks
+        receipt["passed"] = bool(checks) and all(checks.values())
+        ASSEMBLY_RECEIPT.write_text(
+            json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    assert receipt["passed"], {k: v for k, v in checks.items() if not v}

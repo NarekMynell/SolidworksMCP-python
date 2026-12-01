@@ -391,7 +391,8 @@ async def register_analysis_tools(
         with `interference_found`, `interference_count`, `interferences` (component
         pairs, overlap volume in mm³ and depth in mm) and `scope`; overlaps under 1 mm³, or
         thinner than 0.01 mm and under 100 mm³, are faces set against each other, counted
-        in `touching_count`, not as interferences.
+        in `touching_count`, not as interferences. `holes.closed`: holes another
+        component's steel shuts (bolt holes that don't line up), with `shift_mm`.
 
         Args:
             input_data: Nothing is required. `components` limits the report to
@@ -416,17 +417,26 @@ async def register_analysis_tools(
         require_success(result, "Interference check failed")
         data = result.data or {}
         touching = int(data.get("touching_count") or 0)
-        message = f"{data.get('interference_count', 0)} interference(s)" + (
-            f"; {touching} face contact(s) not counted (under 1 mm³ or 0.01 mm deep)"
-            if touching
-            else ""
+        holes = data.get("holes") or {}
+        closed = int(holes.get("closed_count") or 0)
+        message = (
+            f"{data.get('interference_count', 0)} interference(s)"
+            + (
+                f"; {touching} face contact(s) not counted (under 1 mm³ or 0.01 mm deep)"
+                if touching
+                else ""
+            )
+            + (f"; {closed} closed hole(s)" if closed else "")
         )
-        return {
+        reply: dict[str, Any] = {
             "status": "success",
             "message": message,
             "data": result.data,
             "execution_time": result.execution_time,
         }
+        if holes and not holes.get("checked", True):
+            reply["warning"] = f"The holes were not checked: {holes.get('reason')}"
+        return reply
 
     @mcp.tool()
     async def verify_model(

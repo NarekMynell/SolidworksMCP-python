@@ -31,8 +31,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drains on its root radius refused, nothing made, moved where it said and
   made; an anchor hole under an SHS column's wall refused, and made clear of
   it; a tube laid under a drain found by `check_joints`. The check of two
-  drains takes 14 ms; on Test2's back wall (30 bodies) `check_joints` takes
-  1.7 s with it, 1.2 s without, and finds its 24 closed drains.
+  drains takes 16 ms; on Test2's back wall (30 bodies) `check_joints` takes
+  1.78 s with it, 1.18 s without, and finds its 24 closed drains.
+- **Holes across an assembly's pieces.** `check_interference` checks each
+  component's holes near another component's steel the same way (each
+  component's rays put in its own axes: its bodies answer there) and lists
+  the closed ones under `holes`; it informs, it fails nothing. A hole shut
+  by a ply whose own hole runs beside it, in a part or an assembly, says it
+  doesn't line up with that hole and gives the offset to close
+  (`lines_up_with`, `shift_mm`), not a move away from the steel; `toward`
+  is now the way to move a hole; a pin or a bolt through a hole fills it and
+  isn't listed. Live: two splice plates laid 5 mm off gave four holes lining
+  up 5 mm along x, laid true none, a Ø12 pin through a Ø14 hole none
+  (`docs/proofs/hole-check-assembly.json`); Test2's 10 pieces took 5.03 s
+  (2.29 s without the holes) and named its seat brackets' top vents under
+  the oak planks.
 
 ### Changed
 
