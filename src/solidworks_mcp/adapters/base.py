@@ -3269,7 +3269,7 @@ class SolidWorksAdapter(ABC):
     @abstractmethod
     async def export_file(
         self, file_path: str, format_type: str
-    ) -> AdapterResult[None]:
+    ) -> AdapterResult[dict[str, str] | None]:
         """Export the current model to a file.
 
         Args:

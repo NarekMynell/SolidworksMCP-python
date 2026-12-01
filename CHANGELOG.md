@@ -344,10 +344,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runs as its own operation so the view stays live, and the file is read
   back: the reply adds `meshes` and `triangles`, a GLB without a triangle is
   removed and the call fails (`export_without_geometry`), and meshes without
-  one beside others are named in a warning. The mock's GLB holds a triangle.
-  Live on SolidWorks 2025 SP4, hidden: an assembly after
-  `get_mass_properties` exported with no triangle without the render and
-  with all 24 with it (`docs/proofs/export-glb.json`).
+  one beside others are named in a warning; when the view couldn't be drawn
+  first, the error says so (`export_file`'s data, `view_rendered`, typed in
+  every adapter). The mock's GLB holds a triangle. Live on SolidWorks 2025
+  SP4, hidden: an assembly after `get_mass_properties` exported with no
+  triangle without the render and with all 24 with it; by raw COM, outside
+  the server, a forced rebuild left no triangle with graphics updates on or
+  off, after `GraphicsRedraw2` or `ViewZoomtofit2`, and all 24 after a render,
+  also with the model zoomed out of the view's sight; a rebuilt part kept its
+  12 (`docs/proofs/export-glb.json`, 25 checks). So the server's quiet view
+  is not the cause.
 - **A call on one SolidWorks no longer leaves another's options off.** The
   servers shared one ledger per release, but each SolidWorks process keeps
   its own options (a change in one leaves another running one, and the

@@ -2907,7 +2907,9 @@ class PyWin32Adapter(
                 "(tried Extension.SaveAs2 and SaveAs3)"
             )
 
-    async def export_file(self, file_path: str, format_type: str) -> AdapterResult[Any]:
+    async def export_file(
+        self, file_path: str, format_type: str
+    ) -> AdapterResult[dict[str, str] | None]:
         """Export the current model to a file.
 
         Args:
@@ -2921,7 +2923,9 @@ class PyWin32Adapter(
 
         Returns:
             AdapterResult[Any]: No data, except an STL written by the SaveAs3
-            fallback, whose data is ``{"warning": ...}``.
+            fallback, whose data is ``{"warning": ...}``, and a glTF export,
+            whose data is ``{"view_rendered": "yes"}`` (or ``"no"`` when the
+            view could not be drawn first).
 
         Raises:
             Exception: If the operation cannot be completed.
@@ -3010,8 +3014,7 @@ class PyWin32Adapter(
             # we must NOT pass the format-enum value as the Version argument.
             # ----------------------------------------------------------------
             _ = format_map[format_lower]  # validate format is known; value unused
-            if gltf:
-                self._render_view(target_doc)
+            rendered = self._render_view(target_doc) if gltf else None
             logger.debug(
                 "[pywin32.export_file] SaveAs3 {} (current version, as a copy)",
                 resolved_path,
@@ -3029,6 +3032,8 @@ class PyWin32Adapter(
                     f"SaveAs3 returned False and no file produced: {resolved_path}"
                 )
 
+            if rendered is not None:
+                return {"view_rendered": "yes" if rendered else "no"}
             return None
 
         return self._handle_com_operation(
@@ -3042,12 +3047,13 @@ class PyWin32Adapter(
         its components, and a forced rebuild (``ForceRebuild3``, which
         ``get_mass_properties`` and ``rebuild_model`` call) throws that away
         until the view is next drawn. A hidden SolidWorks never draws, and
-        neither ``GraphicsRedraw2`` nor ``ViewZoomtofit2`` makes it: the next
-        export held every component's mesh with no triangle (pitfall #51,
-        measured on SolidWorks 2025 SP4). ``IModelView.GetViewDIB`` renders
-        the view, which brings every component's tessellation back, those out
-        of the view's sight too. A part's glTF needed no render, but one costs
-        little and the rule stays one.
+        neither ``GraphicsRedraw2`` nor ``ViewZoomtofit2`` makes it, with
+        graphics updates on or off: the next export held every component's
+        mesh with no triangle (pitfall #51, measured by raw COM on SolidWorks
+        2025 SP4). ``IModelView.GetViewDIB`` renders the view, which brings
+        every component's tessellation back, those out of the view's sight
+        too. A part's glTF needed no render, but one costs little and the rule
+        stays one.
 
         Args:
             model: The ``IModelDoc2`` about to be exported.

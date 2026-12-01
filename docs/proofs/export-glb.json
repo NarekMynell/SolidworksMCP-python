@@ -1,25 +1,25 @@
 {
-  "checked_at": "2026-12-01T07:45:22.573243+00:00",
+  "checked_at": "2026-12-01T08:30:15.864562+00:00",
   "solidworks": "33.4.0",
-  "commit": "f545d1f + uncommitted src changes",
+  "commit": "7f29a59 + uncommitted src changes",
   "visible": false,
   "part": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-763\\test_a_block_and_an_assembly_o0\\not\\yet\\glb_block.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-773\\test_a_block_and_an_assembly_o0\\not\\yet\\glb_block.glb",
       "format": "GLB",
-      "size_bytes": 4484,
+      "size_bytes": 4480,
       "glb_version": 2,
       "meshes": 1,
       "triangles": 12,
       "model": "glb_block.SLDPRT",
       "reactivated": null
     },
-    "seconds": 2.095,
+    "seconds": 2.077,
     "file": {
-      "size_bytes": 4484,
+      "size_bytes": 4480,
       "magic": "glTF",
       "version": 2,
-      "header_length": 4484,
+      "header_length": 4480,
       "chunks": [
         "JSON",
         "BIN"
@@ -46,21 +46,21 @@
   },
   "assembly": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-763\\test_a_block_and_an_assembly_o0\\glb_pair.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-773\\test_a_block_and_an_assembly_o0\\glb_pair.glb",
       "format": "GLB",
-      "size_bytes": 7572,
+      "size_bytes": 7552,
       "glb_version": 2,
       "meshes": 2,
       "triangles": 24,
       "model": "glb_pair.SLDASM",
       "reactivated": "glb_block.SLDPRT"
     },
-    "seconds": 7.239,
+    "seconds": 7.227,
     "file": {
-      "size_bytes": 7572,
+      "size_bytes": 7552,
       "magic": "glTF",
       "version": 2,
-      "header_length": 7572,
+      "header_length": 7552,
       "chunks": [
         "JSON",
         "BIN"
@@ -90,26 +90,26 @@
     "without_render": {
       "status": "error",
       "error_type": "export_without_geometry",
-      "message": "SolidWorks wrote a GLB without geometry of glb_pair.SLDASM (2 mesh(es), no triangle), so the file was removed",
+      "message": "SolidWorks wrote a GLB without geometry of glb_pair.SLDASM (2 mesh(es), no triangle), so the file was removed; its view could not be drawn first",
       "file_left": false
     },
     "with_render": {
       "reply": {
-        "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-763\\test_a_block_and_an_assembly_o0\\glb_pair_rebuilt.glb",
+        "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-773\\test_a_block_and_an_assembly_o0\\glb_pair_rebuilt.glb",
         "format": "GLB",
-        "size_bytes": 7572,
+        "size_bytes": 7552,
         "glb_version": 2,
         "meshes": 2,
         "triangles": 24,
         "model": "glb_pair.SLDASM",
         "reactivated": null
       },
-      "seconds": 2.056,
+      "seconds": 2.05,
       "file": {
-        "size_bytes": 7572,
+        "size_bytes": 7552,
         "magic": "glTF",
         "version": 2,
-        "header_length": 7572,
+        "header_length": 7552,
         "chunks": [
           "JSON",
           "BIN"
@@ -128,6 +128,20 @@
           0.03
         ]
       }
+    }
+  },
+  "rebuild_measured": {
+    "solidworks_visible": false,
+    "assembly_triangles": 24,
+    "part_triangles": 12,
+    "triangles_after_rebuild": {
+      "nothing": 0,
+      "GraphicsRedraw2": 0,
+      "ViewZoomtofit2 and GraphicsRedraw2": 0,
+      "graphics updates off during the rebuild": 0,
+      "GetViewDIB": 24,
+      "GetViewDIB zoomed 50x off the model": 24,
+      "the block part, rebuilt, no render": 12
     }
   },
   "other_extension": {
@@ -156,6 +170,9 @@
     "after a forced rebuild: the tool succeeded": true,
     "after a forced rebuild: every triangle of the assembly": true,
     "after a forced rebuild: the reply counts them": true,
+    "raw: a render gives the rebuilt assembly every triangle": true,
+    "raw: so does one with the model out of the view's sight": true,
+    "raw: a rebuilt part keeps its triangles without a render": true,
     "the assembly's reply counts its meshes and triangles": true,
     ".stl refused, nothing written": true
   },

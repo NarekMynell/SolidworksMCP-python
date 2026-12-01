@@ -1604,21 +1604,31 @@ file has every component's node and mesh, each mesh with no primitive, no
 accessor and no material: 9688 bytes for an 11-component bus stop that
 exports at 1.87 MB (the Opus platform's Test4 task, 2026-12-01, whose last
 call was `get_mass_properties`). Measured on SolidWorks 2025 SP4 in a hidden
-instance, each try on a state just emptied again:
+instance by raw COM (no server call, so nothing switched graphics updates off
+unless the row says so), Test4's 11-component assembly, each row on a state
+just emptied again by a `ForceRebuild3`:
 
-| After the rebuild | The GLB |
+| The rebuild, and after it | Meshes with geometry |
 |---|---|
-| nothing | every mesh empty |
-| `GraphicsRedraw2` | every mesh empty |
-| `ViewZoomtofit2`, `GraphicsRedraw2` | every mesh empty |
-| `IModelView.GetViewDIB` | whole (8 of 8 meshes) |
-| `export_image` (`SaveBMP`) | whole |
-| `ForceRebuild3` again | every mesh empty |
+| opened, no rebuild | 11 of 11 |
+| graphics updates on | 0 of 11 |
+| graphics updates on, 5 s idle | 0 of 11 |
+| graphics updates off during it (as `speed.quiet_view` does) | 0 of 11 |
+| `CommandInProgress` on during it | 0 of 11 |
+| then `GraphicsRedraw2` | 0 of 11 |
+| then `IModelView.GetViewDIB` | 11 of 11 |
 
-A part's glTF was whole after the same rebuild. `export_file` renders the
+Through the server the same held for `ViewZoomtofit2` with `GraphicsRedraw2`
+(nothing) and `export_image`'s `SaveBMP` (whole). So the server's quiet view
+is not the cause: a hidden SolidWorks keeps no display data after a forced
+rebuild until something renders. The live test measures it again on every run
+(`docs/proofs/export-glb.json`, `rebuild_measured`): the rows above, a render
+with the view zoomed far off the model (every mesh whole: what the render
+brings back is not limited to what the view shows), and a part after the same
+rebuild (whole without a render). `export_file` renders the
 view with `GetViewDIB` before every glTF export, as the `export_glb`
 operation (`speed.DRAWN`: the view stays live), and `export_glb` reads the
 file back: one without a triangle is removed and the call fails
-(`export_without_geometry`). The live test exports an assembly after
-`get_mass_properties` both ways (`docs/proofs/export-glb.json`: without the
-render, no triangle; with it, all 24).
+(`export_without_geometry`). The live test also exports an assembly after
+`get_mass_properties` through the tool both ways (without the render, no
+triangle; with it, all of them).

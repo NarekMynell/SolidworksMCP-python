@@ -80,6 +80,7 @@ async def test_a_gltf_export_renders_the_view_before_it_saves(
     result = await adapter.export_file(str(tmp_path / f"frame.{extension}"), extension)
 
     assert result.is_success, result.error
+    assert result.data == {"view_rendered": "yes"}
     assert steps == ["render", f"save .{extension} 0 2"]  # current version, as a copy
     assert operations == ["export_glb"]  # keeps the view live (speed.DRAWN)
 
@@ -95,6 +96,7 @@ async def test_other_exports_neither_render_nor_change_their_operation(
     result = await adapter.export_file(str(tmp_path / "frame.step"), "step")
 
     assert result.is_success, result.error
+    assert result.data is None
     assert steps == ["save .step 0 2"]
     assert operations == ["export_file"]
 
@@ -120,6 +122,7 @@ async def test_the_export_goes_on_when_the_view_cannot_render(
     result = await adapter.export_file(str(tmp_path / "frame.glb"), "glb")
 
     assert result.is_success, result.error
+    assert result.data == {"view_rendered": "no"}
     assert steps == [*rendered, "save .glb 0 2"]
     assert adapter._render_view(document) is False
 

@@ -1911,7 +1911,7 @@ class ConnectionPoolAdapter(SolidWorksAdapter):
 
     async def export_file(
         self, file_path: str, format_type: str
-    ) -> AdapterResult[None]:
+    ) -> AdapterResult[dict[str, str] | None]:
         """Export file using pool.
 
         Args:

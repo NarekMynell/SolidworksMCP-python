@@ -541,9 +541,14 @@ async def register_export_tools(
         model = document.get("title") if document else None
         if glb.triangles == 0:
             target.unlink(missing_ok=True)
+            unrendered = (
+                isinstance(result.data, dict)
+                and result.data.get("view_rendered") == "no"
+            )
             raise ToolOperationError(
                 f"SolidWorks wrote a GLB without geometry of {model or 'the document'} "
                 f"({glb.meshes} mesh(es), no triangle), so the file was removed"
+                + ("; its view could not be drawn first" if unrendered else "")
             )
         warnings = [warning] if warning else []
         if glb.empty_meshes:

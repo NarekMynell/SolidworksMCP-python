@@ -384,6 +384,28 @@ async def test_a_glb_without_a_triangle_is_removed_and_the_export_fails(
 
 
 @pytest.mark.asyncio
+async def test_an_empty_glb_says_when_the_view_could_not_be_drawn_first(
+    tmp_path: Path,
+) -> None:
+    adapter = _Adapter([{**ASSEMBLY, "is_active": True}], content=_assembly_glb([], []))
+    adapter.export_result = None
+
+    async def export_file(file_path: str, format_type: str) -> SimpleNamespace:
+        Path(file_path).write_bytes(adapter.content)
+        return _ok({"view_rendered": "no"})
+
+    adapter.export_file = export_file  # type: ignore[method-assign]
+
+    reply = await _export(adapter, {"file_path": str(tmp_path / "frame.glb")})
+
+    assert reply["error_type"] == "export_without_geometry"
+    assert reply["message"].endswith(
+        "so the file was removed; its view could not be drawn first"
+    )
+    assert "open the document in a window" in reply["hint"]
+
+
+@pytest.mark.asyncio
 async def test_meshes_without_a_triangle_beside_others_are_named_in_a_warning(
     tmp_path: Path,
 ) -> None:

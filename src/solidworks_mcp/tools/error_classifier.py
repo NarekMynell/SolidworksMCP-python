@@ -491,9 +491,11 @@ DEFAULT_RULES: tuple[ErrorRule, ...] = (
     ErrorRule(
         error_type="export_without_geometry",
         hint=(
-            "The model shows no solid or surface body to export: a part without "
-            "one, or an assembly whose components are all hidden or suppressed. "
-            "Check with list_bodies or list_components, then export again."
+            "The model shows no solid or surface body to export (a part without "
+            "one, or an assembly whose components are all hidden or suppressed: "
+            "check with list_bodies or list_components), or, when the message says "
+            "so, its view could not be drawn first (open the document in a window). "
+            "Then export again."
         ),
         patterns=(r"wrote a GLB without geometry",),
     ),

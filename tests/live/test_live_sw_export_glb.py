@@ -9,7 +9,13 @@
    ``ForceRebuild3``), the last call of the Opus platform's Test4 task whose
    3D came out empty (pitfall #51): once with the view's render switched off,
    which is recorded, not asserted (the defect the render prevents), and once
-   as the tool runs, which must give the assembly's triangles.
+   as the tool runs, which must give the assembly's triangles. Then the
+   defect measured by raw COM, outside the server (no quiet view), each row
+   after a fresh ``ForceRebuild3``: nothing, ``GraphicsRedraw2``,
+   ``ViewZoomtofit2`` with it, graphics updates off during the rebuild,
+   ``GetViewDIB``, and ``GetViewDIB`` with the view zoomed far off the model;
+   and the block part after the same rebuild. Recorded as measured
+   (pitfall #51's evidence); the renders must give every triangle back.
 4. A ``.stl`` path refused, nothing written.
 
 Each GLB is read as the glTF 2.0 spec lays it out: the 12-byte header (magic
@@ -32,6 +38,7 @@ from typing import Any
 
 import pytest
 
+from solidworks_mcp.adapters import sw_type_info
 from tests.live.test_live_sw_documentation_tools import _block
 
 pytestmark = pytest.mark.asyncio
@@ -268,6 +275,55 @@ async def test_a_block_and_an_assembly_of_two_as_glb(
         rebuilt_seconds = round(time.perf_counter() - started, 3)
         rebuilt_file = read_glb(rebuilt_glb) if rebuilt_glb.is_file() else {}
 
+        # 3b. The defect by raw COM: each row from a fresh rebuild of the active assembly.
+        app = adapter.swApp
+        model = app.ActiveDoc
+        sw_type_info.flag_members(
+            model, "ForceRebuild3", "GraphicsRedraw2", "SaveAs3", "ViewZoomtofit2"
+        )
+        view = model.ActiveView
+        sw_type_info.flag_members(view, "GetViewDIB")
+
+        def raw_triangles(name: str, document: Any) -> int:
+            target = tmp_path / f"raw_{name.replace(' ', '_')}.glb"
+            document.SaveAs3(str(target), 0, 2)
+            return int(read_glb(target)["triangles"])
+
+        def updates_off_rebuild() -> None:
+            view.EnableGraphicsUpdate = False
+            model.ForceRebuild3(False)
+            view.EnableGraphicsUpdate = True
+
+        def zoomed_off_render() -> None:
+            view.Scale2 = (
+                float(view.Scale2) * 50.0
+            )  # the gap between the blocks fills the view
+            view.GetViewDIB()
+
+        measured: dict[str, int] = {}
+        for name, after in (
+            ("nothing", lambda: None),
+            ("GraphicsRedraw2", lambda: model.GraphicsRedraw2()),
+            (
+                "ViewZoomtofit2 and GraphicsRedraw2",
+                lambda: (model.ViewZoomtofit2(), model.GraphicsRedraw2()),
+            ),
+            ("graphics updates off during the rebuild", updates_off_rebuild),
+            ("GetViewDIB", lambda: view.GetViewDIB()),
+            ("GetViewDIB zoomed 50x off the model", zoomed_off_render),
+        ):
+            model.ForceRebuild3(False)
+            after()
+            measured[name] = raw_triangles(name, model)
+        model.ViewZoomtofit2()
+        assert (await adapter.activate_document(part)).is_success
+        block = app.ActiveDoc
+        sw_type_info.flag_members(block, "ForceRebuild3", "SaveAs3")
+        block.ForceRebuild3(False)
+        measured["the block part, rebuilt, no render"] = raw_triangles(
+            "part rebuilt", block
+        )
+
         # 4. Another extension.
         tool = next(t.fn for t in await mcp.list_tools() if t.name == "export_glb")
         refused = await tool({"file_path": str(tmp_path / "glb_block.stl")})
@@ -299,6 +355,14 @@ async def test_a_block_and_an_assembly_of_two_as_glb(
                         "seconds": rebuilt_seconds,
                         "file": rebuilt_file,
                     },
+                },
+                "rebuild_measured": {
+                    "solidworks_visible": bool(
+                        adapter._get_attr_or_call(app, "Visible")
+                    ),
+                    "assembly_triangles": assembly_file["triangles"],
+                    "part_triangles": part_file["triangles"],
+                    "triangles_after_rebuild": measured,
                 },
                 "other_extension": {
                     "error_type": refused.get("error_type"),
@@ -361,6 +425,18 @@ async def test_a_block_and_an_assembly_of_two_as_glb(
                     rebuilt_reply.get("export") or {}
                 ).get("triangles")
                 == rebuilt_file.get("triangles"),
+                "raw: a render gives the rebuilt assembly every triangle": measured[
+                    "GetViewDIB"
+                ]
+                == assembly_file["triangles"],
+                "raw: so does one with the model out of the view's sight": measured[
+                    "GetViewDIB zoomed 50x off the model"
+                ]
+                == assembly_file["triangles"],
+                "raw: a rebuilt part keeps its triangles without a render": measured[
+                    "the block part, rebuilt, no render"
+                ]
+                == part_file["triangles"],
                 "the assembly's reply counts its meshes and triangles": (
                     (assembly_reply.get("export") or {}).get("meshes"),
                     (assembly_reply.get("export") or {}).get("triangles"),
