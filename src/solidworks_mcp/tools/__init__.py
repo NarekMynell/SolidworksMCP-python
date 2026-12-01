@@ -10,6 +10,7 @@ from fastmcp import FastMCP
 from loguru import logger
 
 from .analysis import register_analysis_tools
+from .appearance import register_appearance_tools
 from .assembly import register_assembly_tools
 from .automation import register_automation_tools
 from .bodies import register_body_tools
@@ -17,6 +18,7 @@ from .docs_discovery import register_docs_discovery_tools
 from .drawing import register_drawing_tools
 from .drawing_analysis import register_drawing_analysis_tools
 from .drawing_automation import register_drawing_automation_tools
+from .drawing_sheets import register_drawing_sheet_tools
 from .engineering_data import register_engineering_data_tools
 from .equations import register_equation_tools
 from .export import register_export_tools
@@ -24,9 +26,11 @@ from .feature_tree import register_feature_tree_tools
 from .file_management import register_file_management_tools
 from .macro_recording import register_macro_recording_tools
 from .modeling import register_modeling_tools
+from .reference_extras import register_reference_extras_tools
 from .server_admin import register_server_admin_tools
 from .sketching import register_sketching_tools
 from .template_management import register_template_management_tools
+from .threads import register_thread_tools
 from .tool_boundary import ToolRegistrar
 from .vba_generation import register_vba_generation_tools
 from .weldments import register_weldment_tools
@@ -58,6 +62,9 @@ async def register_tools(server: FastMCP, adapter: Any, config: Any) -> int:
     await register_modeling_tools(mcp, adapter, config)
     await register_equation_tools(mcp, adapter, config)
     await register_body_tools(mcp, adapter, config)
+    await register_thread_tools(mcp, adapter, config)
+    await register_appearance_tools(mcp, adapter, config)
+    await register_reference_extras_tools(mcp, adapter, config)
     await register_assembly_tools(mcp, adapter, config)
     await register_weldment_tools(mcp, adapter, config)
     await register_feature_tree_tools(mcp, adapter, config)
@@ -65,6 +72,7 @@ async def register_tools(server: FastMCP, adapter: Any, config: Any) -> int:
     await register_drawing_tools(mcp, adapter, config)
     await register_drawing_analysis_tools(mcp, adapter, config)
     await register_drawing_automation_tools(mcp, adapter, config)
+    await register_drawing_sheet_tools(mcp, adapter, config)
     await register_engineering_data_tools(mcp, adapter, config)
     await register_analysis_tools(mcp, adapter, config)
     await register_export_tools(mcp, adapter, config)

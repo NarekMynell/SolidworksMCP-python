@@ -1,6 +1,6 @@
 # Tools Overview
 
-The SolidWorks MCP Server provides 183 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
+The SolidWorks MCP Server provides 194 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
 
 ## Read this first
 
@@ -71,6 +71,30 @@ These read SolidWorks' installed files and never start it
 
     [**6 tools available** :octicons-arrow-right-24:](tool-catalog/bodies.md)
 
+- :material-screw-machine-flat-top:{ .lg .middle } **Thread Tools**
+
+    ---
+
+    Modelled threads at standard sizes: external or internal, coarse or fine, with depth and runout.
+
+    [**2 tools available** :octicons-arrow-right-24:](tool-catalog/threads.md)
+
+- :material-palette:{ .lg .middle } **Appearance Tools**
+
+    ---
+
+    Colour the part, a feature, a body or one face, and read back the colour that shows.
+
+    [**2 tools available** :octicons-arrow-right-24:](tool-catalog/appearance.md)
+
+- :material-axis-arrow:{ .lg .middle } **Reference and Analysis Extras**
+
+    ---
+
+    A coordinate system at a point, the centre-of-mass point, the bounding box and a face's section properties.
+
+    [**4 tools available** :octicons-arrow-right-24:](tool-catalog/reference-extras.md)
+
 - :material-cogs:{ .lg .middle } **Assembly Tools**
 
     ---
@@ -94,6 +118,14 @@ These read SolidWorks' installed files and never start it
     Drawings from a model: standard, section, detail and exploded views, dimensions, notes, balloons, centre marks, the sheet format and title block, and a drawing check.
 
     [**14 tools available** :octicons-arrow-right-24:](tool-catalog/drawing.md)
+
+- :material-file-multiple:{ .lg .middle } **Drawing Sheet Tools**
+
+    ---
+
+    A drawing's sheets: list them, add one with a format and scale, and choose the active one.
+
+    [**3 tools available** :octicons-arrow-right-24:](tool-catalog/drawing-sheets.md)
 
 - :material-file-cog:{ .lg .middle } **Drawing Automation**
 
@@ -201,7 +233,7 @@ These read SolidWorks' installed files and never start it
 
 </div>
 
-**Total: 183 Tools**
+**Total: 194 Tools**
 
 ## Deprecated tools
 

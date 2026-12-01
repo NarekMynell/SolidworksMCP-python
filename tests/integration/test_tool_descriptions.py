@@ -19,6 +19,7 @@ from solidworks_mcp.tools.tool_boundary import tool_family
 
 _MODULES = [
     "analysis",
+    "appearance",
     "assembly",
     "automation",
     "bodies",
@@ -26,6 +27,7 @@ _MODULES = [
     "drawing",
     "drawing_analysis",
     "drawing_automation",
+    "drawing_sheets",
     "engineering_data",
     "equations",
     "export",
@@ -33,9 +35,11 @@ _MODULES = [
     "file_management",
     "macro_recording",
     "modeling",
+    "reference_extras",
     "server_admin",
     "sketching",
     "template_management",
+    "threads",
     "vba_generation",
     "weldments",
 ]

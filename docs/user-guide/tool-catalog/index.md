@@ -1,6 +1,6 @@
-# Tool Catalog — All 183 Tools
+# Tool Catalog — All 194 Tools
 
-This reference documents all **183 MCP tools** registered by the SolidWorks MCP server.
+This reference documents all **194 MCP tools** registered by the SolidWorks MCP server.
 Each section covers one functional category with parameter tables and copy-paste sample calls.
 
 ![Tool categories overview — 109 tools across 12 functional areas](../../assets/images/tool-categories-overview.svg)
@@ -12,11 +12,15 @@ Each section covers one functional category with parameter tables and copy-paste
 | [Modeling Tools](modeling.md) | 44 | Parts, assemblies and drawings: extrusions, revolves, helices, sweeps and swept cuts, lofts, cuts, Hole Wizard holes, cosmetic threads, shells, drafts, ribs, sheet metal (flanges, bends, the flat pattern), fillets, chamfers, patterns, reference geometry, mates, dimensions, feature renaming and the document unit system. |
 | [Equation Tools](equations.md) | 3 | Equations and global variables: one value driving several dimensions, in all configurations or chosen ones. |
 | [Body Tools](bodies.md) | 6 | A part's solid bodies by name: add, subtract or intersect them, split them at a plane, move, copy, delete or scale them, each step measured. |
+| [Thread Tools](threads.md) | 2 | Modelled threads at standard sizes, external or internal, with coarse or fine pitch, the ISO 68-1 depth and the ISO 3508 runout. |
+| [Appearance Tools](appearance.md) | 2 | Colour the part, a feature, a body or one face, and read back the colour that shows and where it comes from. |
+| [Reference and Analysis Extras](reference-extras.md) | 4 | A coordinate system at a point, the centre-of-mass point, the bounding box with the stock size, and a planar face's section properties. |
 | [Assembly Tools](assembly.md) | 5 | Exploded views, component patterns and mirrors, and replacing a component with another file. |
 | [Weldment Tools](weldments.md) | 13 | Steel frames, trusses and towers as weldments: profiles on many segments, profiles built from a catalog's section outlines, trims, the joint check, end caps, plates with bolt holes, bolt holes and copes in members, galvanizing vent holes, patterns of finished members, fillet welds with their length, the cut list and plate DXFs. |
 | [Feature Tree Tools](feature-tree.md) | 2 | Folders and names in the feature tree, and an audit of what a CAD specialist sees first: sketches not fully defined, SolidWorks' own names, features outside folders. |
 | [Sketching Tools](sketching.md) | 27 | Sketches on a plane or a flat face: lines, circles, arcs, slots, splines, polygons, text, fillets, chamfers, trim and extend, construction geometry, relations, dimensions, offsets, mirrors and patterns. |
 | [Drawing Tools](drawing.md) | 14 | Drawings from a model: standard, section, detail and exploded views, dimensions, notes, balloons, centre marks, the sheet format and title block, and a drawing check. |
+| [Drawing Sheet Tools](drawing-sheets.md) | 3 | A drawing's sheets: list them with paper, scale and projection, add one, and choose the active one. |
 | [Drawing Analysis Tools](drawing-analysis.md) | 1 | Compare two versions of a drawing file. |
 | [Drawing Automation Tools](drawing-automation.md) | 7 | Model dimensions laid out without overlaps, datum tags, tolerances, BOM tables, sheet scale and complete A3 drawings. |
 | [Engineering Data Tools](engineering-data.md) | 8 | Read and edit the data drawings and BOMs are built from: model dimensions by name, measurements, materials, custom properties and sheet-metal flat patterns. |

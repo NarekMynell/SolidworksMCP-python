@@ -31,13 +31,17 @@ from .base import (
     SolidWorksFeature,
     SolidWorksModel,
 )
+from .mock_appearance import MockAppearanceMixin
 from .mock_bodies import MockBodiesMixin
 from .mock_drawing_pack import MockDrawingPackMixin
+from .mock_drawing_sheets import MockDrawingSheetsMixin
 from .mock_equations import MockEquationsMixin
 from .mock_feature_tree import MockFeatureTreeMixin
+from .mock_reference_extras import MockReferenceExtrasMixin
 from .mock_sheet_metal import MockSheetMetalMixin
 from .mock_swept import MockSweptMixin
 from .mock_templates import MockTemplatesMixin
+from .mock_threads import MockThreadsMixin
 from .mock_weldments import MockWeldmentsMixin
 from .solidworks import placement as _placement
 from .solidworks.documentation import MATERIAL_PROPERTIES
@@ -172,6 +176,10 @@ class _BoolCallable:
 
 
 class MockSolidWorksAdapter(
+    MockDrawingSheetsMixin,
+    MockThreadsMixin,
+    MockAppearanceMixin,
+    MockReferenceExtrasMixin,
     MockBodiesMixin,
     MockSheetMetalMixin,
     MockWeldmentsMixin,
@@ -3499,6 +3507,9 @@ class MockSolidWorksAdapter(
                 },
                 "views_before": before,
                 "views_after": len(self._drawing_views),
+                "sheet_scale": "1:1",
+                "sheet_rescale_undone": None,
+                "fits_sheet": True,
             },
             execution_time=self._delays["model_operation"],
         )
