@@ -334,6 +334,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`export_glb` no longer writes an empty assembly after a rebuild.** An
+  assembly's glTF comes from its graphics, which a forced rebuild
+  (`get_mass_properties`, `rebuild_model`) empties until the view is drawn,
+  and a hidden SolidWorks never draws: the file had every component's mesh
+  and no triangle, and the tool reported success (pitfall #51; the Opus
+  platform's 3D preview of an 11-component bus stop came out empty). The
+  view is rendered (`IModelView.GetViewDIB`) before every glTF export, which
+  runs as its own operation so the view stays live, and the file is read
+  back: the reply adds `meshes` and `triangles`, a GLB without a triangle is
+  removed and the call fails (`export_without_geometry`), and meshes without
+  one beside others are named in a warning. The mock's GLB holds a triangle.
+  Live on SolidWorks 2025 SP4, hidden: an assembly after
+  `get_mass_properties` exported with no triangle without the render and
+  with all 24 with it (`docs/proofs/export-glb.json`).
 - **A call on one SolidWorks no longer leaves another's options off.** The
   servers shared one ledger per release, but each SolidWorks process keeps
   its own options (a change in one leaves another running one, and the

@@ -218,6 +218,9 @@ _DOCUMENT_OPERATIONS = frozenset(
 _DEFAULT_COM_SETTLE_SECONDS = DEFAULT_COM_SETTLE_SECONDS
 _DEFAULT_DOC_SETTLE_SECONDS = DEFAULT_DOC_SETTLE_SECONDS
 
+#: The extensions SolidWorks writes glTF for: the export renders the view first (``_render_view``).
+GLTF_FORMATS = frozenset({"glb", "gltf"})
+
 #: swUserPreferenceToggle_e.swViewDisplayHideAllTypes and
 #: swUserPreferenceOption_e.swDetailingNoOptionSpecified (get_api_enum, SW 2025).
 _SW_VIEW_DISPLAY_HIDE_ALL_TYPES = 198
@@ -2911,6 +2914,11 @@ class PyWin32Adapter(
             file_path (str): Path to the target file.
             format_type (str): The format type value.
 
+        A glTF (``glb``, ``gltf``) export first renders the document's view
+        (``_render_view``) and runs as the ``export_glb`` operation, which
+        keeps the view live (``speed.DRAWN``): SolidWorks writes an assembly's
+        glTF from its graphics, which a forced rebuild empties.
+
         Returns:
             AdapterResult[Any]: No data, except an STL written by the SaveAs3
             fallback, whose data is ``{"warning": ...}``.
@@ -2923,6 +2931,7 @@ class PyWin32Adapter(
             return AdapterResult(
                 status=AdapterResultStatus.ERROR, error="No active model"
             )
+        gltf = format_type.lower() in GLTF_FORMATS
 
         def _export_operation() -> dict[str, str] | None:
             """Build internal export operation.
@@ -3001,6 +3010,8 @@ class PyWin32Adapter(
             # we must NOT pass the format-enum value as the Version argument.
             # ----------------------------------------------------------------
             _ = format_map[format_lower]  # validate format is known; value unused
+            if gltf:
+                self._render_view(target_doc)
             logger.debug(
                 "[pywin32.export_file] SaveAs3 {} (current version, as a copy)",
                 resolved_path,
@@ -3020,7 +3031,37 @@ class PyWin32Adapter(
 
             return None
 
-        return self._handle_com_operation("export_file", _export_operation)
+        return self._handle_com_operation(
+            "export_glb" if gltf else "export_file", _export_operation
+        )
+
+    def _render_view(self, model: Any) -> bool:
+        """Render the document's view once, into a bitmap nobody sees.
+
+        SolidWorks writes an assembly's glTF from the graphics' tessellation of
+        its components, and a forced rebuild (``ForceRebuild3``, which
+        ``get_mass_properties`` and ``rebuild_model`` call) throws that away
+        until the view is next drawn. A hidden SolidWorks never draws, and
+        neither ``GraphicsRedraw2`` nor ``ViewZoomtofit2`` makes it: the next
+        export held every component's mesh with no triangle (pitfall #51,
+        measured on SolidWorks 2025 SP4). ``IModelView.GetViewDIB`` renders
+        the view, which brings every component's tessellation back, those out
+        of the view's sight too. A part's glTF needed no render, but one costs
+        little and the rule stays one.
+
+        Args:
+            model: The ``IModelDoc2`` about to be exported.
+
+        Returns:
+            bool: Whether the view was rendered (False when the document has
+            no view or SolidWorks refused; the export goes on and its file is
+            checked).
+        """
+        view = self._attempt(lambda: model.ActiveView, default=None)
+        if view is None:
+            return False
+        self._attempt(lambda: sw_type_info.flag_members(view, "GetViewDIB"))
+        return self._attempt(lambda: view.GetViewDIB(), default=None) is not None
 
     def _get_document_type(self) -> str:
         """Helper method to get document type.

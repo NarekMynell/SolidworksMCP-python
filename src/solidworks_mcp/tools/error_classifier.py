@@ -489,6 +489,15 @@ DEFAULT_RULES: tuple[ErrorRule, ...] = (
         patterns=(r"No weldment profile was built",),
     ),
     ErrorRule(
+        error_type="export_without_geometry",
+        hint=(
+            "The model shows no solid or surface body to export: a part without "
+            "one, or an assembly whose components are all hidden or suppressed. "
+            "Check with list_bodies or list_components, then export again."
+        ),
+        patterns=(r"wrote a GLB without geometry",),
+    ),
+    ErrorRule(
         error_type="not_found",
         hint=(
             "Check the name or path - list what exists first (list_features, "

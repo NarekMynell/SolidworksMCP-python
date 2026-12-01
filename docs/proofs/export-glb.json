@@ -1,23 +1,25 @@
 {
-  "checked_at": "2026-11-30T07:24:15.620371+00:00",
+  "checked_at": "2026-12-01T07:45:22.573243+00:00",
   "solidworks": "33.4.0",
-  "commit": "3861c87 + uncommitted src changes",
+  "commit": "f545d1f + uncommitted src changes",
   "visible": false,
   "part": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-625\\test_a_block_and_an_assembly_o0\\not\\yet\\glb_block.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-763\\test_a_block_and_an_assembly_o0\\not\\yet\\glb_block.glb",
       "format": "GLB",
-      "size_bytes": 4480,
+      "size_bytes": 4484,
       "glb_version": 2,
+      "meshes": 1,
+      "triangles": 12,
       "model": "glb_block.SLDPRT",
       "reactivated": null
     },
-    "seconds": 2.048,
+    "seconds": 2.095,
     "file": {
-      "size_bytes": 4480,
+      "size_bytes": 4484,
       "magic": "glTF",
       "version": 2,
-      "header_length": 4480,
+      "header_length": 4484,
       "chunks": [
         "JSON",
         "BIN"
@@ -44,19 +46,21 @@
   },
   "assembly": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-625\\test_a_block_and_an_assembly_o0\\glb_pair.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-763\\test_a_block_and_an_assembly_o0\\glb_pair.glb",
       "format": "GLB",
-      "size_bytes": 7552,
+      "size_bytes": 7572,
       "glb_version": 2,
+      "meshes": 2,
+      "triangles": 24,
       "model": "glb_pair.SLDASM",
       "reactivated": "glb_block.SLDPRT"
     },
-    "seconds": 7.141,
+    "seconds": 7.239,
     "file": {
-      "size_bytes": 7552,
+      "size_bytes": 7572,
       "magic": "glTF",
       "version": 2,
-      "header_length": 7552,
+      "header_length": 7572,
       "chunks": [
         "JSON",
         "BIN"
@@ -82,6 +86,50 @@
     ],
     "active_after": "glb_block.SLDPRT"
   },
+  "after_forced_rebuild": {
+    "without_render": {
+      "status": "error",
+      "error_type": "export_without_geometry",
+      "message": "SolidWorks wrote a GLB without geometry of glb_pair.SLDASM (2 mesh(es), no triangle), so the file was removed",
+      "file_left": false
+    },
+    "with_render": {
+      "reply": {
+        "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-763\\test_a_block_and_an_assembly_o0\\glb_pair_rebuilt.glb",
+        "format": "GLB",
+        "size_bytes": 7572,
+        "glb_version": 2,
+        "meshes": 2,
+        "triangles": 24,
+        "model": "glb_pair.SLDASM",
+        "reactivated": null
+      },
+      "seconds": 2.056,
+      "file": {
+        "size_bytes": 7572,
+        "magic": "glTF",
+        "version": 2,
+        "header_length": 7572,
+        "chunks": [
+          "JSON",
+          "BIN"
+        ],
+        "bin_matches_buffer": true,
+        "asset": {
+          "generator": "SOLIDWORKSGLTF",
+          "version": "2.0"
+        },
+        "meshes": 2,
+        "mesh_nodes": 2,
+        "triangles": 24,
+        "size_m": [
+          0.09,
+          0.01,
+          0.03
+        ]
+      }
+    }
+  },
   "other_extension": {
     "error_type": "invalid_input",
     "message": "Invalid input: file_path: Value error, export_glb writes .glb files, not .stl; other formats have their own export tools",
@@ -105,6 +153,10 @@
     "assembly: 90 x 30 x 10 mm overall, in metres": true,
     "assembly: exported by model_path": true,
     "assembly: the block active again": true,
+    "after a forced rebuild: the tool succeeded": true,
+    "after a forced rebuild: every triangle of the assembly": true,
+    "after a forced rebuild: the reply counts them": true,
+    "the assembly's reply counts its meshes and triangles": true,
     ".stl refused, nothing written": true
   },
   "passed": true

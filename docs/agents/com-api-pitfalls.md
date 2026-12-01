@@ -1592,3 +1592,33 @@ What the server does with it (`adapters/solidworks/instances.py`):
 - Live runs: `python tests/live/hidden_solidworks.py -- <command>` runs a
   command bound to a fresh hidden SolidWorks and kills it after, so the
   suite never closes the documents of one you have open.
+
+## 51. A forced rebuild empties an assembly's glTF until its view is drawn
+
+SolidWorks writes an assembly's glTF (`SaveAs3` to `.glb` or `.gltf`) from
+the graphics' tessellation of its components, not from their bodies. A forced
+rebuild (`ForceRebuild3`, which `get_mass_properties` and `rebuild_model`
+call) drops that tessellation until the view is next drawn, and a hidden
+SolidWorks (`/embed`) never draws by itself. The export then succeeds and the
+file has every component's node and mesh, each mesh with no primitive, no
+accessor and no material: 9688 bytes for an 11-component bus stop that
+exports at 1.87 MB (the Opus platform's Test4 task, 2026-12-01, whose last
+call was `get_mass_properties`). Measured on SolidWorks 2025 SP4 in a hidden
+instance, each try on a state just emptied again:
+
+| After the rebuild | The GLB |
+|---|---|
+| nothing | every mesh empty |
+| `GraphicsRedraw2` | every mesh empty |
+| `ViewZoomtofit2`, `GraphicsRedraw2` | every mesh empty |
+| `IModelView.GetViewDIB` | whole (8 of 8 meshes) |
+| `export_image` (`SaveBMP`) | whole |
+| `ForceRebuild3` again | every mesh empty |
+
+A part's glTF was whole after the same rebuild. `export_file` renders the
+view with `GetViewDIB` before every glTF export, as the `export_glb`
+operation (`speed.DRAWN`: the view stays live), and `export_glb` reads the
+file back: one without a triangle is removed and the call fails
+(`export_without_geometry`). The live test exports an assembly after
+`get_mass_properties` both ways (`docs/proofs/export-glb.json`: without the
+render, no triangle; with it, all 24).

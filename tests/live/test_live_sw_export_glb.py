@@ -5,7 +5,12 @@
 2. An assembly of that block twice, 60 mm apart along x, saved; the block
    made active again; the assembly exported by ``model_path``. The block must
    be active again after it.
-3. A ``.stl`` path refused, nothing written.
+3. The assembly again after a forced rebuild (``get_mass_properties`` calls
+   ``ForceRebuild3``), the last call of the Opus platform's Test4 task whose
+   3D came out empty (pitfall #51): once with the view's render switched off,
+   which is recorded, not asserted (the defect the render prevents), and once
+   as the tool runs, which must give the assembly's triangles.
+4. A ``.stl`` path refused, nothing written.
 
 Each GLB is read as the glTF 2.0 spec lays it out: the 12-byte header (magic
 ``glTF``, version 2, the file's length), a JSON chunk and a BIN chunk; its
@@ -238,7 +243,32 @@ async def test_a_block_and_an_assembly_of_two_as_glb(
             (d["title"] for d in listed.data or [] if d.get("is_active")), None
         )
 
-        # 3. Another extension.
+        # 3. After a forced rebuild: without the render, then as the tool runs.
+        assert (await adapter.activate_document(assembly)).is_success
+        assert (await adapter.get_mass_properties()).is_success
+        unrendered_glb = tmp_path / "glb_pair_unrendered.glb"
+        render = adapter._render_view
+        adapter._render_view = lambda _model: False
+        try:
+            unrendered = (
+                await mcp.call_tool(
+                    "export_glb", {"input_data": {"file_path": str(unrendered_glb)}}
+                )
+            ).structured_content
+        finally:
+            adapter._render_view = render
+        assert (await adapter.get_mass_properties()).is_success
+        rebuilt_glb = tmp_path / "glb_pair_rebuilt.glb"
+        started = time.perf_counter()
+        rebuilt_reply = (
+            await mcp.call_tool(
+                "export_glb", {"input_data": {"file_path": str(rebuilt_glb)}}
+            )
+        ).structured_content
+        rebuilt_seconds = round(time.perf_counter() - started, 3)
+        rebuilt_file = read_glb(rebuilt_glb) if rebuilt_glb.is_file() else {}
+
+        # 4. Another extension.
         tool = next(t.fn for t in await mcp.list_tools() if t.name == "export_glb")
         refused = await tool({"file_path": str(tmp_path / "glb_block.stl")})
 
@@ -256,6 +286,19 @@ async def test_a_block_and_an_assembly_of_two_as_glb(
                     "file": assembly_file,
                     "expected_mm": [30.0 + SPACING_MM, 30.0, DEPTH_MM],
                     "active_after": active_after,
+                },
+                "after_forced_rebuild": {
+                    "without_render": {
+                        "status": unrendered.get("status"),
+                        "error_type": unrendered.get("error_type"),
+                        "message": unrendered.get("message"),
+                        "file_left": unrendered_glb.exists(),
+                    },
+                    "with_render": {
+                        "reply": rebuilt_reply.get("export"),
+                        "seconds": rebuilt_seconds,
+                        "file": rebuilt_file,
+                    },
                 },
                 "other_extension": {
                     "error_type": refused.get("error_type"),
@@ -306,6 +349,23 @@ async def test_a_block_and_an_assembly_of_two_as_glb(
                 "assembly: the block active again": _stem(active_after) == "glb_block"
                 and _stem((assembly_reply.get("export") or {}).get("reactivated"))
                 == "glb_block",
+                "after a forced rebuild: the tool succeeded": rebuilt_reply.get(
+                    "status"
+                )
+                == "success",
+                "after a forced rebuild: every triangle of the assembly": bool(
+                    rebuilt_file
+                )
+                and rebuilt_file["triangles"] == assembly_file["triangles"] > 0,
+                "after a forced rebuild: the reply counts them": (
+                    rebuilt_reply.get("export") or {}
+                ).get("triangles")
+                == rebuilt_file.get("triangles"),
+                "the assembly's reply counts its meshes and triangles": (
+                    (assembly_reply.get("export") or {}).get("meshes"),
+                    (assembly_reply.get("export") or {}).get("triangles"),
+                )
+                == (assembly_file["meshes"], assembly_file["triangles"]),
                 ".stl refused, nothing written": refused.get("error_type")
                 == "invalid_input"
                 and not (tmp_path / "glb_block.stl").exists(),

@@ -1,7 +1,8 @@
-"""export_glb: a GLB of the active document, or of an open one, checked by its header."""
+"""export_glb: a GLB of the active document, or of an open one, read back for its header and geometry."""
 
 from __future__ import annotations
 
+import json
 import struct
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,7 +12,11 @@ import pytest
 from fastmcp import FastMCP
 
 from solidworks_mcp.adapters.mock_adapter import MockSolidWorksAdapter, mock_glb
-from solidworks_mcp.tools.export import ExportGlbInput, register_export_tools
+from solidworks_mcp.tools.export import (
+    ExportGlbInput,
+    _primitive_triangles,
+    register_export_tools,
+)
 
 
 def _ok(data: Any = None) -> SimpleNamespace:
@@ -91,6 +96,8 @@ async def test_the_active_document_is_written_into_a_new_folder(tmp_path: Path) 
         "format": "GLB",
         "size_bytes": len(mock_glb()),
         "glb_version": 2,
+        "meshes": 1,
+        "triangles": 1,
         "model": "bracket.SLDPRT",
         "reactivated": None,
     }
@@ -322,3 +329,123 @@ async def test_the_mock_adapter_exports_a_glb(
     assert reply["status"] == "success", reply
     assert reply["export"]["size_bytes"] == len(mock_glb())
     assert reply["export"]["glb_version"] == 2
+    assert (reply["export"]["meshes"], reply["export"]["triangles"]) == (1, 1)
+
+
+def _assembly_glb(
+    *meshes: list[dict[str, Any]], accessors: list[Any] | None = None
+) -> bytes:
+    """A GLB of an assembly: one node per mesh, each mesh with the primitives given."""
+    document = json.dumps(
+        {
+            "asset": {"version": "2.0", "generator": "SOLIDWORKSGLTF"},
+            "scene": 0,
+            "scenes": [{"nodes": list(range(len(meshes)))}],
+            "nodes": [{"mesh": i, "name": f"part-{i + 1}"} for i in range(len(meshes))],
+            "meshes": [{"primitives": primitives} for primitives in meshes],
+            "accessors": accessors if accessors is not None else [{"count": 36}],
+            "buffers": [{"byteLength": 0}],
+        }
+    ).encode("utf-8")
+    document += b" " * (-len(document) % 4)
+    binary = struct.pack("<I4s", 0, b"BIN\x00")
+    return (
+        struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(document) + len(binary))
+        + struct.pack("<I4s", len(document), b"JSON")
+        + document
+        + binary
+    )
+
+
+TRIANGLES = [{"attributes": {"POSITION": 0}, "mode": 4}]
+
+
+@pytest.mark.asyncio
+async def test_a_glb_without_a_triangle_is_removed_and_the_export_fails(
+    tmp_path: Path,
+) -> None:
+    """SolidWorks' GLB of an assembly after a forced rebuild in a hidden SolidWorks:
+    every component's mesh there, none with a primitive (Test4, 2026-12-01)."""
+    adapter = _Adapter(
+        [{**ASSEMBLY, "is_active": True}], content=_assembly_glb([], [], [])
+    )
+    target = tmp_path / "frame.glb"
+
+    reply = await _export(adapter, {"file_path": str(target)})
+
+    assert reply["status"] == "error"
+    assert reply["error_type"] == "export_without_geometry"
+    assert reply["message"] == (
+        "SolidWorks wrote a GLB without geometry of frame.SLDASM (3 mesh(es), no "
+        "triangle), so the file was removed"
+    )
+    assert "list_bodies" in reply["hint"]
+    assert not target.exists()
+
+
+@pytest.mark.asyncio
+async def test_meshes_without_a_triangle_beside_others_are_named_in_a_warning(
+    tmp_path: Path,
+) -> None:
+    adapter = _Adapter([PART], content=_assembly_glb(TRIANGLES, [], TRIANGLES))
+
+    reply = await _export(adapter, {"file_path": str(tmp_path / "a.glb")})
+
+    assert reply["status"] == "success", reply
+    assert (reply["export"]["meshes"], reply["export"]["triangles"]) == (3, 24)
+    assert reply["warning"] == (
+        "1 of 3 meshes have no triangle: those parts or components show no body"
+    )
+    assert "3 mesh(es), 24 triangles" in reply["message"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("chunk", "message"),
+    [
+        (b"", "no JSON chunk"),
+        (struct.pack("<I4s", 4, b"BIN\x00") + b"\x00" * 4, "no JSON chunk"),
+        (struct.pack("<I4s", 400, b"JSON") + b"{}  ", "no JSON chunk"),
+        (struct.pack("<I4s", 4, b"JSON") + b"{oh ", "its JSON chunk doesn't parse"),
+        (struct.pack("<I4s", 4, b"JSON") + b"[1] ", "its JSON isn't an object"),
+    ],
+)
+async def test_a_glb_whose_json_chunk_cannot_be_read_is_an_error(
+    tmp_path: Path, chunk: bytes, message: str
+) -> None:
+    content = struct.pack("<4sII", b"glTF", 2, 12 + len(chunk)) + chunk
+    adapter = _Adapter([PART], content=content)
+
+    reply = await _export(adapter, {"file_path": str(tmp_path / "a.glb")})
+
+    assert reply["status"] == "error"
+    assert message in reply["message"]
+
+
+@pytest.mark.parametrize(
+    ("primitive", "accessors", "triangles"),
+    [
+        ({"attributes": {"POSITION": 0}}, [{"count": 9}], 3),  # TRIANGLES by default
+        (
+            {"attributes": {"POSITION": 0}, "indices": 1},
+            [{"count": 4}, {"count": 6}],
+            2,
+        ),
+        ({"attributes": {"POSITION": 0}, "mode": 5}, [{"count": 5}], 3),  # a strip
+        (
+            {"attributes": {"POSITION": 0}, "mode": 6},
+            [{"count": 2}],
+            0,
+        ),  # a fan too short
+        ({"attributes": {"POSITION": 0}, "mode": 1}, [{"count": 8}], 0),  # lines
+        ({"attributes": {"POSITION": 3}}, [{"count": 9}], 0),  # no such accessor
+        ({"attributes": {}}, [{"count": 9}], 0),
+        ({"attributes": {"POSITION": 0}}, [{"count": -3}], 0),
+        ({"attributes": {"POSITION": 0}}, ["not an accessor"], 0),
+        ("not a primitive", [{"count": 9}], 0),
+    ],
+)
+def test_the_triangles_a_primitive_draws(
+    primitive: Any, accessors: list[Any], triangles: int
+) -> None:
+    assert _primitive_triangles(primitive, accessors) == triangles

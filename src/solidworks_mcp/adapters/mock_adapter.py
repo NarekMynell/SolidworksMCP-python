@@ -116,24 +116,43 @@ _MOCK_HOLES = sample_library()
 
 
 def mock_glb() -> bytes:
-    """A minimal valid GLB 2.0: its header and a JSON chunk with an empty scene.
+    """A minimal valid GLB 2.0: one node holding one mesh of one triangle.
 
     The mock's ``export_file`` writes it for ``glb``, so ``export_glb``'s
-    header check passes in mock mode (it is no geometry).
+    checks (a GLB 2.0 header, and at least one triangle) pass in mock mode.
+    The triangle's three corners are 10 mm apart, in metres as glTF has it.
     """
+    corners = [0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 0.0, 0.01, 0.0]
+    binary = struct.pack("<9f", *corners)  # 36 bytes: 4-byte aligned already
     document = json.dumps(
         {
             "asset": {"version": "2.0", "generator": "solidworks-mcp mock"},
             "scene": 0,
-            "scenes": [{"nodes": []}],
+            "scenes": [{"nodes": [0]}],
+            "nodes": [{"mesh": 0, "name": "mock"}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "mode": 4}]}],
+            "accessors": [
+                {
+                    "bufferView": 0,
+                    "componentType": 5126,  # FLOAT
+                    "count": 3,
+                    "type": "VEC3",
+                    "min": [0.0, 0.0, 0.0],
+                    "max": [0.01, 0.01, 0.0],
+                }
+            ],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(binary)}],
+            "buffers": [{"byteLength": len(binary)}],
         }
     ).encode("utf-8")
     document += b" " * (-len(document) % 4)  # chunks are 4-byte aligned
-    length = 12 + 8 + len(document)
+    length = 12 + 8 + len(document) + 8 + len(binary)
     return (
         struct.pack("<4sII", b"glTF", 2, length)
         + struct.pack("<I4s", len(document), b"JSON")
         + document
+        + struct.pack("<I4s", len(binary), b"BIN\x00")
+        + binary
     )
 
 

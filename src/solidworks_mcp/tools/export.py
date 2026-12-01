@@ -4,9 +4,11 @@ Provides tools for exporting SolidWorks models to various formats including STEP
 STL, GLB, PDF, DWG, and image formats.
 """
 
+import json
 import ntpath
 import os
 import struct
+from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from typing import Any, TypeVar
 
@@ -186,12 +188,61 @@ def _names(document: dict[str, Any] | None, needle: str) -> bool:
     return needle.strip().lower() in {c.lower() for c in candidates if c}
 
 
-def _glb_header(path: Path) -> tuple[int, int]:
-    """The size and glTF version of a GLB file, from its 12-byte header.
+#: A GLB's first chunk: its JSON document (glTF 2.0, "Binary glTF Layout").
+_JSON_CHUNK = b"JSON"
+#: glTF primitive modes that draw triangles: TRIANGLES, TRIANGLE_STRIP, TRIANGLE_FAN.
+_TRIANGLES, _TRIANGLE_STRIP, _TRIANGLE_FAN = 4, 5, 6
+
+
+@dataclass(frozen=True)
+class GlbSummary:
+    """What a GLB file holds, read from its header and JSON chunk.
+
+    Attributes:
+        size (int): The file's size in bytes.
+        version (int): The glTF version in its header (2).
+        meshes (int): Its meshes (one per part or component SolidWorks wrote).
+        triangles (int): The triangles its meshes draw, all together.
+        empty_meshes (int): Meshes that draw no triangle.
+    """
+
+    size: int
+    version: int
+    meshes: int
+    triangles: int
+    empty_meshes: int
+
+
+def _primitive_triangles(primitive: Any, accessors: list[Any]) -> int:
+    """The triangles one mesh primitive draws: from its index count, else its vertex count."""
+    if not isinstance(primitive, dict):
+        return 0
+    source = primitive.get("indices")
+    if source is None:
+        source = (primitive.get("attributes") or {}).get("POSITION")
+    if not isinstance(source, int) or not 0 <= source < len(accessors):
+        return 0
+    accessor = accessors[source] if isinstance(accessors[source], dict) else {}
+    count = accessor.get("count")
+    if not isinstance(count, int) or count < 0:
+        return 0
+    mode = primitive.get("mode", _TRIANGLES)
+    if mode == _TRIANGLES:
+        return count // 3
+    if mode in (_TRIANGLE_STRIP, _TRIANGLE_FAN):
+        return max(count - 2, 0)
+    return 0  # points and lines
+
+
+def _glb_summary(path: Path) -> GlbSummary:
+    """The size, version, meshes and triangles of a GLB file.
+
+    Reads the 12-byte header, then the JSON chunk that follows it; the binary
+    chunk's bytes are not read.
 
     Raises:
-        ToolOperationError: There is no file, or it isn't a GLB 2.0 whose
-            header gives its length.
+        ToolOperationError: There is no file, it isn't a GLB 2.0 whose header
+            gives its length, or its first chunk isn't a readable JSON document.
     """
     if not path.is_file():
         raise ToolOperationError(
@@ -200,15 +251,46 @@ def _glb_header(path: Path) -> tuple[int, int]:
     size = path.stat().st_size
     with path.open("rb") as handle:
         header = handle.read(12)
-    if len(header) < 12 or header[:4] != b"glTF":
-        raise ToolOperationError(f"{path} is not a GLB file: it has no glTF header")
-    version, length = struct.unpack("<II", header[4:])
-    if version != 2 or length != size:
+        if len(header) < 12 or header[:4] != b"glTF":
+            raise ToolOperationError(f"{path} is not a GLB file: it has no glTF header")
+        version, length = struct.unpack("<II", header[4:])
+        if version != 2 or length != size:
+            raise ToolOperationError(
+                f"{path} is not a valid GLB 2.0 file: version {version}, header length "
+                f"{length} bytes, file {size} bytes"
+            )
+        chunk = handle.read(8)
+        chunk_length = struct.unpack("<I", chunk[:4])[0] if len(chunk) == 8 else 0
+        if chunk[4:] != _JSON_CHUNK or 20 + chunk_length > size:
+            raise ToolOperationError(f"{path} is not a valid GLB file: no JSON chunk")
+        try:
+            document = json.loads(handle.read(chunk_length))
+        except ValueError as error:
+            raise ToolOperationError(
+                f"{path} is not a valid GLB file: its JSON chunk doesn't parse ({error})"
+            ) from error
+    if not isinstance(document, dict):
         raise ToolOperationError(
-            f"{path} is not a valid GLB 2.0 file: version {version}, header length "
-            f"{length} bytes, file {size} bytes"
+            f"{path} is not a valid GLB file: its JSON isn't an object"
         )
-    return size, version
+    accessors = document.get("accessors")
+    accessors = accessors if isinstance(accessors, list) else []
+    meshes = document.get("meshes")
+    per_mesh = [
+        sum(
+            _primitive_triangles(primitive, accessors)
+            for primitive in (mesh.get("primitives") or [])
+        )
+        for mesh in (meshes if isinstance(meshes, list) else [])
+        if isinstance(mesh, dict)
+    ]
+    return GlbSummary(
+        size=size,
+        version=version,
+        meshes=len(per_mesh),
+        triangles=sum(per_mesh),
+        empty_meshes=sum(1 for triangles in per_mesh if triangles == 0),
+    )
 
 
 def _file_input(input_data: Any, format_type: str) -> Any:
@@ -399,9 +481,10 @@ async def register_export_tools(
         another open one (`list_open_documents` lists them); that one is made active
         for the export, then the one active before is made active again. Changes:
         writes the file, creating its folder and replacing a file already there; the
-        documents are unchanged. Returns: `export` with `file_path`, `format`,
-        `size_bytes`, `glb_version` (2), `model` (the document exported) and
-        `reactivated` (the document made active again, or null).
+        documents are unchanged. The file is read back: one without a triangle is
+        removed and the call fails. Returns: `export` with `file_path`, `format`,
+        `size_bytes`, `glb_version` (2), `meshes`, `triangles`, `model` (the document
+        exported) and `reactivated` (the document made active again, or null).
 
         Args:
             input_data: The export. `file_path` (absolute, ending in .glb) is
@@ -454,22 +537,40 @@ async def register_export_tools(
                     f"made active again: {again.error}"
                 )
         result = require_success(exported, context="Failed to export GLB")
-        size, version = _glb_header(target)
+        glb = _glb_summary(target)
+        model = document.get("title") if document else None
+        if glb.triangles == 0:
+            target.unlink(missing_ok=True)
+            raise ToolOperationError(
+                f"SolidWorks wrote a GLB without geometry of {model or 'the document'} "
+                f"({glb.meshes} mesh(es), no triangle), so the file was removed"
+            )
+        warnings = [warning] if warning else []
+        if glb.empty_meshes:
+            warnings.append(
+                f"{glb.empty_meshes} of {glb.meshes} meshes have no triangle: "
+                "those parts or components show no body"
+            )
         reply: dict[str, Any] = {
             "status": "success",
-            "message": f"Exported GLB ({size} bytes): {target}",
+            "message": (
+                f"Exported GLB ({glb.size} bytes, {glb.meshes} mesh(es), "
+                f"{glb.triangles} triangles): {target}"
+            ),
             "export": {
                 "file_path": str(target),
                 "format": "GLB",
-                "size_bytes": size,
-                "glb_version": version,
-                "model": document.get("title") if document else None,
+                "size_bytes": glb.size,
+                "glb_version": glb.version,
+                "meshes": glb.meshes,
+                "triangles": glb.triangles,
+                "model": model,
                 "reactivated": reactivated,
             },
             "execution_time": result.execution_time,
         }
-        if warning:
-            reply["warning"] = warning
+        if warnings:
+            reply["warning"] = " ".join(warnings)
         return reply
 
     @mcp.tool()
