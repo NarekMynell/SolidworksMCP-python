@@ -1372,11 +1372,11 @@
  "com": {
   "type_library": "83A33D31-27C5-11CE-BFD4-00400513BB57x0x34x0",
   "core": {
-   "covered": 346,
+   "covered": 349,
    "total": 2838
   },
   "api": {
-   "covered": 403,
+   "covered": 407,
    "total": 5985
   },
   "interfaces": [
@@ -1464,6 +1464,7 @@
      "GetModelViewNames",
      "GetNext",
      "GetPathName",
+     "GetRayIntersectionsPoints",
      "GetSaveFlag",
      "GetTitle",
      "GetType",
@@ -1489,6 +1490,7 @@
      "IsExploded",
      "Lock",
      "Parameter",
+     "RayIntersections",
      "Save",
      "Save3",
      "SaveAs",
@@ -1531,6 +1533,7 @@
      "GetWhatsWrongCount",
      "InsertBomTable4",
      "IsExploded",
+     "RayIntersections",
      "RemoveMaterialProperty",
      "ReorderFeature",
      "SaveAs",

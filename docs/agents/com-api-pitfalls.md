@@ -1632,3 +1632,34 @@ file back: one without a triangle is removed and the call fails
 (`export_without_geometry`). The live test also exports an assembly after
 `get_mass_properties` through the tool both ways (without the render, no
 triangle; with it, all of them).
+
+## 52. A ray along a curved face's tangent line enters and never leaves
+
+`IModelDocExtension.RayIntersections(bodies, points, vectors, options,
+hit_radius, offset, high_precision)` casts each ray from its point along its
+vector, forward only and to the model's end, at the bodies given;
+`IModelDoc2.GetRayIntersectionsPoints` then gives the hits. With
+`swRayPtsOptsENTRY_EXIT` (4) each hit is 9 numbers: the body's index, the
+ray's index, its kind (`swRayPtsResultsFACE` 1, plus 16 entering the steel or
+32 leaving it), the point and the face's normal (m); without it, 6. With
+`swRayPtsOptsUNBLOCK` (8) a ray goes on through every body. Measured on
+SolidWorks 2025 SP4:
+
+- A ray exactly along a root radius's tangent line (an ISO angle iron
+  35 x 35 x 5's, a drain's centre on it) came back with an entry and no
+  exit, as if the steel ran on for ever: two drains read 64% closed. A solid
+  closes and every ray runs to the model's end, so an entry never left is a
+  graze; taken so, and with the sample points turned off the round numbers
+  faces sit at, they read 36% (steel over 0.05 mm thick covers 39% of
+  each).
+- A call costs about 2.5 ms and each ray about 0.06 ms for every body it is
+  asked of: 10 000 rays at 30 bodies took 18 s, 37 rays at one body 5 ms.
+  `hole_check` asks each body only of the rays of the holes whose reach meets
+  its box, one call a body.
+- A hole's cylinder face is one face all round: `IFace2.GetUVBounds` gives
+  its angle (u, 0 to 2π) and its length along the axis (v, from the
+  surface's origin), `ISurface.CylinderParams` that origin, the axis and the
+  radius; a root radius is a cylinder face too, a quarter round.
+  `IFace2.FaceInSurfaceSense` was true on the holes and the root radius
+  (concave), false on the toe radii (convex), but `hole_check` tells a hole
+  from a pin by its rays (a pin's disk is steel).

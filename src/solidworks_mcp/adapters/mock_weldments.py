@@ -930,6 +930,12 @@ class MockWeldmentsMixin:
                 "group_sizes": [len(g) for g in groups[:listed]],
                 "clean": not pairs and not loose,
                 "pairs_checked": len(pairs),
+                "holes": {
+                    "checked": True,
+                    "near_steel": 0,
+                    "closed_count": 0,
+                    "closed": [],
+                },
                 "seconds": 0.0,
             },
         )

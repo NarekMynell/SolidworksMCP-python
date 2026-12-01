@@ -500,6 +500,18 @@ DEFAULT_RULES: tuple[ErrorRule, ...] = (
         patterns=(r"wrote a GLB without geometry",),
     ),
     ErrorRule(
+        error_type="hole_not_clear",
+        hint=(
+            "Move each hole the message names as it says (its position is in that "
+            "cut's or plate's own x/y), then call again with the whole list: nothing "
+            "was made. A hole in a rolled section goes on its gauge line, clear of "
+            "the root radius; a body lying on a hole needs a matching hole, or the "
+            "hole goes elsewhere; a cut that stops inside the steel needs its origin "
+            "on the steel's middle and enough depth."
+        ),
+        patterns=(r"would not be clear, so nothing was",),
+    ),
+    ErrorRule(
         error_type="not_found",
         hint=(
             "Check the name or path - list what exists first (list_features, "

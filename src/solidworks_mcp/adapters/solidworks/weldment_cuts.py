@@ -8,6 +8,11 @@ top flange and web at a beam's end. Its sketch is tied to the origin (fully
 defined) on a plane tied to the main planes, the cut is named, and the bodies
 it went through are listed, so a cut that reached the wrong member shows.
 
+Before anything is cut, each hole is measured with rays (:mod:`.hole_check`):
+steel the cut would leave in it (a root radius running on past the depth, a
+wall it doesn't reach through), a body lying on it, or no steel round its
+edge refuses the whole call, saying how far to move which hole.
+
 Holes a plate carries itself belong in ``create_plates``; these are the holes
 and copes in the members.
 """
@@ -20,6 +25,7 @@ from typing import Any, cast
 from ...exceptions import InputRefused
 from .. import sw_type_info as _sw_type_info
 from ..base import AdapterResult
+from . import hole_check
 from .com_utils import as_list
 from .feature_tree import move_into_folder
 from .sketch_define import main_planes
@@ -90,6 +96,38 @@ def check_cut(spec: dict[str, Any]) -> list[tuple[float, float]]:
     return points
 
 
+def cut_holes(specs: list[dict[str, Any]], frames: list[Any]) -> list[hole_check.Hole]:
+    """The holes the cuts would make: each on its cut's plane, through its depth, half each side (m)."""
+    holes: list[hole_check.Hole] = []
+    for spec, frame in zip(specs, frames, strict=True):
+        depth = float(spec["depth"]) / 1000.0
+        label = str(spec.get("name") or "cut").strip()
+        for group in spec.get("holes") or []:
+            diameter = float(group["diameter"])
+            for position in group["positions"]:
+                x, y = float(position[0]), float(position[1])
+                centre = frame.at(x, y)
+                holes.append(
+                    hole_check.Hole(
+                        label=f"{label}: the Ø{diameter:g} hole at [{x:g}, {y:g}]",
+                        centre=(
+                            centre[0] / 1000.0,
+                            centre[1] / 1000.0,
+                            centre[2] / 1000.0,
+                        ),
+                        axis=frame.n,
+                        u=frame.u,
+                        v=frame.v,
+                        radius=diameter / 2000.0,
+                        slab=(-depth / 2.0, depth / 2.0),
+                        cuts=True,
+                        rim=True,
+                        at=(x, y),
+                    )
+                )
+    return holes
+
+
 class SolidWorksWeldmentCutsMixin:
     """Bolt holes, copes and notches in weldment members."""
 
@@ -133,6 +171,13 @@ class SolidWorksWeldmentCutsMixin:
                 raise ValueError(
                     "A sketch is open; close it with exit_sketch before cutting"
                 )
+            holes = cut_holes(specs, frames)
+            if holes:
+                verdicts = hole_check.check(
+                    model, holes, hole_check.steel_of(_flagged(model, "IPartDoc"))
+                )
+                if hole_check.problems(verdicts):
+                    raise InputRefused(hole_check.refusal(verdicts, len(holes), "cut"))
             features = _flagged(model.FeatureManager, "IFeatureManager")
             planes_before = adapter._attempt(lambda: plane_names(model), default=set())
             planes = main_planes(model)

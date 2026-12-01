@@ -293,7 +293,29 @@ async def test_holes_through_a_joist_and_its_fin_plate_and_a_cope(
         }
     )
     assert missed["status"] == "error"
-    assert "no steel within 10 mm" in missed["message"]
+    # A hole is measured before anything is cut (hole_check): one in no steel
+    # says so; an opening in no steel is SolidWorks' own refusal.
+    assert (
+        "In the air: the Ø18 hole at [0, 0] meets no steel within the cut's depth"
+        in missed["message"]
+    )
+    assert missed["error_type"] == "hole_not_clear"
+    opening = await tools["create_cuts"](
+        {
+            "cuts": [
+                {
+                    "name": "Opening in the air",
+                    "origin": [500, 500, 500],
+                    "normal": [1, 0, 0],
+                    "width": 40,
+                    "height": 20,
+                    "depth": 10,
+                }
+            ]
+        }
+    )
+    assert opening["status"] == "error"
+    assert "no steel within 10 mm" in opening["message"]
 
 
 async def test_an_assembly_of_weldments_gets_no_sketch_dimensions(

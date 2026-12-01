@@ -440,6 +440,45 @@ async def test_a_tilted_plate_stands_on_a_plane_square_to_its_axis(
 
 
 @pytest.mark.asyncio
+async def test_a_hole_under_a_member_refuses_the_plates_before_any_is_made(
+    fake: dict[str, Any],
+) -> None:
+    from .ray_scene import Body, Scene
+
+    # A 100x100 column standing on the plate's top face (y 0), off-centre:
+    # the base plate's Ø22 hole at [85, 85] lies half under its wall.
+    scene = Scene([Body("Column", [((-50, 0, -50), (90, 3000, 90))])])
+    model = _Model()
+    model.Extension = scene.Extension  # type: ignore[attr-defined]
+    model.GetRayIntersectionsPoints = scene.GetRayIntersectionsPoints  # type: ignore[attr-defined]
+    model.GetBodies2 = scene.GetBodies2  # type: ignore[method-assign]
+    plate = {
+        **_BASE,
+        "origin": [0, 0, 0],
+        "holes": [{"diameter": 22, "positions": [[85, 85], [-85, -85]]}],
+    }
+
+    result = await _Adapter(model).create_plates({"plates": [plate]})
+
+    assert result.status == AdapterResultStatus.ERROR
+    assert model.extrusions == [] and model.planes_made == []
+    error = str(result.error)
+    assert error.startswith(
+        "1 of the 2 hole(s) would not be clear, so nothing was added. "
+    )
+    assert "BP-1 Base plate: the Ø22 hole at [85, 85] is about" in error
+    # The column's corner is over the hole's centre: the hole goes away from
+    # it, to a place where it is clear.
+    assert "Column lies on it, on its [-0." in error and "and over its centre" in error
+    x, y = (float(v) for v in error.split(", to [", 1)[1].split("]", 1)[0].split(","))
+    assert x > 85 and y > 85
+    moved = {**plate, "holes": [{"diameter": 22, "positions": [[x, y]]}]}
+    made = await _Adapter(model).create_plates({"plates": [moved]})
+    assert made.status == AdapterResultStatus.SUCCESS, made.error
+    assert len(model.extrusions) == 1
+
+
+@pytest.mark.asyncio
 async def test_failures_come_back_as_errors(fake: dict[str, Any]) -> None:
     model = _Model()
     model.SketchManager.ActiveSketch = _Sketch()

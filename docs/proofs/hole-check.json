@@ -1,0 +1,384 @@
+{
+  "checked_at": "2026-12-01T11:05:45.832845+00:00",
+  "solidworks": "33.4.0",
+  "commit": "7a71be4 + uncommitted src changes",
+  "visible": false,
+  "tie": {
+    "box_mm": [
+      0.0,
+      0.0,
+      -35.0,
+      800.0,
+      35.0,
+      0.0
+    ],
+    "rounds": [
+      {
+        "radius_mm": 5.0,
+        "at_mm": [
+          800.0,
+          -0.0,
+          -30.0
+        ],
+        "turn_deg": 90,
+        "concave": false
+      },
+      {
+        "radius_mm": 5.0,
+        "at_mm": [
+          800.0,
+          10.0,
+          -10.0
+        ],
+        "turn_deg": 90,
+        "concave": true
+      },
+      {
+        "radius_mm": 5.0,
+        "at_mm": [
+          800.0,
+          30.0,
+          0.0
+        ],
+        "turn_deg": 90,
+        "concave": false
+      }
+    ]
+  },
+  "drains_refused": {
+    "reply": {
+      "status": "error",
+      "message": "Failed to cut the members: Error in create_cuts: 2 of the 2 hole(s) would not be clear, so nothing was cut. Tie drains: the Ø8 hole at [-200, 10] is about 36% closed: the steel of Tie runs on 1.5 mm past the cut, on its -y side from 0.8 mm off its centre; move it 5 mm the other way, to [-200, 15]; Tie drains: the Ø8 hole at [200, 10] is about 36% closed: the steel of Tie runs on 1.5 mm past the cut, on its -y side from 0.8 mm off its centre; move it 5 mm the other way, to [200, 15]. Positions are in each entry's own x/y (mm). Holes in a rolled section go on its gauge line, clear of the root radius.",
+      "error_type": "hole_not_clear",
+      "hint": "Move each hole the message names as it says (its position is in that cut's or plate's own x/y), then call again with the whole list: nothing was made. A hole in a rolled section goes on its gauge line, clear of the root radius; a body lying on a hole needs a matching hole, or the hole goes elsewhere; a cut that stops inside the steel needs its origin on the steel's middle and enough depth.",
+      "execution_time": 0.04010772705078125
+    },
+    "seconds": 1.06
+  },
+  "drains_moved_to": [
+    -200,
+    15
+  ],
+  "drains_made": {
+    "status": "success",
+    "message": "Made 1 cut(s), 2 hole(s), through 1 body(ies)",
+    "cuts": {
+      "cuts": [
+        {
+          "name": "Tie drains",
+          "feature": "Tie drains",
+          "sketch": "Tie drains sketch",
+          "plane": "Cuts Y+2.5",
+          "holes": 2,
+          "bodies": [
+            "Tie drains"
+          ],
+          "definition": "fully defined"
+        }
+      ],
+      "planes_made": 1,
+      "folder": {
+        "folder": "Drains",
+        "moved": [
+          "Cuts Y+2.5",
+          "Tie drains"
+        ],
+        "missing": [],
+        "refused": []
+      }
+    },
+    "execution_time": 1.027808666229248
+  },
+  "plate_refused": {
+    "status": "error",
+    "message": "Failed to add the plates: Error in create_plates: 1 of the 2 hole(s) would not be clear, so nothing was added. BP-1 Base plate: the Ø22 hole at [40, 0] is about 23% closed: Column lies on it, on its -x side and over its centre; move it 13.5 mm the other way, to [53.5, 0]. Positions are in each entry's own x/y (mm). Holes in a rolled section go on its gauge line, clear of the root radius.",
+    "error_type": "hole_not_clear",
+    "hint": "Move each hole the message names as it says (its position is in that cut's or plate's own x/y), then call again with the whole list: nothing was made. A hole in a rolled section goes on its gauge line, clear of the root radius; a body lying on a hole needs a matching hole, or the hole goes elsewhere; a cut that stops inside the steel needs its origin on the steel's middle and enough depth.",
+    "execution_time": 0.012735605239868164
+  },
+  "plate_made": {
+    "status": "success",
+    "message": "Added 1 plate(s), 2 hole(s)",
+    "plates": {
+      "plates": [
+        {
+          "name": "BP-1 Base plate",
+          "feature": "BP-1 Base plate",
+          "sketch": "BP-1 Base plate sketch",
+          "plane": "Top Plane",
+          "body": "BP-1 Base plate",
+          "description": "PL15 250x250",
+          "thickness_mm": 15.0,
+          "holes": 2,
+          "definition": "fully defined"
+        }
+      ],
+      "planes_made": 0,
+      "folder": {
+        "folder": "Plates",
+        "moved": [
+          "BP-1 Base plate"
+        ],
+        "missing": [],
+        "refused": []
+      },
+      "bodies_after": 3
+    },
+    "execution_time": 1.187615156173706
+  },
+  "joints_clean": {
+    "reply": {
+      "status": "success",
+      "message": "0 overlapping pair(s), 1 open end(s), 1 loose body(ies) in 3 of 3 bodies",
+      "joints": {
+        "bodies": 3,
+        "checked_bodies": 3,
+        "members": 2,
+        "overlaps": {
+          "count": 0,
+          "volume_mm3": 0,
+          "pairs": []
+        },
+        "open_ends": {
+          "count": 1,
+          "ends": [
+            {
+              "body": "Column",
+              "at_mm": [
+                1500.1,
+                1000.0,
+                -0.1
+              ],
+              "normal": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "hollow": true,
+              "covered_percent": 0
+            }
+          ]
+        },
+        "partly_open_ends": {
+          "count": 0,
+          "ends": []
+        },
+        "free_ends": {
+          "count": 2,
+          "ends": [
+            {
+              "body": "Tie drains",
+              "at_mm": [
+                800.0,
+                11.1,
+                -13.3
+              ],
+              "normal": [
+                1.0,
+                0.0,
+                -0.0
+              ],
+              "hollow": false,
+              "covered_percent": 0
+            },
+            {
+              "body": "Tie drains",
+              "at_mm": [
+                0.0,
+                13.2,
+                -11.1
+              ],
+              "normal": [
+                -1.0,
+                -0.0,
+                0.0
+              ],
+              "hollow": false,
+              "covered_percent": 0
+            }
+          ]
+        },
+        "loose": [
+          "Tie drains"
+        ],
+        "loose_count": 1,
+        "groups": 2,
+        "group_sizes": [
+          2,
+          1
+        ],
+        "clean": false,
+        "pairs_checked": 0,
+        "holes": {
+          "checked": true,
+          "near_steel": 2,
+          "closed_count": 0,
+          "closed": []
+        },
+        "seconds": 0.2
+      },
+      "execution_time": 0.1754627227783203
+    },
+    "seconds": 1.19
+  },
+  "joints_closed": {
+    "reply": {
+      "status": "success",
+      "message": "0 overlapping pair(s), 3 open end(s), 0 loose body(ies), 1 closed hole(s) in 4 of 4 bodies",
+      "joints": {
+        "bodies": 4,
+        "checked_bodies": 4,
+        "members": 3,
+        "overlaps": {
+          "count": 0,
+          "volume_mm3": 0,
+          "pairs": []
+        },
+        "open_ends": {
+          "count": 3,
+          "ends": [
+            {
+              "body": "Column",
+              "at_mm": [
+                1500.1,
+                1000.0,
+                -0.1
+              ],
+              "normal": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "hollow": true,
+              "covered_percent": 0
+            },
+            {
+              "body": "Under",
+              "at_mm": [
+                598.6,
+                -9.7,
+                -60.0
+              ],
+              "normal": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "hollow": true,
+              "covered_percent": 0
+            },
+            {
+              "body": "Under",
+              "at_mm": [
+                601.4,
+                -9.7,
+                10.0
+              ],
+              "normal": [
+                -0.0,
+                -0.0,
+                1.0
+              ],
+              "hollow": true,
+              "covered_percent": 0
+            }
+          ]
+        },
+        "partly_open_ends": {
+          "count": 0,
+          "ends": []
+        },
+        "free_ends": {
+          "count": 2,
+          "ends": [
+            {
+              "body": "Tie drains",
+              "at_mm": [
+                800.0,
+                11.1,
+                -13.3
+              ],
+              "normal": [
+                1.0,
+                0.0,
+                -0.0
+              ],
+              "hollow": false,
+              "covered_percent": 0
+            },
+            {
+              "body": "Tie drains",
+              "at_mm": [
+                0.0,
+                13.2,
+                -11.1
+              ],
+              "normal": [
+                -1.0,
+                -0.0,
+                0.0
+              ],
+              "hollow": false,
+              "covered_percent": 0
+            }
+          ]
+        },
+        "loose": [],
+        "loose_count": 0,
+        "groups": 2,
+        "group_sizes": [
+          2,
+          2
+        ],
+        "clean": false,
+        "pairs_checked": 0,
+        "holes": {
+          "checked": true,
+          "near_steel": 2,
+          "closed_count": 1,
+          "closed": [
+            {
+              "body": "Tie drains",
+              "at_mm": [
+                600.0,
+                2.5,
+                -15.0
+              ],
+              "diameter_mm": 8.0,
+              "closed_percent": 100,
+              "by": [
+                "Under"
+              ]
+            }
+          ]
+        },
+        "seconds": 0.1
+      },
+      "execution_time": 0.10279226303100586
+    },
+    "seconds": 1.12,
+    "under": "20 x 20 x 2"
+  },
+  "seconds": {
+    "create_cuts refused (the whole call)": 1.06,
+    "the check of two drains alone, ms": 15.8,
+    "check_joints without the holes": 1.08,
+    "check_joints clean": 1.19,
+    "check_joints with the closed drain": 1.12
+  },
+  "checks": {
+    "the tie: heel at y 0, z 0, the leg to z -35": true,
+    "the tie: one root radius, R 5 at y 10, z -10, a quarter round": true,
+    "drains on the root radius: refused, typed": true,
+    "drains on the root radius: both named, the steel running on past the cut": true,
+    "drains on the root radius: nothing made": true,
+    "drains: a place given, away from the root radius (its own +y)": true,
+    "drains where it said: made": true,
+    "a plate hole under the column's wall: refused, nothing made": true,
+    "the plate with its holes clear of the column: made": true,
+    "check_joints: the moved drains and the plate's holes are clear": true,
+    "check_joints: the drain over the tube is closed, by it": true,
+    "check_joints: not clean, and says so": true
+  },
+  "passed": true
+}

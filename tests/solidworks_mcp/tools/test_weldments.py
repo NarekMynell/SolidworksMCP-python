@@ -436,6 +436,75 @@ async def test_joint_tools_need_a_part_with_bodies(mcp_server, mock_adapter) -> 
 
 
 @pytest.mark.asyncio
+async def test_closed_holes_and_an_unchecked_hole_check_are_said(
+    mcp_server, mock_adapter, monkeypatch
+) -> None:
+    tools = await _tools(mcp_server, mock_adapter)
+    await mock_adapter.create_part()
+    await tools["create_structural_members"](
+        {**_FRAME, "segments": [[0, 0, 0, 0, 1000, 0]]}
+    )
+    real = mock_adapter.check_joints
+    holes: dict[str, Any] = {}
+
+    async def with_holes(params: dict[str, Any]) -> AdapterResult[dict[str, Any]]:
+        result = await real(params)
+        data = {
+            **(result.data or {}),
+            "holes": holes,
+            "clean": not holes.get("closed_count"),
+        }
+        return AdapterResult(status=AdapterResultStatus.SUCCESS, data=data)
+
+    monkeypatch.setattr(mock_adapter, "check_joints", with_holes)
+    holes.update(checked=True, near_steel=24, closed_count=24, closed=[{"body": "Tie"}])
+    closed = await tools["check_joints"]()
+    holes.clear()
+    holes.update(checked=False, reason="RuntimeError: no answer")
+    unchecked = await tools["check_joints"]()
+
+    assert closed["message"] == (
+        "0 overlapping pair(s), 2 open end(s), 0 loose body(ies), 24 closed hole(s) in 1 of 1 bodies"
+    )
+    assert "warning" not in closed
+    assert unchecked["message"].endswith("in 1 of 1 bodies; clean")
+    assert unchecked["warning"] == "The holes were not checked: RuntimeError: no answer"
+
+
+@pytest.mark.asyncio
+async def test_a_refused_cut_is_classified_with_what_to_do(
+    mcp_server, mock_adapter, monkeypatch
+) -> None:
+    tools = await _tools(mcp_server, mock_adapter)
+    await mock_adapter.create_part()
+
+    async def refused(_params: dict[str, Any]) -> AdapterResult[dict[str, Any]]:
+        return AdapterResult(
+            status=AdapterResultStatus.ERROR,
+            error="Error in create_cuts: 24 of the 24 hole(s) would not be clear, so nothing was cut. ...",
+        )
+
+    monkeypatch.setattr(mock_adapter, "create_cuts", refused)
+    reply = await tools["create_cuts"](
+        {
+            "cuts": [
+                {
+                    "name": "Drains",
+                    "origin": [0, 0, 0],
+                    "normal": [0, 1, 0],
+                    "depth": 5,
+                    "holes": [{"diameter": 10, "positions": [[0, 16]]}],
+                }
+            ]
+        }
+    )
+
+    assert reply["status"] == "error"
+    assert reply["error_type"] == "hole_not_clear"
+    assert "gauge line, clear of the root radius" in reply["hint"]
+
+
+@pytest.mark.asyncio
 async def test_a_one_member_part_is_never_loose(mcp_server, mock_adapter) -> None:
     tools = await _tools(mcp_server, mock_adapter)
     await mock_adapter.create_part()

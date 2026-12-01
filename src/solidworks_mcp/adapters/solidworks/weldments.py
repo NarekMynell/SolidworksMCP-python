@@ -559,11 +559,12 @@ class SolidWorksWeldmentsMixin:
     async def check_joints(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:
-        """Measure a weldment's joints: overlapping bodies, open ends, loose bodies.
+        """Measure a weldment's joints: overlapping bodies, open ends, loose bodies, closed holes.
 
         See :mod:`.weldment_joints` for how each is measured and what it
         costs (about 0.2 s a body, and 0.1 s for each pair of bodies whose
-        boxes overlap).
+        boxes overlap), and :mod:`.hole_check` for the holes (rays, only
+        through the holes near other steel).
 
         Args:
             params: ``members`` (names: only those bodies), ``overlap_mm3``,
@@ -573,7 +574,7 @@ class SolidWorksWeldmentsMixin:
             AdapterResult[dict[str, Any]]: ``bodies``, ``checked_bodies``,
             ``members``, ``overlaps``, ``open_ends``, ``partly_open_ends``,
             ``loose``, ``loose_count``, ``groups``, ``group_sizes``,
-            ``clean``, ``pairs_checked`` and ``seconds``.
+            ``clean``, ``pairs_checked``, ``holes`` and ``seconds``.
         """
         adapter = self._adapter(self)
         if wrong := _need_part(adapter, "check_joints"):
@@ -598,6 +599,7 @@ class SolidWorksWeldmentsMixin:
                 int(params.get("max_listed", 25)),
                 only,
                 _byref_double,
+                model=_sw_type_info.flagged(model, "IModelDoc2"),
             )
 
         return cast(

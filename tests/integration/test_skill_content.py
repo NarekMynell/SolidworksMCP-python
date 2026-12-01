@@ -42,6 +42,7 @@ _RESPONSE_KEYS = {
     "length_mm",
     "measured_change",
     "runout_mm",
+    "shift_mm",
     "size_mm",
     "start_point_mm",
     "system_value",

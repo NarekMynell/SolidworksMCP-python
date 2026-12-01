@@ -12,6 +12,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Holes that go through.** `create_cuts` and `create_plates` measure each
+  hole before they make anything (`hole_check`: rays through the hole's
+  disk, asked only of the bodies its reach meets): steel the cut would leave
+  in it (a root radius running on past `depth`, a wall it doesn't go
+  through), a body lying on it, no steel round its edge, or none at all
+  refuses the whole call (`hole_not_clear`), naming each hole, how much is
+  closed, by what, on which side, and where to move it (in its own x/y, 1 mm
+  clear). `check_joints` checks every hole of the part near other steel the
+  same way and lists the closed ones (`holes`: `closed` with `shift_mm` and
+  `toward`); a closed hole makes the part not `clean`. The Opus platform's
+  Test2 bus stop had 24 drains cut 12 mm from its L50x50x5 ties' heel, on
+  the root radius (R 5.5), 5 mm deep: a third of each stayed shut, and no
+  tool looked (pitfall #52 has the ray API, measured). Live on SolidWorks
+  2025 SP4 (`docs/proofs/hole-check.json`, 12 checks): an ISO 35 x 35 x 5's
+  drains on its root radius refused, nothing made, moved where it said and
+  made; an anchor hole under an SHS column's wall refused, and made clear of
+  it; a tube laid under a drain found by `check_joints`. The check of two
+  drains takes 14 ms; on Test2's back wall (30 bodies) `check_joints` takes
+  1.7 s with it, 1.2 s without, and finds its 24 closed drains.
+
 ### Changed
 
 - **Upstream merged to #291** (andrewbartels1/SolidworksMCP-python, 40

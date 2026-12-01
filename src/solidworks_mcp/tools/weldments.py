@@ -1763,12 +1763,14 @@ async def register_weldment_tools(
         touch nothing (cap them with `create_end_caps`, or say why they stay
         open); `partly_open_ends` ends that hang off what they meet; `loose`
         the bodies touching nothing; `groups` how many separate pieces there
-        are. `clean` means no overlap, no loose body and no end half off. It
-        takes about 0.2 s a body: give `members` to check one group. Needs: an
-        open weldment part. Read-only. Returns: `joints` with `bodies`,
-        `checked_bodies`, `members`, `overlaps` (`count`, `volume_mm3`,
-        `pairs`), `open_ends`, `partly_open_ends`, `loose`, `loose_count`,
-        `groups`, `group_sizes`, `clean`, `pairs_checked` and `seconds`.
+        are; `holes.closed` the holes steel shuts (a root radius, a body laid
+        on one), each with `toward` and `shift_mm`. `clean` means no overlap,
+        no loose body, no end half off, no closed hole. About 0.2 s a body:
+        give `members` to check one group. Needs: an open weldment part.
+        Read-only. Returns: `joints` with `bodies`, `checked_bodies`,
+        `members`, `overlaps` (`count`, `volume_mm3`, `pairs`), `open_ends`,
+        `partly_open_ends`, `loose`, `loose_count`, `groups`, `group_sizes`,
+        `clean`, `pairs_checked`, `holes` and `seconds`.
 
         Args:
             input_data: Optional `members`, `overlap_mm3` (1), `contact_mm`
@@ -1784,15 +1786,21 @@ async def register_weldment_tools(
         data = result.data or {}
         overlaps = data.get("overlaps", {}).get("count", 0)
         open_ends = data.get("open_ends", {}).get("count", 0)
-        return {
+        holes = data.get("holes") or {}
+        closed = int(holes.get("closed_count") or 0)
+        reply: dict[str, Any] = {
             "status": "success",
             "message": f"{overlaps} overlapping pair(s), {open_ends} open end(s), "
-            f"{data.get('loose_count', 0)} loose body(ies) in {data.get('checked_bodies')} "
-            f"of {data.get('bodies')} bodies"
+            f"{data.get('loose_count', 0)} loose body(ies)"
+            + (f", {closed} closed hole(s)" if closed else "")
+            + f" in {data.get('checked_bodies')} of {data.get('bodies')} bodies"
             + ("; clean" if data.get("clean") else ""),
             "joints": data,
             "execution_time": result.execution_time,
         }
+        if holes and not holes.get("checked", True):
+            reply["warning"] = f"The holes were not checked: {holes.get('reason')}"
+        return reply
 
     @mcp.tool()
     async def create_end_caps(input_data: CreateEndCapsInput) -> dict[str, Any]:
@@ -1848,9 +1856,11 @@ async def register_weldment_tools(
         list ('PL15 250x250', with MARK and THICKNESS), on a sketch dimensioned
         from the origin (fully defined) and a plane tied to the main planes
         (plates on one level share it), all in `folder`. Many plates: write them
-        to a JSON file and give `plates_file`. Draw the members first. Needs: an
-        open part, no sketch open. Changes: adds planes, sketches and one
-        extrusion per plate. Returns: `plates` (each `name`, `feature`, `sketch`,
+        to a JSON file and give `plates_file`. Draw the members first. A hole
+        a member or plate already there would lie on (or fill) refuses the
+        whole call before anything is made, naming the hole and how far to
+        move it. Needs: an open part, no sketch open. Changes: adds planes,
+        sketches and one extrusion per plate. Returns: `plates` (each `name`, `feature`, `sketch`,
         `plane`, `body`, `description`, `thickness_mm`, `holes`,
         `definition`), `planes_made`, `folder` and `bodies_after`.
 
@@ -1897,9 +1907,11 @@ async def register_weldment_tools(
         placed by `origin` (on the middle of the steel it cuts), `normal` (the
         way it goes through) and optionally `x_axis`, and reaching `depth`
         mm, half each side: through a web and the fin plate on it, short of
-        the next member. Each sketch is dimensioned from the origin (fully
-        defined) on a plane tied to the main planes, the cut is named, and
-        `bodies` lists what it went through. Many cuts: give `cuts_file`.
+        the next member. Each sketch is fully defined on a plane tied to the
+        main planes, the cut is named, and `bodies` lists what it went
+        through. Many cuts: give `cuts_file`. Holes are measured first: one
+        the cut would leave steel in (a root radius past `depth`), a body
+        lies on, or off the steel refuses the call, saying where to move it.
         Needs: an open part with the members in, no sketch open. Changes:
         adds planes, sketches and one cut per entry, in `folder`. Returns:
         `cuts` with `cuts` (each `name`, `feature`, `sketch`, `plane`,

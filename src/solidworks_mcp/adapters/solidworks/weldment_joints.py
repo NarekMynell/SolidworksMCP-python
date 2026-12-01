@@ -1,4 +1,7 @@
-"""A weldment's joints, measured: bodies that run into each other, member ends left open, bodies touching nothing.
+"""A weldment's joints, measured: bodies that run into each other, member ends left open, bodies touching nothing, holes steel closes.
+
+The holes are :mod:`.hole_check`'s: each hole whose box lies near other
+steel (a root radius beside it, a body over it) is checked with rays.
 
 Checked live on SolidWorks 2025 SP4 before it was written, on a 312-member
 lattice figure drawn node to node and on trimmed frames:
@@ -40,6 +43,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import sw_type_info as _sw_type_info
+from . import hole_check as _hole_check
 from .com_utils import as_list
 
 #: ``swBodyType_e.swSolidBody``.
@@ -1026,11 +1030,14 @@ def check(
     listed: int,
     only: set[str] | None = None,
     make_double: Callable[[], Any] | None = None,
+    model: Any = None,
 ) -> dict[str, Any]:
     """The joint check of a weldment part, for ``check_joints``.
 
     ``only`` limits it to those bodies: their overlaps with any body, their
-    ends, and whether they touch anything; ``None`` checks every body.
+    ends, whether they touch anything, and their holes; ``None`` checks every
+    body. With ``model`` (the part's ``IModelDoc2``) each hole near other
+    steel is checked with rays (:mod:`.hole_check`).
     """
     started = time.monotonic()
     bodies = read_bodies(adapter, part, make_double)
@@ -1087,7 +1094,9 @@ def check(
     fully_open = [e for e in untouched if e["hollow"]]
     free = [e for e in untouched if not e["hollow"]]
     partly = [e for e in open_ends if e["covered_percent"] > 0]
-    return {
+    holes = _holes(adapter, model, bodies, only, listed) if model is not None else None
+    closed_holes = bool(holes and holes.get("closed_count"))
+    found = {
         "bodies": len(bodies),
         "checked_bodies": len(bodies) if only is None else len(only),
         "members": sum(1 for b in bodies if b.member),
@@ -1103,10 +1112,46 @@ def check(
         "loose_count": len(loose),
         "groups": len(groups),
         "group_sizes": [len(g) for g in groups[:listed]],
-        "clean": not pairs and not loose and not partly,
+        "clean": not pairs and not loose and not partly and not closed_holes,
         "pairs_checked": asked,
-        "seconds": round(time.monotonic() - started, 1),
     }
+    if holes is not None:
+        found["holes"] = holes
+    found["seconds"] = round(time.monotonic() - started, 1)
+    return found
+
+
+def _holes(
+    adapter: Any, model: Any, bodies: list[Body], only: set[str] | None, listed: int
+) -> dict[str, Any]:
+    """Each hole near other steel, checked (:func:`.hole_check.part_holes`).
+
+    A check that SolidWorks can't answer says so (``checked`` false and
+    why) instead of failing the joint check.
+    """
+    try:
+        for body in bodies:
+            if only is None or body.name in only:
+                read_faces(adapter, body)
+        return {
+            "checked": True,
+            **_hole_check.part_holes(
+                model,
+                [
+                    (
+                        b.name,
+                        b.ref,
+                        b.box,
+                        [(f.ref, f.box, f.planar) for f in b.faces or []],
+                    )
+                    for b in bodies
+                ],
+                only,
+                listed,
+            ),
+        }
+    except Exception as exc:  # noqa: BLE001 - reported, the joints stand
+        return {"checked": False, "reason": f"{type(exc).__name__}: {exc}"}
 
 
 def end_faces_at(

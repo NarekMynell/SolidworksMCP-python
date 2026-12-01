@@ -8,6 +8,11 @@ tied to the main planes, extruded as its own body (not merged into the
 members), named for the plate, and described in the cut list so the shop gets
 "PL15 250x250" instead of "Cut-List-Item37".
 
+Before any plate is made, each of its holes is measured with rays
+(:mod:`.hole_check`): a member or plate already there lying on it, or inside
+the plate's thickness across it, refuses the whole call, saying how far to
+move which hole.
+
 Plates whose normal runs along x, y or z sit on a plane offset from Right, Top
 or Front (plates on one level share it). Any other plate stands on a plane
 square to a short line in a "plate axes" 3D sketch, at the line's start, the
@@ -44,6 +49,7 @@ from typing import Any, cast
 from ...exceptions import InputRefused
 from .. import sw_type_info as _sw_type_info
 from ..base import AdapterResult
+from . import hole_check
 from .com_utils import as_list
 from .feature_tree import move_into_folder
 from .features import _REF_PLANE_DISTANCE, _null_callout, _offset_plane_distance
@@ -256,6 +262,40 @@ def check_plate(spec: dict[str, Any]) -> list[tuple[float, float]]:
     return points
 
 
+def plate_holes(
+    specs: list[dict[str, Any]], frames: list[Frame]
+) -> list[hole_check.Hole]:
+    """The holes the plates would have: each across its plate's thickness, on the side it grows to (m)."""
+    holes: list[hole_check.Hole] = []
+    for spec, frame in zip(specs, frames, strict=True):
+        t = float(spec["thickness"]) / 1000.0
+        side = str(spec.get("thickness_side") or "normal")
+        slab = {"normal": (0.0, t), "reverse": (-t, 0.0)}.get(side, (-t / 2.0, t / 2.0))
+        label = _label(spec)
+        for group in spec.get("holes") or []:
+            diameter = float(group["diameter"])
+            for position in group["positions"]:
+                x, y = float(position[0]), float(position[1])
+                centre = frame.at(x, y)
+                holes.append(
+                    hole_check.Hole(
+                        label=f"{label}: the Ø{diameter:g} hole at [{x:g}, {y:g}]",
+                        centre=(
+                            centre[0] / 1000.0,
+                            centre[1] / 1000.0,
+                            centre[2] / 1000.0,
+                        ),
+                        axis=frame.n,
+                        u=frame.u,
+                        v=frame.v,
+                        radius=diameter / 2000.0,
+                        slab=slab,
+                        at=(x, y),
+                    )
+                )
+    return holes
+
+
 def description(spec: dict[str, Any], points: list[tuple[float, float]]) -> str:
     """The cut-list description: ``PL15 250x250`` (thickness, then the outline's size).
 
@@ -346,6 +386,13 @@ class SolidWorksWeldmentPlatesMixin:
                 )
             features = _flagged(model.FeatureManager, "IFeatureManager")
             part = _flagged(model, "IPartDoc")
+            holes = plate_holes(specs, frames)
+            if holes:
+                verdicts = hole_check.check(model, holes, hole_check.steel_of(part))
+                if hole_check.problems(verdicts):
+                    raise InputRefused(
+                        hole_check.refusal(verdicts, len(holes), "added")
+                    )
             if not adapter._attempt(lambda: bool(part.IsWeldment()), default=False):
                 # A part of plates alone is a weldment too: each plate then
                 # gets its cut-list item, description and DXF (a laser-cut

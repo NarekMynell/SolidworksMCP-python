@@ -142,8 +142,13 @@ profiles sketched and extruded one by one.
    boundary didn't reach.
 4a. `check_joints`: 0 overlapping pairs means every member stops at the
    face it meets (a picture can't show a brace buried in a chord); `loose`
-   lists bodies touching nothing. Then `create_end_caps` with `open_ends`
-   closes the hollow ends it lists, or say why one stays open.
+   lists bodies touching nothing; `holes.closed` the holes steel shuts (a
+   root radius, a plate laid on it), each with `shift_mm` and `toward`. Then
+   `create_end_caps` with `open_ends` closes the hollow ends it lists, or
+   say why one stays open. `create_cuts` and `create_plates` refuse a hole
+   the steel would close before they make anything, saying where to move
+   it: holes in a rolled section go on its gauge line, clear of the root
+   radius.
 5. `set_material` with a structural steel: `list_available_materials`
    with `search` `S235` or `S355` gives names such as `1.0037 (S235JR)`;
    the library is found by itself.

@@ -15,6 +15,7 @@ from solidworks_mcp.adapters.solidworks.weldment_cuts import (
     check_cut,
 )
 
+from .ray_scene import Body, Scene, angle_tie
 from .test_weldment_plates import _Model, _Sketch
 
 # The plate tests' fixture, registered here under this name: cuts draw with
@@ -30,6 +31,24 @@ _COPE = {
     "outline": [[-80, 0], [10, 0], [10, 90], [-80, 90]],
     "holes": [{"diameter": 18, "positions": [[-40, -40], [-40, -95]]}],
     "depth": 120,
+}
+
+#: The joist's web (z -2.5 to 2.5) and the fin plate bolted to it, where the
+#: cope's holes go through.
+_JOIST = [
+    Body("IPE160 joist", [((1900, 2760, -2.5), (2000, 2920, 2.5))]),
+    Body("FP-1 fin plate", [((1930, 2800, 2.5), (1990, 2900, 12.5))]),
+]
+
+#: Opus Test2's drains in one L50x50x5 tie (heel at y 280, z -4): its own y
+#: is -z, so y 16 is 12 mm from the heel, on the root radius.
+_DRAINS = {
+    "name": "Tie drain holes 280",
+    "origin": [450, 282.5, 0],
+    "normal": [0, 1, 0],
+    "x_axis": [1, 0, 0],
+    "depth": 5,
+    "holes": [{"diameter": 10, "positions": [[-200, 16], [200, 16]]}],
 }
 
 
@@ -78,13 +97,26 @@ def test_bad_cuts_are_refused(spec: dict[str, Any], message: str) -> None:
 
 
 class _CutModel(_Model):
-    """The plates' fake part, cutting: each cut goes through the bodies it lists."""
+    """The plates' fake part, cutting: each cut goes through the bodies it lists.
 
-    def __init__(self, cut_bodies: list[str] | None) -> None:
+    ``steel`` is what the hole check's rays meet (none: every hole is in thin air).
+    """
+
+    def __init__(
+        self, cut_bodies: list[str] | None, steel: list[Body] | None = None
+    ) -> None:
         super().__init__()
         self.cuts: list[tuple[Any, ...]] = []
         self.cut_bodies = cut_bodies
         self.FeatureManager.FeatureCut4 = self._cut
+        self.scene = Scene(steel or [])
+        self.Extension = self.scene.Extension
+
+    def GetRayIntersectionsPoints(self) -> tuple[float, ...]:
+        return self.scene.GetRayIntersectionsPoints()
+
+    def GetBodies2(self, kind: int, visible: bool) -> list[Any]:
+        return self.scene.GetBodies2(kind, visible)
 
     def _cut(self, *args: Any) -> Any:
         self.cuts.append(args)
@@ -133,7 +165,7 @@ def fake(
 async def test_a_cope_and_its_holes_are_one_cut_through_the_depth(
     fake: dict[str, Any],
 ) -> None:
-    model = _CutModel(["IPE160 joist", "FP-1 fin plate", "IPE160 joist"])
+    model = _CutModel(["IPE160 joist", "FP-1 fin plate", "IPE160 joist"], _JOIST)
 
     result = await _Adapter(model).create_cuts({"cuts": [_COPE], "folder": "Cuts"})
 
@@ -160,7 +192,11 @@ async def test_a_cope_and_its_holes_are_one_cut_through_the_depth(
 async def test_cuts_on_one_level_share_a_plane_named_for_cuts(
     fake: dict[str, Any],
 ) -> None:
-    model = _CutModel(["IPE240 beam"])
+    flange_steel = [
+        ((-60, 2751, -60), (60, 2761, 60)),
+        ((5940, 2751, -60), (6060, 2761, 60)),
+    ]
+    model = _CutModel(["IPE240 beam"], [Body("IPE240 beam", flange_steel)])
     flange = {
         "name": "MB-1 flange holes",
         "origin": [0, 2760, 0],
@@ -205,10 +241,52 @@ async def test_a_tilted_cut_stands_on_its_own_plane_from_the_cut_axes(
 async def test_a_cut_that_reaches_no_steel_says_how_to_place_it(
     fake: dict[str, Any],
 ) -> None:
-    result = await _Adapter(_CutModel(None)).create_cuts({"cuts": [_COPE]})
+    cope = {key: value for key, value in _COPE.items() if key != "holes"}
+    model = _CutModel(None)
+
+    result = await _Adapter(model).create_cuts({"cuts": [cope]})
+    holes = await _Adapter(model).create_cuts({"cuts": [_COPE]})
 
     assert result.status == AdapterResultStatus.ERROR
     assert "no steel within 120 mm of its plane" in str(result.error)
+    # Its holes, in no steel either, are refused before anything is drawn.
+    assert "the Ø18 hole at [-40, -40] meets no steel within the cut's depth" in str(
+        holes.error
+    )
+    assert len(model.cuts) == 1
+
+
+@pytest.mark.asyncio
+async def test_test2_s_drains_on_the_root_radius_are_refused_and_nothing_is_cut(
+    fake: dict[str, Any],
+) -> None:
+    model = _CutModel(["Tie"], [angle_tie(x=(65, 835))])
+
+    refused = await _Adapter(model).create_cuts({"cuts": [_DRAINS]})
+
+    assert refused.status == AdapterResultStatus.ERROR
+    error = str(refused.error)
+    assert error.startswith(
+        "2 of the 2 hole(s) would not be clear, so nothing was cut. "
+    )
+    assert "Tie drain holes 280: the Ø10 hole at [-200, 16] is about" in error
+    assert "the steel of Tie runs on" in error and "on its -y side" in error
+    assert "move it 4.5 mm the other way, to [-200, 20.5]" in error
+    assert (
+        model.cuts == []
+        and model.planes_made == []
+        and model.SketchManager.circles == []
+    )
+
+    moved = {
+        **_DRAINS,
+        "holes": [{"diameter": 10, "positions": [[-200, 20.5], [200, 20.5]]}],
+    }
+    made = await _Adapter(model).create_cuts({"cuts": [moved]})
+
+    assert made.status == AdapterResultStatus.SUCCESS, made.error
+    assert made.data["cuts"][0]["holes"] == 2
+    assert len(model.cuts) == 1
 
 
 @pytest.mark.asyncio

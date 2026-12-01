@@ -258,6 +258,80 @@ def test_a_post_standing_on_a_beam_is_clean_with_three_open_ends() -> None:
     ]
 
 
+def test_closed_holes_spoil_clean_and_a_hole_check_that_fails_says_why(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    post = _Box("Post", (480, 40, 0), (520, 1040, 40))
+    seen: list[tuple[Any, ...]] = []
+
+    def closed(model: Any, bodies: Any, only: Any, listed: int) -> dict[str, Any]:
+        seen.append(
+            (model, [(name, len(faces)) for name, _, _, faces in bodies], only, listed)
+        )
+        return {"near_steel": 1, "closed_count": 1, "closed": [{"body": "Beam"}]}
+
+    def fails(*_args: Any) -> dict[str, Any]:
+        raise RuntimeError("SolidWorks gave 3 numbers for 1 ray hits on Beam")
+
+    model = object()
+    monkeypatch.setattr(wj._hole_check, "part_holes", closed)
+    found = wj.check(
+        _A(),
+        _part(_beam(), post),
+        _Modeler(),
+        _Out,
+        1.0,
+        0.5,
+        25,
+        None,
+        _Out,
+        model=model,
+    )
+    wj.check(
+        _A(),
+        _part(_beam(), post),
+        _Modeler(),
+        _Out,
+        1.0,
+        0.5,
+        3,
+        {"Post"},
+        _Out,
+        model=model,
+    )
+    monkeypatch.setattr(wj._hole_check, "part_holes", fails)
+    failed = wj.check(
+        _A(),
+        _part(_beam(), post),
+        _Modeler(),
+        _Out,
+        1.0,
+        0.5,
+        25,
+        None,
+        _Out,
+        model=model,
+    )
+    plain = _check(_beam(), post)
+
+    assert found["holes"] == {
+        "checked": True,
+        "near_steel": 1,
+        "closed_count": 1,
+        "closed": [{"body": "Beam"}],
+    }
+    assert found["clean"] is False
+    # Every body's faces go to the hole check, which looks at the asked ones' holes.
+    assert seen[0] == (model, [("Beam", 6), ("Post", 6)], None, 25)
+    assert seen[1][2:] == ({"Post"}, 3)
+    assert failed["holes"] == {
+        "checked": False,
+        "reason": "RuntimeError: SolidWorks gave 3 numbers for 1 ray hits on Beam",
+    }
+    assert failed["clean"] is True
+    assert "holes" not in plain and plain["clean"] is True
+
+
 def test_a_post_buried_in_the_beam_overlaps_and_isnt_called_open() -> None:
     post = _Box("Post", (480, 20, 0), (520, 1040, 40))
 
@@ -498,6 +572,13 @@ async def test_check_joints_through_the_adapter() -> None:
     wrong = await drawing.check_joints({})
 
     assert whole.is_success and whole.data["overlaps"]["count"] == 1
+    # Box bodies have no hole: none near other steel, nothing closed.
+    assert whole.data["holes"] == {
+        "checked": True,
+        "near_steel": 0,
+        "closed_count": 0,
+        "closed": [],
+    }
     assert "no modeler" in (no_modeler.error or "")
     assert "No structural member or body named 'Purlins'" in (unknown.error or "")
     assert "check_joints needs an open part" in (wrong.error or "")
