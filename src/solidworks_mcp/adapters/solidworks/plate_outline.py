@@ -53,8 +53,8 @@ def arc_of(
         tuple: ``(cx, cy, r, angle0, sweep)``.
 
     Example:
-        >>> [round(v, 6) + 0.0 for v in arc_of((1.0, 0.0), (-1.0, 0.0), 1.0)]
-        [0.0, 0.0, 1.0, 0.0, 3.141593]
+        >>> tuple(round(v, 6) + 0.0 for v in arc_of((1.0, 0.0), (-1.0, 0.0), 1.0))
+        (0.0, 0.0, 1.0, 0.0, 3.141593)
     """
     sweep = 4.0 * math.atan(bulge)
     dx, dy = end[0] - start[0], end[1] - start[1]
