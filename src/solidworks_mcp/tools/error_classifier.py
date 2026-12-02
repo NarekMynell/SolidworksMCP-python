@@ -497,7 +497,10 @@ DEFAULT_RULES: tuple[ErrorRule, ...] = (
             "so, its view could not be drawn first (open the document in a window). "
             "Then export again."
         ),
-        patterns=(r"wrote a GLB without geometry",),
+        patterns=(
+            r"a GLB without geometry",
+            r"shows no solid body, so no file was written",
+        ),
     ),
     ErrorRule(
         error_type="hole_not_clear",

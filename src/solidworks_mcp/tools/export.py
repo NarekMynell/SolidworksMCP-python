@@ -671,7 +671,7 @@ async def register_export_tools(
             target.unlink(missing_ok=True)
             raise ToolOperationError(
                 f"The web model of {(done.document or {}).get('title') or 'the document'} "
-                "has no triangle, so the file was removed"
+                "is a GLB without geometry (no triangle), so the file was removed"
             )
         data = dict(result.data or {})
         skipped = list(data.pop("skipped", []) or [])

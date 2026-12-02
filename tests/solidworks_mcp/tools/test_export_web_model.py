@@ -140,7 +140,30 @@ async def test_a_model_without_a_triangle_is_removed(tmp_path: Path) -> None:
     reply = await _export(adapter, {"file_path": str(target)})
 
     assert reply["status"] == "error" and "no triangle" in reply["message"]
+    assert reply["error_type"] == "export_without_geometry"
     assert not target.exists()
+
+
+@pytest.mark.asyncio
+async def test_a_model_without_a_body_says_so_as_export_glb_does(
+    tmp_path: Path,
+) -> None:
+    adapter = _Adapter([PART])
+
+    async def export_web_model(params: dict[str, Any]) -> SimpleNamespace:
+        return SimpleNamespace(
+            is_success=False,
+            data=None,
+            error="bracket.SLDPRT shows no solid body, so no file was written",
+            execution_time=0.1,
+        )
+
+    adapter.export_web_model = export_web_model  # type: ignore[method-assign]
+
+    reply = await _export(adapter, {"file_path": str(tmp_path / "b.glb")})
+
+    assert reply["status"] == "error"
+    assert reply["error_type"] == "export_without_geometry"
 
 
 @pytest.mark.asyncio

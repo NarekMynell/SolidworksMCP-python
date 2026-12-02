@@ -118,7 +118,7 @@ Unlike `export_glb` (SolidWorks' own glTF, a mesh per part), the server writes t
 - `members`: each structural member item: `profile` (its description), `length`, `angles`, `material`, `nodes`.
 - `skipped`: bodies neither plate nor member, and why.
 
-Hidden and suppressed components are left out; components excluded from the bill of materials, envelopes and parts made by others ("by others" in the name) are drawn but counted in no plate or member. Nothing is changed: cut lists are read as they stand. The file is read back, and one without a triangle is removed and the call fails.
+Hidden and suppressed components are left out; components excluded from the bill of materials, envelopes and parts made by others ("by others" in the name) are drawn but counted in no plate or member. Nothing is changed: cut lists are read as they stand. The file is read back; a model without a body or a triangle is removed and the call fails (`export_without_geometry`, as `export_glb`).
 
 **Parameters:**
 
