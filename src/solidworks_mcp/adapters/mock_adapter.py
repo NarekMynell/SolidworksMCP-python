@@ -3001,6 +3001,36 @@ class MockSolidWorksAdapter(
             metadata={"mock": True},
         )
 
+    async def export_web_model(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Mock the web model: :func:`~.solidworks.web_model.sample_web_model`'s GLB.
+
+        Args:
+            params (dict[str, Any]): ``file_path``, the .glb to write.
+
+        Returns:
+            AdapterResult[dict[str, Any]]: What the file holds.
+        """
+        if not self._current_model:
+            return AdapterResult(
+                status=AdapterResultStatus.ERROR, error="No active model"
+            )
+        from .solidworks.web_model import sample_web_model
+
+        data, summary = sample_web_model(self._current_model.name)
+        target = os.path.abspath(str(params["file_path"]))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as handle:
+            handle.write(data)
+        self._operation_count += 1
+        return AdapterResult(
+            status=AdapterResultStatus.SUCCESS,
+            data={"file_path": target, "size_bytes": len(data), **summary},
+            execution_time=0.05,
+            metadata={"mock": True},
+        )
+
     async def export_file(
         self, file_path: str, format_type: str
     ) -> AdapterResult[dict[str, str] | None]:

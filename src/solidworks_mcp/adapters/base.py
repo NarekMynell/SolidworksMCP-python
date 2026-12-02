@@ -2566,6 +2566,22 @@ class SolidWorksAdapter(ABC):
             error="export_plate_dxfs is not implemented by this adapter",
         )
 
+    async def export_web_model(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Write the active document's web model: a GLB with a node per body and its plates.
+
+        Args:
+            params (dict[str, Any]): ``file_path``, the .glb to write.
+
+        Returns:
+            AdapterResult[dict[str, Any]]: The result, or error.
+        """
+        return AdapterResult(
+            status=AdapterResultStatus.ERROR,
+            error="export_web_model is not implemented by this adapter",
+        )
+
     async def create_cuts(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:

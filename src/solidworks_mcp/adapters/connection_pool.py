@@ -2088,6 +2088,15 @@ class ConnectionPoolAdapter(SolidWorksAdapter):
             lambda adapter: adapter.export_plate_dxfs(params),
         )
 
+    async def export_web_model(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Write the web model, using pool."""
+        return await self._execute_with_pool(
+            "export_web_model",
+            lambda adapter: adapter.export_web_model(params),
+        )
+
     async def set_feature_folders(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:

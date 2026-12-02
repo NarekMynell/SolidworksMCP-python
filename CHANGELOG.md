@@ -14,6 +14,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`export_web_model`: a GLB for the web, a node per body, every plate
+  exact.** The server writes the file itself (`glb_writer`, no
+  dependency): each solid body its own node, named in `extras.opus`
+  (component, file, body, cut-list item, `plate`/`member`/`solid`, key); the
+  scene lists each distinct plate once, its outline read edge by edge with
+  circles as true arcs (DXF bulges), in a canonical pose (the smallest box
+  on one of its edges), keyed by outline, thickness and material, mirror
+  twins of a straight prism sharing a key; and each structural member. Made
+  for the Opus platform's nesting (plates packed on sheets in the browser)
+  and its 3D view (a body picked or lit up). Live on SolidWorks 2025 SP4
+  (`docs/proofs/export-web-model.json`, 49 checks): a weldment's base
+  plates, gusset and its mirror image and SHS member, as built (each
+  outline's area exact to 0.001 mm², each hole a full circle, the GLB's box
+  the bodies' tight box), then an assembly of two (every piece twice, the
+  box at each placement); and the Opus Test2 bus stop (120 nodes, 83 784
+  triangles, 11 plate kinds in 56 pieces, 11 member kinds in 43 pieces, no
+  body skipped) in 6.0 s. Pitfall #53 has what made it fast.
+
 - **Holes that go through.** `create_cuts` and `create_plates` measure each
   hole before they make anything (`hole_check`: rays through the hole's
   disk, asked only of the bodies its reach meets): steel the cut would leave

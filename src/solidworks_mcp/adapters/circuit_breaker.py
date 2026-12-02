@@ -2272,6 +2272,16 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
             input_dict={"params": params},
         )
 
+    async def export_web_model(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Write the web model, through circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "export_web_model",
+            lambda: self.adapter.export_web_model(params),
+            input_dict={"params": params},
+        )
+
     async def set_feature_folders(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:

@@ -163,9 +163,9 @@ These read SolidWorks' installed files and never start it
 
     ---
 
-    STEP, IGES, STL, GLB, PDF, DWG and images.
+    STEP, IGES, STL, GLB, a web model, PDF, DWG and images.
 
-    [**7 tools available** :octicons-arrow-right-24:](tool-catalog/export.md)
+    [**8 tools available** :octicons-arrow-right-24:](tool-catalog/export.md)
 
 - :material-folder-open:{ .lg .middle } **File Management**
 

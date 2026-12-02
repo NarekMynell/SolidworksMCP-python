@@ -150,6 +150,7 @@ TOOL_HINTS: dict[str, ToolHints] = {
     "export_iges": _overwrites("Export IGES"),
     "export_stl": _overwrites("Export STL"),
     "export_glb": _overwrites("Export GLB"),
+    "export_web_model": _overwrites("Export Web Model"),
     "export_pdf": _overwrites("Export PDF"),
     "export_dwg": _overwrites("Export DWG"),
     "export_image": _overwrites("Export Image"),

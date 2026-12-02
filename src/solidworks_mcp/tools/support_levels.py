@@ -234,6 +234,7 @@ SUPPORT_LEVELS: dict[str, Support] = {
     "export_dwg": _STABLE,
     "export_iges": _STABLE,
     "export_glb": _STABLE,
+    "export_web_model": _STABLE,
     "export_image": _STABLE,
     "export_pdf": _STABLE,
     "export_step": _STABLE,

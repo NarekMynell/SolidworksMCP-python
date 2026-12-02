@@ -106,6 +106,38 @@ SolidWorks picks glTF from the `.glb` extension; its API has no constant for it 
 
 ---
 
+### `export_web_model`
+
+Write a GLB of a part or assembly for the web: a node per solid body, and every flat plate exactly.
+
+**Prerequisite:** An open part or assembly: the active one, or the open one `model_path` names (made active for the export, then the one active before again, as `export_glb` does).
+
+Unlike `export_glb` (SolidWorks' own glTF, a mesh per part), the server writes the file itself, so a page can pick or light up one body, one plate of a weldment. Each body node's `extras.opus` names its `component`, `file`, `configuration`, `body`, `item` (cut-list item), `kind` (`plate`, `member` or `solid`) and `key`. The scene's `extras.opus` (version 1; the model in metres, outlines in mm) lists:
+
+- `plates`: each distinct flat plate once. Its outline is read edge by edge from its largest flat face: lines by their ends, circles as true arcs (`[x, y, bulge]`, a DXF bulge: `tan(sweep / 4)`, positive counter-clockwise; a full circle is two half arcs), any other curve tessellated to 0.01 mm (`approx`). `outer` runs counter-clockwise and `holes` clockwise, in a canonical pose: the smallest box with one of the plate's straight edges square to it, the long side along x, the corner at the origin. Congruent plates of one `thickness` and `material` share a `key`; a straight prism (every side square to its faces: no bevel, countersink, step or engraving) shares it with its mirror image (`mirror`), the same piece turned over. Also `mark` and `marks` (natural order), `descriptions`, `size`, `area` (mm²) and the `nodes` of its pieces. A plate's outline area times its thickness must equal its volume (to 1e-4, or 1e-3 when `approx`), else the body is skipped as not flat.
+- `members`: each structural member item: `profile` (its description), `length`, `angles`, `material`, `nodes`.
+- `skipped`: bodies neither plate nor member, and why.
+
+Hidden and suppressed components are left out; components excluded from the bill of materials, envelopes and parts made by others ("by others" in the name) are drawn but counted in no plate or member. Nothing is changed: cut lists are read as they stand. The file is read back, and one without a triangle is removed and the call fails.
+
+**Parameters:**
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `file_path` | `str` | ✅ |  | Absolute path of the .glb file to write; its folder is created, and a file already there is replaced |
+| `model_path` | `str?` | — | `null` | Full path or window title of an open part or assembly to export; the active document when left out |
+
+**Sample call:**
+
+```json
+{
+  "file_path": "C:\\Temp\\mcp_demo\\frame.glb",
+  "model_path": "C:\\Temp\\mcp_demo\\frame.SLDASM"
+}
+```
+
+---
+
 ### `export_pdf`
 
 Write a PDF copy of the active document; it stays open on its own file.

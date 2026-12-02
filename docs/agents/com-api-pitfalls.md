@@ -1670,3 +1670,24 @@ SolidWorks 2025 SP4:
   its own axes, read off `IComponent2.Transform2` by moving its origin and a
   point along each axis with `IMathUtility.CreatePoint` and
   `IMathPoint.MultiplyTransform`; a distance along a ray is the same in both.
+
+## 53. Thousands of faces: flag only what you call, and read a curve's kind from its edge
+
+A late-bound pywin32 object (``win32com.client.dynamic``) treats a name as a
+property unless it was flagged as a method, so ``face.GetArea()`` without the
+flag calls the float it got back. ``sw_type_info.flag_methods`` flags every
+method of an interface, about a hundred names, each a ``GetIDsOfNames``
+round trip; on Test2's 109 bodies (about 3 400 faces, 13 000 edges) that cost
+more than the geometry. Measured on SolidWorks 2025 SP4, one web model:
+
+- Flagging whole interfaces on every face, loop, edge and curve: 13.8 s.
+  Flagging only the names called, with each name's DISPID cached per kind of
+  object (one ``GetIDsOfNames`` per name for the whole run), one pass per face
+  (tessellation and surface together), and each edge's curve kind read from
+  ``IEdge::GetCurveParams3().CurveType`` instead of ``GetCurve`` then
+  ``ICurve::Identity``: 8.4 s; the same file.
+- A component's document (``IComponent2::GetModelDoc2``) comes back
+  unflagged: ``document.GetType()`` then raised ``TypeError: 'int' object is
+  not callable``. Flag it ``IModelDoc2`` first.
+- A straight plate and its mirror image are congruent in 3D (turned over):
+  SolidWorks lists them as one cut-list item, under the first one's mark.

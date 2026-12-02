@@ -1,11 +1,11 @@
 | `SOLIDWORKS_MCP_TOOLSETS` | `SOLIDWORKS_MCP_TOOL_MODE` | Tools listed | Size | Tokens (estimate) | Of the full list |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `all` | `list` | 194 | 348 KB | 89,054 | 100% |
-| `core` | `list` | 150 | 266 KB | 68,031 | 76% |
-| `drawing` | `list` | 25 | 44 KB | 11,164 | 13% |
+| `all` | `list` | 195 | 350 KB | 89,587 | 100% |
+| `core` | `list` | 151 | 268 KB | 68,564 | 77% |
+| `drawing` | `list` | 25 | 44 KB | 11,164 | 12% |
 | `automation` | `list` | 3 | 6 KB | 1,556 | 2% |
 | `vba` | `list` | 10 | 17 KB | 4,356 | 5% |
 | `docs` | `list` | 6 | 15 KB | 3,947 | 4% |
-| `core,drawing` | `list` | 175 | 309 KB | 79,194 | 89% |
+| `core,drawing` | `list` | 176 | 311 KB | 79,727 | 89% |
 | `all` | `search` | 4 | 4 KB | 908 | 1% |
 | `core` | `search` | 4 | 4 KB | 908 | 1% |

@@ -1,0 +1,653 @@
+{
+  "checked_at": "2026-12-02T06:26:06.010156+00:00",
+  "solidworks": "33.4.0",
+  "commit": "da8f205 + uncommitted src changes",
+  "visible": false,
+  "part": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-860\\test_a_weldment_and_an_assembl0\\out\\web_model_weldment.glb",
+      "size_bytes": 50732,
+      "nodes": 6,
+      "meshes": 5,
+      "triangles": 1472,
+      "plates": 2,
+      "plate_pieces": 4,
+      "members": 1,
+      "member_pieces": 1,
+      "seconds": 0.2,
+      "skipped": [],
+      "skipped_count": 0,
+      "model": "web_model_weldment.SLDPRT",
+      "reactivated": null
+    },
+    "seconds": 2.224,
+    "glb_box_mm": {
+      "min": [
+        -125.0,
+        -560.0,
+        -40.0
+      ],
+      "max": [
+        1000.0,
+        625.0,
+        40.0
+      ]
+    },
+    "tight_box_mm": {
+      "min": [
+        -125.0,
+        -560.0,
+        -40.0
+      ],
+      "max": [
+        1000.0,
+        625.0,
+        40.0
+      ],
+      "size": [
+        1125.0,
+        1185.0,
+        80.0
+      ]
+    },
+    "tight_box_method": "extreme_points",
+    "plates": [
+      {
+        "key": "p:c584bd0b18cfad45",
+        "mark": "GP-1",
+        "marks": [
+          "GP-1"
+        ],
+        "descriptions": [
+          "PL10 200x120"
+        ],
+        "thickness": 10.0,
+        "material": "",
+        "mirror": true,
+        "approx": false,
+        "size": [
+          200.0,
+          120.0
+        ],
+        "area": 21292.124,
+        "outer": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            160.0,
+            0.0,
+            0.0
+          ],
+          [
+            200.0,
+            120.0,
+            0.0
+          ],
+          [
+            0.0,
+            120.0,
+            0.0
+          ]
+        ],
+        "holes": [
+          [
+            [
+              33.0,
+              60.0,
+              -1.0
+            ],
+            [
+              47.0,
+              60.0,
+              -1.0
+            ]
+          ],
+          [
+            [
+              93.0,
+              60.0,
+              -1.0
+            ],
+            [
+              107.0,
+              60.0,
+              -1.0
+            ]
+          ]
+        ],
+        "nodes": [
+          4,
+          5
+        ]
+      },
+      {
+        "key": "p:77f14b90c6f44dd4",
+        "mark": "BP-1",
+        "marks": [
+          "BP-1"
+        ],
+        "descriptions": [
+          "PL15 250x250"
+        ],
+        "thickness": 15.0,
+        "material": "",
+        "mirror": true,
+        "approx": false,
+        "size": [
+          250.0,
+          250.0
+        ],
+        "area": 60979.469,
+        "outer": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            250.0,
+            0.0,
+            0.0
+          ],
+          [
+            250.0,
+            250.0,
+            0.0
+          ],
+          [
+            0.0,
+            250.0,
+            0.0
+          ]
+        ],
+        "holes": [
+          [
+            [
+              29.0,
+              40.0,
+              -1.0
+            ],
+            [
+              51.0,
+              40.0,
+              -1.0
+            ]
+          ],
+          [
+            [
+              29.0,
+              210.0,
+              -1.0
+            ],
+            [
+              51.0,
+              210.0,
+              -1.0
+            ]
+          ],
+          [
+            [
+              199.0,
+              40.0,
+              -1.0
+            ],
+            [
+              221.0,
+              40.0,
+              -1.0
+            ]
+          ],
+          [
+            [
+              199.0,
+              210.0,
+              -1.0
+            ],
+            [
+              221.0,
+              210.0,
+              -1.0
+            ]
+          ]
+        ],
+        "nodes": [
+          1,
+          3
+        ]
+      }
+    ],
+    "members": [
+      {
+        "key": "m:ac880c43d9454698",
+        "mark": "",
+        "profile": "TUBE, SQUARE 80.00 X 80.00 X 5.00",
+        "length": 1000.0,
+        "angles": [
+          0.0,
+          0.0
+        ],
+        "material": "Material <not specified>",
+        "nodes": [
+          2
+        ]
+      }
+    ]
+  },
+  "assembly": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-860\\test_a_weldment_and_an_assembl0\\web_model_pair.glb",
+      "size_bytes": 52268,
+      "nodes": 13,
+      "meshes": 5,
+      "triangles": 1472,
+      "plates": 2,
+      "plate_pieces": 8,
+      "members": 1,
+      "member_pieces": 2,
+      "seconds": 0.22,
+      "skipped": [],
+      "skipped_count": 0,
+      "model": "web_model_pair.SLDASM",
+      "reactivated": "web_model_weldment.SLDPRT"
+    },
+    "seconds": 7.417,
+    "glb_box_mm": {
+      "min": [
+        -562.5,
+        -592.5,
+        -40.0
+      ],
+      "max": [
+        3562.5,
+        592.5,
+        40.0
+      ]
+    },
+    "expected_box_mm": {
+      "min": [
+        -562.5,
+        -592.5,
+        -40.0
+      ],
+      "max": [
+        3562.5,
+        592.5,
+        40.0
+      ]
+    },
+    "components": [
+      {
+        "turned": false,
+        "offset_mm": [
+          2562.5,
+          -32.49999999999997,
+          0.0
+        ]
+      },
+      {
+        "turned": false,
+        "offset_mm": [
+          -437.5,
+          -32.49999999999997,
+          0.0
+        ]
+      }
+    ],
+    "active_after": "web_model_weldment.SLDPRT"
+  },
+  "sample": {
+    "file": "MASIS_bus-stop.SLDASM",
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-860\\test_a_weldment_and_an_assembl0\\sample.glb",
+      "size_bytes": 2590080,
+      "nodes": 120,
+      "meshes": 109,
+      "triangles": 83784,
+      "plates": 11,
+      "plate_pieces": 56,
+      "members": 11,
+      "member_pieces": 43,
+      "seconds": 5.93,
+      "skipped": [],
+      "skipped_count": 0,
+      "model": "MASIS_bus-stop.SLDASM",
+      "reactivated": null
+    },
+    "seconds": 7.988,
+    "glb_box_mm": {
+      "min": [
+        -112.1516,
+        0.0,
+        -161.4558
+      ],
+      "max": [
+        5518.827,
+        3702.219,
+        1891.8692
+      ]
+    },
+    "solidworks_box_mm": {
+      "min": [
+        -112.1516,
+        0.0,
+        -161.4558
+      ],
+      "max": [
+        5518.8271,
+        3702.2189,
+        1898.4563
+      ],
+      "size": [
+        5630.9787,
+        3702.2189,
+        2059.9121
+      ]
+    },
+    "solidworks_box_method": "assembly_box",
+    "plates": [
+      {
+        "mark": "S-4",
+        "marks": [
+          "S-4"
+        ],
+        "thickness": 3.0,
+        "size": [
+          1860.0,
+          590.0
+        ],
+        "area": 923534.97,
+        "mirror": true,
+        "approx": false,
+        "pieces": 1,
+        "holes": 69
+      },
+      {
+        "mark": "S-2",
+        "marks": [
+          "S-2"
+        ],
+        "thickness": 3.0,
+        "size": [
+          1860.0,
+          590.0
+        ],
+        "area": 959160.631,
+        "mirror": true,
+        "approx": false,
+        "pieces": 1,
+        "holes": 69
+      },
+      {
+        "mark": "S-1",
+        "marks": [
+          "S-1"
+        ],
+        "thickness": 3.0,
+        "size": [
+          1860.0,
+          590.0
+        ],
+        "area": 1061127.304,
+        "mirror": true,
+        "approx": false,
+        "pieces": 1,
+        "holes": 69
+      },
+      {
+        "mark": "S-6",
+        "marks": [
+          "S-6"
+        ],
+        "thickness": 3.0,
+        "size": [
+          1860.0,
+          590.0
+        ],
+        "area": 1095091.062,
+        "mirror": true,
+        "approx": false,
+        "pieces": 1,
+        "holes": 8
+      },
+      {
+        "mark": "S-3",
+        "marks": [
+          "S-3"
+        ],
+        "thickness": 3.0,
+        "size": [
+          1860.0,
+          590.0
+        ],
+        "area": 1032928.368,
+        "mirror": true,
+        "approx": false,
+        "pieces": 1,
+        "holes": 69
+      },
+      {
+        "mark": "S-5",
+        "marks": [
+          "S-5"
+        ],
+        "thickness": 3.0,
+        "size": [
+          1860.0,
+          590.0
+        ],
+        "area": 1024116.201,
+        "mirror": true,
+        "approx": false,
+        "pieces": 1,
+        "holes": 69
+      },
+      {
+        "mark": "C-1",
+        "marks": [
+          "C-1"
+        ],
+        "thickness": 5.0,
+        "size": [
+          113.0242,
+          113.0242
+        ],
+        "area": 9286.572,
+        "mirror": true,
+        "approx": false,
+        "pieces": 7,
+        "holes": 1
+      },
+      {
+        "mark": "End cap PL5 60x40",
+        "marks": [],
+        "thickness": 5.0,
+        "size": [
+          60.0,
+          40.0
+        ],
+        "area": 2400.0,
+        "mirror": true,
+        "approx": false,
+        "pieces": 5,
+        "holes": 0
+      },
+      {
+        "mark": "G-1",
+        "marks": [
+          "G-1",
+          "G-2",
+          "G-3",
+          "G-4",
+          "G-5",
+          "G-6",
+          "G-7"
+        ],
+        "thickness": 8.0,
+        "size": [
+          930.0374,
+          408.9766
+        ],
+        "area": 86905.219,
+        "mirror": true,
+        "approx": false,
+        "pieces": 7,
+        "holes": 3
+      },
+      {
+        "mark": "F-1",
+        "marks": [
+          "F-1"
+        ],
+        "thickness": 8.0,
+        "size": [
+          90.0,
+          70.0
+        ],
+        "area": 5809.535,
+        "mirror": true,
+        "approx": false,
+        "pieces": 24,
+        "holes": 2
+      },
+      {
+        "mark": "BP-1",
+        "marks": [
+          "BP-1"
+        ],
+        "thickness": 12.0,
+        "size": [
+          320.0,
+          220.0
+        ],
+        "area": 66822.832,
+        "mirror": true,
+        "approx": false,
+        "pieces": 7,
+        "holes": 5
+      }
+    ],
+    "members": [
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 1875.98,
+        "pieces": 7
+      },
+      {
+        "mark": "",
+        "profile": "60×40×3",
+        "length": 401.62,
+        "pieces": 5
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 2935.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 3335.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 2585.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 2885.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 3135.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "30×4",
+        "length": 1800.0,
+        "pieces": 12
+      },
+      {
+        "mark": "",
+        "profile": "L50×50×5",
+        "length": 770.0,
+        "pieces": 12
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 2485.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "length": 2435.76,
+        "pieces": 1
+      }
+    ]
+  },
+  "checks": {
+    "part: the tool succeeded": true,
+    "part: manifest version 1, model in m, outlines in mm": true,
+    "part: two plate kinds, one member kind, nothing skipped": true,
+    "part: every node of a plate or member carries its key": true,
+    "part: the member is the SHS, 1000 mm": true,
+    "part: the member in 1 piece(s)": true,
+    "part: the reply counts what the file holds": true,
+    "part: the base plate is listed": true,
+    "part: base plate 250 x 250": true,
+    "part: base plate area exact to 0.001 mm²": true,
+    "part: base plate holes, each a full circle of Ø22": true,
+    "part: base plate a prism, outlines exact": true,
+    "part: base plate marks ['BP-1', 'BP-2']": true,
+    "part: base plate in 2 pieces": true,
+    "part: the gusset plate is listed": true,
+    "part: gusset plate 200 x 120": true,
+    "part: gusset plate area exact to 0.001 mm²": true,
+    "part: gusset plate holes, each a full circle of Ø14": true,
+    "part: gusset plate a prism, outlines exact": true,
+    "part: gusset plate marks ['GP-1', 'GP-2']": true,
+    "part: gusset plate in 2 pieces": true,
+    "part: the gusset and its mirror image share one key": true,
+    "assembly: the tool succeeded": true,
+    "assembly: manifest version 1, model in m, outlines in mm": true,
+    "assembly: two plate kinds, one member kind, nothing skipped": true,
+    "assembly: every node of a plate or member carries its key": true,
+    "assembly: the member is the SHS, 1000 mm": true,
+    "assembly: the member in 2 piece(s)": true,
+    "assembly: the reply counts what the file holds": true,
+    "assembly: the base plate is listed": true,
+    "assembly: base plate 250 x 250": true,
+    "assembly: base plate area exact to 0.001 mm²": true,
+    "assembly: base plate holes, each a full circle of Ø22": true,
+    "assembly: base plate a prism, outlines exact": true,
+    "assembly: base plate marks ['BP-1', 'BP-2']": true,
+    "assembly: base plate in 4 pieces": true,
+    "assembly: the gusset plate is listed": true,
+    "assembly: gusset plate 200 x 120": true,
+    "assembly: gusset plate area exact to 0.001 mm²": true,
+    "assembly: gusset plate holes, each a full circle of Ø14": true,
+    "assembly: gusset plate a prism, outlines exact": true,
+    "assembly: gusset plate marks ['GP-1', 'GP-2']": true,
+    "assembly: gusset plate in 4 pieces": true,
+    "assembly: the gusset and its mirror image share one key": true,
+    "part: the GLB's box is the bodies' tight box within 0.01 mm": true,
+    "assembly: two components, not turned, 3000 mm apart along x": true,
+    "assembly: the box is the part's at each placement, within 0.01 mm": true,
+    "assembly: exported by model_path, the part active again": true,
+    "sample: exported, with plates, no body skipped": true
+  },
+  "passed": true
+}

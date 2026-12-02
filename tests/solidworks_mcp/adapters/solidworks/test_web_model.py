@@ -1,0 +1,208 @@
+"""web_model: outlines joined from edges, the prism test, triangles, colours, and the sample model."""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+import struct
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from solidworks_mcp.adapters.solidworks import plate_outline as po
+from solidworks_mcp.adapters.solidworks import web_model as wm
+
+
+def _pieces(loop: po.Loop) -> list[wm.Piece]:
+    """A loop cut into its edges, as SolidWorks hands them: one piece per segment."""
+    count = len(loop)
+    return [
+        ([loop[i]], (loop[(i + 1) % count][0], loop[(i + 1) % count][1]))
+        for i in range(count)
+    ]
+
+
+def test_bulges_follow_the_arc_s_way_round() -> None:
+    assert wm.bulge((1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)) == pytest.approx(1.0)
+    assert wm.bulge((1.0, 0.0), (0.0, -1.0), (-1.0, 0.0)) == pytest.approx(-1.0)
+    half = math.sqrt(0.5)
+    assert wm.bulge((1.0, 0.0), (half, half), (0.0, 1.0)) == pytest.approx(
+        math.tan(math.pi / 8.0)
+    )
+
+
+def test_a_piece_run_backwards_turns_its_arcs_the_other_way() -> None:
+    piece: wm.Piece = ([(0.0, 0.0, 0.0), (10.0, 0.0, 0.5)], (10.0, 10.0))
+    back = wm.reverse(piece)
+    assert back == ([(10.0, 10.0, -0.5), (10.0, 0.0, 0.0)], (0.0, 0.0))
+    assert wm.reverse(back) == piece
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_edges_in_any_order_and_direction_join_into_the_loop(seed: int) -> None:
+    loop = [
+        (0.0, 0.0, 0.0),
+        (50.0, 0.0, 0.4),
+        (50.0, 30.0, 0.0),
+        (20.0, 30.0, -0.3),
+        (0.0, 30.0, 0.0),
+    ]
+    pieces = _pieces(loop)
+    pick = random.Random(seed)
+    pick.shuffle(pieces)
+    pieces = [wm.reverse(p) if pick.random() < 0.5 else p for p in pieces]
+    joined = wm.join(pieces)
+    assert abs(po.loop_area(joined)) == pytest.approx(
+        abs(po.loop_area(loop)), rel=1e-12
+    )
+    assert po.loop_length(joined) == pytest.approx(po.loop_length(loop), rel=1e-12)
+
+
+def test_edges_that_leave_a_gap_are_refused() -> None:
+    pieces = _pieces([(0.0, 0.0, 0.0), (10.0, 0.0, 0.0), (10.0, 10.0, 0.0)])
+    pieces[1] = ([(10.0, 0.0, 0.0)], (10.0, 9.0))  # stops 1 mm short
+    with pytest.raises(ValueError):
+        wm.join(pieces)
+
+
+def _plane(normal: tuple[float, float, float], area: float = 1.0) -> wm.FaceRead:
+    return wm.FaceRead(None, None, wm._PLANE, area, normal)
+
+
+def _cylinder(axis: tuple[float, float, float]) -> wm.FaceRead:
+    return wm.FaceRead(None, None, wm._CYLINDER, axis=axis)
+
+
+UP = (0.0, 0.0, 1.0)
+DOWN = (0.0, 0.0, -1.0)
+SIDES = [
+    _plane((1.0, 0.0, 0.0)),
+    _plane((0.0, 1.0, 0.0)),
+    _plane((-1.0, 0.0, 0.0)),
+    _plane((0.0, -1.0, 0.0)),
+]
+
+
+def test_a_plate_with_square_sides_and_straight_holes_is_a_prism() -> None:
+    assert wm.is_prism([_plane(UP, 9.0), _plane(DOWN, 9.0), *SIDES, _cylinder(UP)], UP)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        wm.FaceRead(None, None, 4003),  # a countersink's cone
+        _plane((0.0, math.sqrt(0.5), math.sqrt(0.5))),  # a bevel
+        _plane(UP, 2.0),  # a step: a third face across the thickness
+        _cylinder((1.0, 0.0, 0.0)),  # an edge rounded along the plate
+    ],
+)
+def test_a_side_that_differs_makes_it_no_prism(extra: wm.FaceRead) -> None:
+    assert not wm.is_prism([_plane(UP, 9.0), _plane(DOWN, 9.0), *SIDES, extra], UP)
+
+
+def test_triangles_are_turned_to_face_their_normals() -> None:
+    positions: list[float] = []
+    normals: list[float] = []
+    against = [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]  # clockwise seen from +z
+    along = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    wm.add_triangles(positions, normals, against + along, [0.0, 0.0, 1.0] * 6)
+    assert positions == along + along
+    assert normals == [0.0, 0.0, 1.0] * 6
+
+
+def test_colours_say_none_with_minus_ones() -> None:
+    assert wm.colour_values([-1.0] * 9) is None
+    assert wm.colour_values([0.2, 0.3, 0.4, 1, 1, 0.5, 0.3, 0.0, 0.0]) == [
+        0.2,
+        0.3,
+        0.4,
+        1,
+        1,
+        0.5,
+        0.3,
+        0.0,
+        0.0,
+    ]
+    assert wm.colour_values(None) is None
+
+
+def test_metals_and_parts_by_others_are_named() -> None:
+    assert (
+        wm.is_metal("1.0037 (S235JR)")
+        and wm.is_metal("AISI 304")
+        and wm.is_metal("Ст3сп")
+    )
+    assert not wm.is_metal("Polycarbonate")
+    assert wm.by_others("MS-X1_roof-by-others-1") and wm.by_others(
+        "Bench (by others).SLDPRT"
+    )
+    assert not wm.by_others("MS-R1_rib-1")
+
+
+def test_the_palette_keeps_one_material_per_look() -> None:
+    palette = wm.Palette()
+    red = [1.0, 0.0, 0.0, 1, 1, 0.5, 0.3, 0.0, 0.0]
+    assert palette.of(red, True) == palette.of(list(red), True)
+    assert palette.of(red, False) != palette.of(red, True)
+    glass = palette.of([0.5, 0.5, 0.5, 1, 1, 0.5, 0.3, 0.75, 0.0], False)
+    assert palette.materials[glass].color[3] == pytest.approx(0.25)
+    assert palette.materials[palette.of(None, False)].color[0] == pytest.approx(
+        wm.srgb_to_linear(0.62)
+    )
+
+
+def _scene(data: bytes) -> dict[str, Any]:
+    length = struct.unpack("<I", data[12:16])[0]
+    return json.loads(data[20 : 20 + length])
+
+
+def test_the_sample_model_names_one_plate_in_two_pieces_and_a_member() -> None:
+    data, summary = wm.sample_web_model("Bracket")
+    document = _scene(data)
+    manifest = document["scenes"][0]["extras"]["opus"]
+    assert manifest["version"] == 1 and manifest["units"] == {
+        "model": "m",
+        "outlines": "mm",
+    }
+    (plate,) = manifest["plates"]
+    (member,) = manifest["members"]
+    assert (
+        plate["size"] == [100.0, 50.0] and plate["thickness"] == 5.0 and plate["mirror"]
+    )
+    assert po.loop_area([tuple(v) for v in plate["outer"]]) > 0.0
+    assert po.loop_area([tuple(v) for v in plate["holes"][0]]) == pytest.approx(
+        -math.pi * 25.0
+    )
+    assert plate["area"] == pytest.approx(5000.0 - math.pi * 25.0, abs=1e-3)
+    assert len(plate["nodes"]) == 2 and len(member["nodes"]) == 1
+    for index in plate["nodes"]:
+        assert document["nodes"][index]["extras"]["opus"]["key"] == plate["key"]
+    assert member["profile"] == "SHS 40x40x3" and member["length"] == 500.0
+    assert summary["plate_pieces"] == 2 and summary["triangles"] == 24
+
+
+def test_flagging_asks_each_kind_of_object_for_its_dispids_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(wm, "_DISPIDS", {})
+    asked: list[str] = []
+
+    class Ole:
+        def GetIDsOfNames(self, lcid: int, name: str) -> int:  # noqa: N802 (COM's name)
+            asked.append(name)
+            if name == "Missing":
+                raise RuntimeError("unknown name")
+            return 100 + len(name)
+
+    def dispatch() -> Any:
+        return SimpleNamespace(_oleobj_=Ole(), _olerepr_=SimpleNamespace(mapFuncs={}))
+
+    first, second = dispatch(), dispatch()
+    wm._members(first, ("GetArea", "Missing"))
+    wm._members(second, ("GetArea", "Missing"))
+    assert asked == ["GetArea", "Missing"]
+    assert second._olerepr_.mapFuncs["GetArea"].dispid == 107
+    assert "Missing" not in second._olerepr_.mapFuncs
+    assert wm._members(None, ("GetArea",)) is None

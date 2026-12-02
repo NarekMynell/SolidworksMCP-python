@@ -20,6 +20,7 @@ from .sketch import SolidWorksSketchMixin
 from .swept import SolidWorksSweptMixin
 from .templates import SolidWorksTemplatesMixin
 from .threads import SolidWorksThreadsMixin
+from .web_model import SolidWorksWebModelMixin
 from .weldment_cuts import SolidWorksWeldmentCutsMixin
 from .weldment_patterns import SolidWorksWeldmentPatternsMixin
 from .weldment_plates import SolidWorksWeldmentPlatesMixin
@@ -48,6 +49,7 @@ __all__ = [
     "SolidWorksWeldmentCutsMixin",
     "SolidWorksWeldmentPatternsMixin",
     "SolidWorksWeldmentPlatesMixin",
+    "SolidWorksWebModelMixin",
     "SolidWorksWeldmentProfilesMixin",
     "SolidWorksWeldmentVentsMixin",
     "SolidWorksWeldmentWeldsMixin",

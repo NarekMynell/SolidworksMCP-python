@@ -1,8 +1,8 @@
 {
  "tools": {
-  "total": 194,
+  "total": 195,
   "by_level": {
-   "stable": 166,
+   "stable": 167,
    "beta": 20,
    "experimental": 0,
    "planned": 0,
@@ -696,6 +696,13 @@
     "summary": "Write a STL copy of the active document; it stays open on its own file."
    },
    {
+    "name": "export_web_model",
+    "family": "export",
+    "level": "stable",
+    "reason": "",
+    "summary": "Write a GLB of a part or assembly for the web: a node per solid body, and every flat plate exactly."
+   },
+   {
     "name": "find_related_api_members",
     "family": "docs_discovery",
     "level": "stable",
@@ -1372,11 +1379,11 @@
  "com": {
   "type_library": "83A33D31-27C5-11CE-BFD4-00400513BB57x0x34x0",
   "core": {
-   "covered": 349,
+   "covered": 350,
    "total": 2838
   },
   "api": {
-   "covered": 407,
+   "covered": 413,
    "total": 5985
   },
   "interfaces": [
@@ -1559,6 +1566,7 @@
      "GetBodies",
      "GetBodies2",
      "GetExplodedViewNames",
+     "GetMaterialPropertyName",
      "GetMaterialPropertyName2",
      "GetPartBox",
      "GetTessNorms",

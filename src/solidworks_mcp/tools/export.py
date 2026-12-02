@@ -10,7 +10,7 @@ import os
 import struct
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
-from typing import Any, TypeVar
+from typing import Any, ClassVar, TypeVar
 
 from fastmcp import FastMCP
 from pydantic import BaseModel, Field, field_validator
@@ -149,6 +149,9 @@ class ExportGlbInput(CompatInput):
             when None.
     """
 
+    #: The tool the input is for, named when a path is refused.
+    tool: ClassVar[str] = "export_glb"
+
     file_path: str = Field(
         description=(
             "Absolute path of the .glb file to write; its folder is created, "
@@ -171,12 +174,29 @@ class ExportGlbInput(CompatInput):
         suffix = PureWindowsPath(text).suffix.lower()
         if suffix != ".glb":
             raise ValueError(
-                f"export_glb writes .glb files, not {suffix or 'a path without one'}"
+                f"{cls.tool} writes .glb files, not {suffix or 'a path without one'}"
                 "; other formats have their own export tools"
             )
         if not (PureWindowsPath(text).is_absolute() or os.path.isabs(text)):
             raise ValueError(f"{text!r} is not absolute; give the full path")
         return text
+
+
+class ExportWebModelInput(ExportGlbInput):
+    """Input schema for ``export_web_model``: the same as ``export_glb``'s.
+
+    Attributes:
+        file_path (str): The .glb file to write, as an absolute path.
+        model_path (str | None): An open document to export; the active one
+            when None.
+    """
+
+    tool: ClassVar[str] = "export_web_model"
+
+
+#: The bodies ``export_web_model`` names in its reply as neither plate nor member;
+#: the GLB lists them all.
+_SKIPPED_SHOWN = 20
 
 
 def _names(document: dict[str, Any] | None, needle: str) -> bool:
@@ -302,6 +322,69 @@ def _file_input(input_data: Any, format_type: str) -> Any:
     if not isinstance(input_data, ExportFileInput) or input_data.format_type:
         return input_data
     return input_data.model_copy(update={"format_type": format_type})
+
+
+@dataclass
+class _Exported:
+    """An export run on a chosen document, and how the active one was put back."""
+
+    result: Any
+    document: dict[str, Any] | None
+    reactivated: str | None
+    warning: str | None
+
+
+async def _export_document(
+    adapter: SolidWorksAdapter, wanted: str | None, tool: str, run: Any
+) -> _Exported:
+    """Run ``run()`` (an export) on the active document, or on the open one ``wanted`` names.
+
+    That one is made active for the export, then the one active before is made
+    active again.
+
+    Raises:
+        ToolOperationError: ``wanted`` names no open document, or the document
+            is a drawing.
+    """
+    listed = await adapter.list_open_documents()
+    if wanted:
+        require_success(listed, context="Failed to list the open documents")
+    documents = list(listed.data or []) if listed.is_success else []
+    active = next((d for d in documents if d.get("is_active")), None)
+    document = active
+    if wanted and not _names(active, wanted):
+        document = next((d for d in documents if _names(d, wanted)), None)
+        if document is None:
+            open_titles = ", ".join(str(d.get("title")) for d in documents)
+            raise ToolOperationError(
+                f"No open document matches {wanted!r}. Open: {open_titles or 'none'}"
+            )
+    if document and document.get("type") == "Drawing":
+        raise ToolOperationError(
+            f"{tool} needs a part or assembly document; "
+            f"{document.get('title')} is a drawing"
+        )
+    switch = document is not active  # only when model_path names another
+    if switch:
+        require_success(
+            await adapter.activate_document(wanted or ""),
+            context=f"Failed to make {wanted} active for the export",
+        )
+    result = await run()
+    reactivated = None
+    warning = None
+    if switch and active is not None:
+        again = await adapter.activate_document(
+            str(active.get("path") or active.get("title") or "")
+        )
+        if again.is_success:
+            reactivated = active.get("title")
+        else:
+            warning = (
+                f"{active.get('title')}, active before the export, could not be "
+                f"made active again: {again.error}"
+            )
+    return _Exported(result, document, reactivated, warning)
 
 
 async def register_export_tools(
@@ -496,47 +579,15 @@ async def register_export_tools(
         """
         input_data = normalize_input(input_data, ExportGlbInput)
         target = Path(input_data.file_path)
-        wanted = input_data.model_path
-        listed = await adapter.list_open_documents()
-        if wanted:
-            require_success(listed, context="Failed to list the open documents")
-        documents = list(listed.data or []) if listed.is_success else []
-        active = next((d for d in documents if d.get("is_active")), None)
-        document = active
-        if wanted and not _names(active, wanted):
-            document = next((d for d in documents if _names(d, wanted)), None)
-            if document is None:
-                open_titles = ", ".join(str(d.get("title")) for d in documents)
-                raise ToolOperationError(
-                    f"No open document matches {wanted!r}. Open: {open_titles or 'none'}"
-                )
-        if document and document.get("type") == "Drawing":
-            raise ToolOperationError(
-                "export_glb needs a part or assembly document; "
-                f"{document.get('title')} is a drawing"
-            )
-        switch = document is not active  # only when model_path names another
-        if switch:
-            require_success(
-                await adapter.activate_document(wanted or ""),
-                context=f"Failed to make {wanted} active for the export",
-            )
         target.parent.mkdir(parents=True, exist_ok=True)
-        exported = await adapter.export_file(str(target), "glb")
-        reactivated = None
-        warning = None
-        if switch and active is not None:
-            again = await adapter.activate_document(
-                str(active.get("path") or active.get("title") or "")
-            )
-            if again.is_success:
-                reactivated = active.get("title")
-            else:
-                warning = (
-                    f"{active.get('title')}, active before the export, could not be "
-                    f"made active again: {again.error}"
-                )
-        result = require_success(exported, context="Failed to export GLB")
+        done = await _export_document(
+            adapter,
+            input_data.model_path,
+            "export_glb",
+            lambda: adapter.export_file(str(target), "glb"),
+        )
+        document, reactivated, warning = done.document, done.reactivated, done.warning
+        result = require_success(done.result, context="Failed to export GLB")
         glb = _glb_summary(target)
         model = document.get("title") if document else None
         if glb.triangles == 0:
@@ -576,6 +627,76 @@ async def register_export_tools(
         }
         if warnings:
             reply["warning"] = " ".join(warnings)
+        return reply
+
+    @mcp.tool()
+    async def export_web_model(input_data: ExportWebModelInput) -> dict[str, Any]:
+        """Write a GLB of a part or assembly for the web: a node per solid body, and every flat plate exactly.
+
+        Use it when a page must pick one body (a weldment's plate) or nest a
+        model's plates; for a plain 3D copy use `export_glb`. Each body node's
+        `extras.opus` names its `component`, `file`, `body`, cut-list `item`,
+        `kind` (`plate`, `member`, `solid`) and `key`. The scene's
+        `extras.opus` lists each distinct plate once (`outer`, `holes` in mm as
+        `[x, y, bulge]`, true arcs; `thickness`, `material`, `marks`, `mirror`:
+        a straight prism shares its key with its mirror image; `nodes`) and
+        each member (`profile`, `length`, `angles`). Parts "by others",
+        envelopes and BOM-excluded parts are drawn, not counted. Needs: an open
+        part or assembly, the active one unless `model_path` names another
+        (made active, then the one before again). Changes: writes the file (its
+        folder made, a file there replaced). Returns: `export` with
+        `file_path`, `size_bytes`, `nodes`, `meshes`, `triangles`, `plates`,
+        `plate_pieces`, `members`, `member_pieces`, `skipped` (the first 20,
+        each with why), `skipped_count`, `seconds`, `model`, `reactivated`.
+
+        Args:
+            input_data: The export. `file_path` (absolute, ending in .glb) is
+                required; `model_path` (an open document's path or title) is
+                optional.
+
+        Returns:
+            dict[str, Any]: The file written and what it holds.
+        """
+        input_data = normalize_input(input_data, ExportWebModelInput)
+        target = Path(input_data.file_path)
+        done = await _export_document(
+            adapter,
+            input_data.model_path,
+            "export_web_model",
+            lambda: adapter.export_web_model({"file_path": str(target)}),
+        )
+        result = require_success(done.result, context="Failed to export the web model")
+        glb = _glb_summary(target)
+        if glb.triangles == 0:
+            target.unlink(missing_ok=True)
+            raise ToolOperationError(
+                f"The web model of {(done.document or {}).get('title') or 'the document'} "
+                "has no triangle, so the file was removed"
+            )
+        data = dict(result.data or {})
+        skipped = list(data.pop("skipped", []) or [])
+        export = {
+            **data,
+            "file_path": str(target),
+            "size_bytes": glb.size,
+            "skipped": skipped[:_SKIPPED_SHOWN],
+            "skipped_count": len(skipped),
+            "model": done.document.get("title") if done.document else None,
+            "reactivated": done.reactivated,
+        }
+        reply: dict[str, Any] = {
+            "status": "success",
+            "message": (
+                f"Exported the web model ({glb.size} bytes, {data.get('nodes')} nodes, "
+                f"{glb.triangles} triangles; {data.get('plates')} plates in "
+                f"{data.get('plate_pieces')} pieces, {data.get('members')} members in "
+                f"{data.get('member_pieces')} pieces): {target}"
+            ),
+            "export": export,
+            "execution_time": result.execution_time,
+        }
+        if done.warning:
+            reply["warning"] = done.warning
         return reply
 
     @mcp.tool()
