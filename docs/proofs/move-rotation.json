@@ -1,0 +1,221 @@
+{
+  "checked_at": "2026-12-02T09:22:36.734437+00:00",
+  "turns": [
+    {
+      "call": {
+        "bodies": [
+          "Boss-Extrude1"
+        ],
+        "rotate": [
+          90,
+          0,
+          0
+        ],
+        "rotation_point": [
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "success",
+      "box_before_mm": [
+        0.0,
+        0.0,
+        -50.0,
+        100.0,
+        10.0,
+        0.0
+      ],
+      "box_after_mm": [
+        0.0,
+        0.0,
+        -0.0,
+        100.0,
+        50.0,
+        10.0
+      ],
+      "box_expected_mm": [
+        0.0,
+        0.0,
+        -0.0,
+        100.0,
+        50.0,
+        10.0
+      ],
+      "lands": true
+    },
+    {
+      "call": {
+        "bodies": [
+          "Body-Move/Copy1"
+        ],
+        "rotate": [
+          0,
+          90,
+          0
+        ],
+        "rotation_point": [
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "success",
+      "box_before_mm": [
+        0.0,
+        0.0,
+        -0.0,
+        100.0,
+        50.0,
+        10.0
+      ],
+      "box_after_mm": [
+        -0.0,
+        0.0,
+        -100.0,
+        10.0,
+        50.0,
+        0.0
+      ],
+      "box_expected_mm": [
+        0.0,
+        0.0,
+        -100.0,
+        10.0,
+        50.0,
+        0.0
+      ],
+      "lands": true
+    },
+    {
+      "call": {
+        "bodies": [
+          "Body-Move/Copy2"
+        ],
+        "rotate": [
+          0,
+          0,
+          90
+        ],
+        "rotation_point": [
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "success",
+      "box_before_mm": [
+        -0.0,
+        0.0,
+        -100.0,
+        10.0,
+        50.0,
+        0.0
+      ],
+      "box_after_mm": [
+        -50.0,
+        0.0,
+        -100.0,
+        0.0,
+        10.0,
+        0.0
+      ],
+      "box_expected_mm": [
+        -50.0,
+        0.0,
+        -100.0,
+        0.0,
+        10.0,
+        0.0
+      ],
+      "lands": true
+    },
+    {
+      "call": {
+        "bodies": [
+          "Body-Move/Copy3"
+        ],
+        "rotate": [
+          0,
+          0,
+          90
+        ],
+        "rotation_point": [
+          0,
+          100,
+          0
+        ]
+      },
+      "status": "success",
+      "box_before_mm": [
+        -50.0,
+        0.0,
+        -100.0,
+        0.0,
+        10.0,
+        0.0
+      ],
+      "box_after_mm": [
+        90.0,
+        50.0,
+        -100.0,
+        100.0,
+        100.0,
+        0.0
+      ],
+      "box_expected_mm": [
+        90.0,
+        50.0,
+        -100.0,
+        100.0,
+        100.0,
+        0.0
+      ],
+      "lands": true
+    },
+    {
+      "call": {
+        "bodies": [
+          "Body-Move/Copy4"
+        ],
+        "rotate": [
+          90,
+          90,
+          0
+        ],
+        "rotation_point": [
+          0,
+          0,
+          0
+        ]
+      },
+      "status": "success",
+      "box_before_mm": [
+        90.0,
+        50.0,
+        -100.0,
+        100.0,
+        100.0,
+        0.0
+      ],
+      "box_after_mm": [
+        -100.0,
+        90.0,
+        50.0,
+        0.0,
+        100.0,
+        100.0
+      ],
+      "box_expected_mm": [
+        -100.0,
+        90.0,
+        50.0,
+        0.0,
+        100.0,
+        100.0
+      ],
+      "lands": true
+    }
+  ],
+  "passed": true
+}

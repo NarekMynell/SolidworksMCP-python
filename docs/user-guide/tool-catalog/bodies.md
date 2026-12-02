@@ -85,7 +85,7 @@ Every body the plane or sketch crosses all the way is split; `made` names the ne
 
 Move bodies by a translation or a rotation, or copy them up to 50 times.
 
-Give `translate` (mm) or `rotate` (degrees about the model's x, y and z axes through `rotation_point`), not both: SolidWorks applies only the rotation when given both, so the tool refuses the pair. Move twice instead. With `as_copy`, copy n sits n translations away and the originals stay put.
+Give `translate` (mm) or `rotate` (degrees about the model's x, y and z axes through `rotation_point`, right-handed, turned about z first, then y, then x), not both: SolidWorks applies only the rotation when given both, so the tool refuses the pair. Move twice instead. With `as_copy`, copy n sits n translations away and the originals stay put.
 
 **Prerequisite:** Active part with the bodies.
 
@@ -95,7 +95,7 @@ Give `translate` (mm) or `rotate` (degrees about the model's x, y and z axes thr
 |-----------|------|----------|---------|-------------|
 | `bodies` | `list[str]` | ✅ |  | The bodies to move or copy, as list_bodies names them |
 | `translate` | `list[float]` | — | `[0, 0, 0]` | Translation [x, y, z] in mm |
-| `rotate` | `list[float]` | — | `[0, 0, 0]` | Rotation [x, y, z] in degrees about the model axes through rotation_point |
+| `rotate` | `list[float]` | — | `[0, 0, 0]` | Rotation [x, y, z] in degrees about the model axes through rotation_point, right-handed; about z first, then y, then x |
 | `rotation_point` | `list[float]` | — | `[0, 0, 0]` | Centre of the rotation [x, y, z] in mm |
 | `as_copy` | `bool` | — | `false` | Copy the bodies instead of moving them |
 | `copies` | `int` | — | `1` | With as_copy, how many copies (1 to 50); copy n is moved n times the translation |

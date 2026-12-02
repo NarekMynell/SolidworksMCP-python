@@ -360,7 +360,7 @@ async def test_a_move_selects_with_mark_1_in_metres_and_radians(
 
     result = await _Harness(part).move_copy_body(
         MoveCopyBodyParameters(
-            bodies=["Block"], rotate=[0, 90, 0], rotation_point=[10, 0, 0]
+            bodies=["Block"], rotate=[30, 90, 10], rotation_point=[10, 0, 0]
         )
     )
 
@@ -368,7 +368,10 @@ async def test_a_move_selects_with_mark_1_in_metres_and_radians(
     assert block.selected == [(False, 1)]
     args = part.FeatureManager.calls[0][1]
     assert args[:7] == (0.0, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0)
-    assert args[8] == pytest.approx(math.pi / 2)
+    # SolidWorks' RotAngleX turns about z and its RotAngleZ about x.
+    assert args[7:10] == pytest.approx(
+        (math.radians(10), math.pi / 2, math.radians(30))
+    )
     assert args[10:] == (False, 1)
     assert (result.data["as_copy"], result.data["copies"]) == (False, 0)
 

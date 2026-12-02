@@ -338,8 +338,10 @@ class SolidWorksBodiesMixin:
             manager = sw_type_info.flagged(
                 adapter.currentModel.FeatureManager, "IFeatureManager"
             )
+            # RotAngleX turns about the model's z and RotAngleZ about its x,
+            # z first, then y, then x (measured, COM pitfall #54).
             feature = manager.InsertMoveCopyBody2(
-                t[0], t[1], t[2], 0.0, p[0], p[1], p[2], r[0], r[1], r[2],
+                t[0], t[1], t[2], 0.0, p[0], p[1], p[2], r[2], r[1], r[0],
                 params.as_copy, params.copies if params.as_copy else 1,
             )  # fmt: skip
             return feature, "copied" if params.as_copy else "moved"

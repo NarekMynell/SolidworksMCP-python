@@ -87,7 +87,9 @@ class MoveCopyBodyInput(CompatInput):
     Attributes:
         bodies (list[str]): The bodies.
         translate (list[float]): ``[x, y, z]`` mm.
-        rotate (list[float]): ``[x, y, z]`` degrees about ``rotation_point``.
+        rotate (list[float]): ``[x, y, z]`` degrees about the model's x, y
+            and z axes through ``rotation_point``, turned about z first, then
+            y, then x.
         rotation_point (list[float]): ``[x, y, z]`` mm.
         as_copy (bool): Copy instead of move.
         copies (int): How many copies.
@@ -99,7 +101,8 @@ class MoveCopyBodyInput(CompatInput):
     )
     translate: Vector = _vector("Translation [x, y, z] in mm")
     rotate: Vector = _vector(
-        "Rotation [x, y, z] in degrees about the model axes through rotation_point"
+        "Rotation [x, y, z] in degrees about the model axes through "
+        "rotation_point, right-handed; about z first, then y, then x"
     )
     rotation_point: Vector = _vector("Centre of the rotation [x, y, z] in mm")
     as_copy: bool = Field(
@@ -281,7 +284,8 @@ async def register_body_tools(
         """Move bodies of the active part by a translation and a rotation, or copy them up to 50 times.
 
         Translation is in mm, rotation in degrees about the model's x, y and z
-        axes through `rotation_point`. With `as_copy`, copy n sits n times the
+        axes through `rotation_point` (right-handed; about z first, then y,
+        then x). With `as_copy`, copy n sits n times the
         translation away. Fails, changing nothing, when a name is unknown, the
         move is by nothing, or the bodies didn't move or copy. Needs: a part
         with the bodies (`list_bodies`). Changes: adds a Body-Move/Copy

@@ -1691,3 +1691,22 @@ more than the geometry. Measured on SolidWorks 2025 SP4, one web model:
   not callable``. Flag it ``IModelDoc2`` first.
 - A straight plate and its mirror image are congruent in 3D (turned over):
   SolidWorks lists them as one cut-list item, under the first one's mark.
+
+## 54. `InsertMoveCopyBody2`: `RotAngleX` turns about the model's z
+
+**Symptom:** `move_copy_body` with `rotate: [0, 0, 90]` turned a block
+about the model's x axis, and `[90, 0, 0]` about its z.
+
+**Root cause:** Measured on SolidWorks 2025 SP4, a 100 x 50 x 10 block at
+the origin turned a quarter by one angle at a time: `RotAngleX` turns about
+the model's z, `RotAngleY` about its y and `RotAngleZ` about its x, each
+right-handed, about the line through `RotPointX/Y/Z` (which is honoured).
+With two angles at once the turn about z comes first, then y, then x: all
+three pairs matched that order and no other.
+
+**Fix:** `move_copy_body` passes its `rotate` `[x, y, z]` as `RotAngleX = z`,
+`RotAngleY = y`, `RotAngleZ = x`, so each angle turns about the axis it
+names, z first, then y, then x. Checked live
+(`docs/proofs/move-rotation.json`): five turns of a block, about x, y and z,
+about z through a point off the origin, and about x and y at once, each
+landed where the right hand puts it.

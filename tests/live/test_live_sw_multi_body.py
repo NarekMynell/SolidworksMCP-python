@@ -17,6 +17,11 @@
    30 mm apart (16,000 mm³ in four bodies), one copy scaled by 2 (x 8:
    44,000 mm³). On purpose: a move with both a translation and a rotation
    is refused (SolidWorks would apply only the rotation).
+4. Turns: a 100 x 10 x 50 block turned a quarter about x, then y, then z,
+   about z through a point off the origin, then about x and y in one move;
+   each lands where the right hand about the model axes named puts it
+   (SolidWorks' own RotAngleX turns about z: pitfall #54). Writes
+   ``docs/proofs/move-rotation.json``.
 
 Run one with::
 
@@ -28,7 +33,10 @@ Collected only with ``SOLIDWORKS_MCP_RUN_REAL_INTEGRATION=1`` on Windows.
 
 from __future__ import annotations
 
+import json
 import math
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -401,3 +409,75 @@ async def test_copies_and_a_scale(scratch: Any) -> None:
     checked = await tools["verify_model"]({"volume_mm3": 44000, "solid_body_count": 4})
     evidence("verify_model on the four bodies", {"verdict": checked.get("verdict")})
     assert checked.get("verdict") == "pass", checked
+
+
+#: Each turn: ``rotate`` and ``rotation_point`` as the tool takes them.
+TURNS = [
+    ([90, 0, 0], [0, 0, 0]),
+    ([0, 90, 0], [0, 0, 0]),
+    ([0, 0, 90], [0, 0, 0]),
+    ([0, 0, 90], [0, 100, 0]),
+    ([90, 90, 0], [0, 0, 0]),
+]
+
+
+def _turned_box(
+    box: dict[str, list[float]], rotate: list[float], point: list[float]
+) -> list[float]:
+    """The box of a box's corners turned about the model's z, then y, then x."""
+
+    def turn(v: list[float], axis: int, degrees: float) -> list[float]:
+        c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+        i, j = (axis + 1) % 3, (axis + 2) % 3
+        out = list(v)
+        out[i], out[j] = c * v[i] - s * v[j], s * v[i] + c * v[j]
+        return out
+
+    corners = []
+    for k in range(8):
+        v = [(box["max"] if k >> n & 1 else box["min"])[n] - point[n] for n in range(3)]
+        for axis in (2, 1, 0):
+            v = turn(v, axis, rotate[axis])
+        corners.append([v[n] + point[n] for n in range(3)])
+    return [round(f(c[n] for c in corners), 3) for f in (min, max) for n in range(3)]
+
+
+async def test_turns_about_the_axes_named(scratch: Any) -> None:
+    """A block turned about x, y and z, a point and two axes at once."""
+    tools = await _tools(scratch.adapter)
+    receipt: dict[str, Any] = {"checked_at": datetime.now(UTC).isoformat()}
+    rows: list[dict[str, Any]] = []
+    try:
+        await _ok(await tools["create_part"]({"name": "turns"}))
+        await _extrude(tools, {"x1": 0, "y1": 0, "x2": 100, "y2": 50}, 10, merge=True)
+        for rotate, point in TURNS:
+            body = (await _ok(await tools["list_bodies"]()))["bodies"][0]
+            box = body["bounding_box_mm"]
+            call = {"bodies": [body["name"]], "rotate": rotate, "rotation_point": point}
+            moved = await tools["move_copy_body"](call)
+            after = (await _ok(await tools["list_bodies"]()))["bodies"][0]
+            got = [*after["bounding_box_mm"]["min"], *after["bounding_box_mm"]["max"]]
+            want = _turned_box(box, rotate, point)
+            rows.append(
+                {
+                    "call": call,
+                    "status": moved["status"],
+                    "box_before_mm": [*box["min"], *box["max"]],
+                    "box_after_mm": got,
+                    "box_expected_mm": want,
+                    "lands": moved["status"] == "success"
+                    and all(abs(g - w) < 0.01 for g, w in zip(got, want, strict=True)),
+                }
+            )
+            evidence(
+                f"turned {rotate} about {point}",
+                rows[-1],
+                call=f"move_copy_body({call})",
+            )
+    finally:
+        receipt["turns"] = rows
+        receipt["passed"] = len(rows) == len(TURNS) and all(r["lands"] for r in rows)
+        Path("docs/proofs/move-rotation.json").write_text(
+            json.dumps(receipt, indent=2) + "\n", encoding="utf-8"
+        )
+    assert receipt["passed"], rows

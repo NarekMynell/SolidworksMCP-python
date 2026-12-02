@@ -355,7 +355,8 @@ class MoveCopyBodyParameters(BaseModel):
     Attributes:
         bodies (list[str]): The bodies to move or copy.
         translate (list[float]): ``[x, y, z]``, mm.
-        rotate (list[float]): ``[x, y, z]`` about ``rotation_point``, degrees.
+        rotate (list[float]): ``[x, y, z]`` degrees about the model's axes
+            through ``rotation_point``: z first, then y, then x.
         rotation_point (list[float]): ``[x, y, z]``, mm.
         as_copy (bool): Copy the bodies instead of moving them.
         copies (int): How many copies, when ``as_copy``.

@@ -387,6 +387,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`move_copy_body` turns about the axes it names.** SolidWorks'
+  `InsertMoveCopyBody2` turns about z for its `RotAngleX` and about x for its
+  `RotAngleZ` (pitfall #54), and the tool passed `rotate` straight through,
+  so `[0, 0, 90]` turned a body about x. Each angle now turns about its own
+  axis, z first, then y, then x. Live (`docs/proofs/move-rotation.json`):
+  five turns of a block each landed where the right hand puts it.
+
 - **`export_glb` no longer writes an empty assembly after a rebuild.** An
   assembly's glTF comes from its graphics, which a forced rebuild
   (`get_mass_properties`, `rebuild_model`) empties until the view is drawn,
