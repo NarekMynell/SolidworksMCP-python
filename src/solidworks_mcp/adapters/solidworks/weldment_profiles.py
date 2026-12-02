@@ -8,7 +8,8 @@ becomes a library feature part, ``<root>/<standard>/<type>/<size>.sldlfp``,
 the layout of a library with one file per size: one sketch on the Front
 plane with exactly those lines and true arcs, sketch points to pierce at
 (the box centre, its corners and edge midpoints, and the area centroid), and
-the custom properties a cut list takes over.
+the custom properties a cut list takes over. A welded tube's bore is drawn
+0.01 mm toward its seam, the mark :mod:`.weldment_seams` reads back.
 
 Checked live on SolidWorks 2025 SP4 before it was written (COM pitfall #48;
 ``tests/live/test_live_sw_weldment_profiles.py`` proves the rest):
@@ -701,12 +702,20 @@ def _new_part(adapter: Any) -> Any:
     return model
 
 
-def _draw(adapter: Any, model: Any, outline: Outline, define: bool) -> tuple[Any, str]:
+def _draw(
+    adapter: Any,
+    model: Any,
+    outline: Outline,
+    define: bool,
+    pierced: Outline | None = None,
+) -> tuple[Any, str]:
     """The profile's sketch on the Front plane, closed again; its feature and definition.
 
     Lines go in as given; arcs through their ends and their midpoint
     (``Create3PointArc``), so each loop closes exactly. Then a point for
-    each pierce point, and with ``define`` SolidWorks' Fully Define Sketch.
+    each pierce point (of ``pierced`` when given: a welded tube's true
+    section, whose bore ``outline`` draws a hair toward the seam), and with
+    ``define`` SolidWorks' Fully Define Sketch.
 
     Raises:
         ValueError: SolidWorks refused an entity.
@@ -751,7 +760,7 @@ def _draw(adapter: Any, model: Any, outline: Outline, define: bool) -> tuple[Any
                             f"SolidWorks refused the {segment.kind} from "
                             f"{list(segment.a)} to {list(segment.b)}"
                         )
-            for name, (x, y) in pierce_points(outline):
+            for name, (x, y) in pierce_points(pierced or outline):
                 if manager.CreatePoint(_m(x), _m(y), 0.0) is None:
                     raise ValueError(f"SolidWorks refused the {name} pierce point")
         finally:
@@ -900,6 +909,7 @@ def _in_solidworks(
     outline: Outline,
     properties: dict[str, str],
     define: bool,
+    pierced: Outline | None = None,
 ) -> str:
     """One profile in SolidWorks: a new part, its sketch and properties saved at ``staged``.
 
@@ -936,7 +946,7 @@ def _in_solidworks(
         try:
             model = _new_part(adapter)
             pause_after_document(getattr(adapter, "_sw_major", None))
-            sketch, definition = _draw(adapter, model, outline, define)
+            sketch, definition = _draw(adapter, model, outline, define, pierced)
             check_sketch(
                 adapter, _flagged(sketch.GetSpecificFeature2(), "ISketch"), outline
             )
@@ -996,6 +1006,12 @@ def _build(
         Exception: Why the profile wasn't built; the library is unchanged.
     """
     outline = check_outline(spec["outline"])
+    drawn = outline
+    seam = spec.get("seam") or {}
+    if seam.get("kind") == "welded":
+        from .weldment_seams import marked
+
+        drawn = marked(outline, float(seam.get("angle_deg") or 0.0))
     workdir = tempfile.mkdtemp(prefix="solidworks-mcp-profile-")
     try:
         name = os.path.basename(target)
@@ -1004,9 +1020,10 @@ def _build(
             lambda: _in_solidworks(
                 adapter,
                 os.path.join(workdir, name),
-                outline,
+                drawn,
                 dict(spec.get("properties") or {}),
                 define,
+                outline,
             ),
         )
         if not done.is_success:
@@ -1083,9 +1100,12 @@ class SolidWorksWeldmentProfilesMixin:
         (``user_settings``).
 
         Args:
-            params: ``profiles`` (each ``path`` under the root, ``outline``
-                and ``properties``), ``root`` (default: the first Weldment
-                Profiles folder), ``overwrite`` and ``define``.
+            params: ``profiles`` (each ``path`` under the root, ``outline``,
+                ``properties`` and, for a welded tube, ``seam``
+                ``{"kind": "welded", "angle_deg": ...}``: its bore is drawn
+                toward the seam, :mod:`.weldment_seams`), ``root`` (default:
+                the first Weldment Profiles folder), ``overwrite`` and
+                ``define``.
 
         Returns:
             AdapterResult[dict[str, Any]]: ``root`` and ``items``, one per

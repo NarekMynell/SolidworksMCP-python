@@ -35,6 +35,7 @@ from . import feature_tree as _tree
 from . import sketch_define as _define
 from . import weldment_joints as _joints
 from . import weldment_orientation as _orient
+from . import weldment_seams as _seams
 from .com_utils import as_list, dispatch_array
 from .features import _null_callout
 from .io import (
@@ -293,17 +294,22 @@ class SolidWorksWeldmentsMixin:
         since SolidWorks refuses a group that branches; if it refuses the
         chains too, each segment becomes its own group.
 
+        A welded tube's profile (:mod:`.weldment_seams`) is turned further,
+        group by group, so its seams face ``seams``; the way asked is kept as
+        the part's property ``Seams: <feature>`` for ``check_seams``.
+
         Args:
             params: ``size`` and either ``profile_path`` or ``standard`` with
                 ``profile_type``; ``segments`` or ``sketch``
                 (``segment_names``); ``corner_treatment``, ``rotation``,
                 ``mirror_profile``, ``merge_arcs``, ``grouping``, ``name``,
-                ``sketch_name``.
+                ``sketch_name``, ``seams``.
 
         Returns:
             AdapterResult[dict[str, Any]]: ``feature``, ``profile``,
-            ``sketch``, ``segments``, ``groups``, ``grouping`` and
-            ``bodies_after``.
+            ``sketch``, ``segments``, ``groups``, ``grouping``,
+            ``bodies_after``, ``orientation`` and, for welded tubes,
+            ``seams``.
         """
         adapter = self._adapter(self)
         if wrong := _need_part(adapter, "create_structural_members"):
@@ -358,27 +364,47 @@ class SolidWorksWeldmentsMixin:
                 or chains(ends, stops=_member_nodes(adapter, part, ends)),
             }
             facing = _Facing(params, ends, raw, in_model_space)
-            feature = _insert_members(
-                adapter,
-                features,
-                profile,
-                raw,
-                plans[grouping],
-                params,
-                facing.angles(plans[grouping]),
-            )
-            if feature is None and grouping == "auto" and len(plans["auto"]) < len(raw):
-                grouping = "each"
+            try:
+                # Reading the seam opens the profile, hidden, before the insert
+                # takes it (read after, it isn't found open: seen live); closed
+                # whatever happens.
+                seams = _Seams.asked(adapter, params, profile, facing)
+                seam = (
+                    seams.seam
+                    if seams
+                    else _seams.read_profile_seam(adapter, profile.path)
+                )
+
+                def angles(plan: list[list[int]]) -> list[float]:
+                    turned = facing.angles(plan)
+                    return seams.angles(plan, turned) if seams else turned
+
                 feature = _insert_members(
                     adapter,
                     features,
                     profile,
                     raw,
-                    plans["each"],
+                    plans[grouping],
                     params,
-                    facing.angles(plans["each"]),
+                    angles(plans[grouping]),
                 )
-            _close_new_profiles(adapter, profiles_open)
+                if (
+                    feature is None
+                    and grouping == "auto"
+                    and len(plans["auto"]) < len(raw)
+                ):
+                    grouping = "each"
+                    feature = _insert_members(
+                        adapter,
+                        features,
+                        profile,
+                        raw,
+                        plans["each"],
+                        params,
+                        angles(plans["each"]),
+                    )
+            finally:
+                _close_new_profiles(adapter, profiles_open)
             if feature is None:
                 raise Exception(
                     f"SolidWorks refused the structural member ({profile.type} "
@@ -407,6 +433,17 @@ class SolidWorksWeldmentsMixin:
                 "bodies_after": len(bodies),
                 "orientation": facing.report(adapter, part, feature, plans[grouping]),
             }
+            if seams:
+                result["seams"] = seams.report(
+                    adapter, model, part, feature, plans[grouping]
+                )
+            elif seam is not None and seam.welded:
+                result["seams"] = {
+                    "profile": seam.as_dict(),
+                    "warning": "these are welded tubes: give seams ('inside', "
+                    "'down', or toward or away from a point) to turn their seams "
+                    "to the hidden side; check_seams shows where they face now",
+                }
             if skeleton is not None:
                 result["skeleton"] = skeleton
             if placed is not None:
@@ -605,6 +642,57 @@ class SolidWorksWeldmentsMixin:
         return cast(
             AdapterResult[dict[str, Any]],
             adapter._handle_com_operation("check_joints", run),
+        )
+
+    async def check_seams(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Find each welded tube's seam on its body and say whether it faces the way asked.
+
+        The seam is read off the body (:func:`.weldment_seams.read_body`, about
+        0.1 s a body); the way asked is ``seams`` when given, else the one
+        ``create_structural_members`` kept for the body's member feature.
+
+        Args:
+            params: ``seams`` (optional), ``members`` (names: only those
+                bodies) and ``max_listed``.
+
+        Returns:
+            AdapterResult[dict[str, Any]]: ``bodies``, ``checked_bodies``,
+            ``tubes``, ``welded``, the counts by verdict, ``members``,
+            ``asked``, ``clean`` and ``seconds``.
+        """
+        adapter = self._adapter(self)
+        if wrong := _need_part(adapter, "check_seams"):
+            return wrong
+
+        def run() -> dict[str, Any]:
+            started = time.perf_counter()
+            model = adapter.currentModel
+            part = _sw_type_info.flagged(model, "IPartDoc")
+            only = None
+            if params.get("members"):
+                only = set(_named_bodies(adapter, model, part, list(params["members"])))
+            bodies = _joints.read_bodies(adapter, part, _byref_double)
+            readings = [
+                _seams.read_body(adapter, b.name, b.ref, b.box)
+                for b in bodies
+                if only is None or b.name in only
+            ]
+            asks, stale = _stored_asks(adapter, model)
+            return _seams.findings(
+                params,
+                readings,
+                _cut_list_seams(adapter, model),
+                asks,
+                stale,
+                len(bodies),
+                time.perf_counter() - started,
+            )
+
+        return cast(
+            AdapterResult[dict[str, Any]],
+            adapter._handle_com_operation("check_seams", run),
         )
 
     async def create_end_caps(
@@ -1256,6 +1344,284 @@ class _Facing:
                     rolls.append(roll)
                 break
         return rolls
+
+
+#: The most member bodies ``_Seams.report`` reads the seams of.
+_SEAM_CHECKS = 12
+#: A seam read this far (degrees) from where it was turned to means the turn didn't hold.
+_SEAM_TOLERANCE_DEG = 2.0
+#: The most members a seam reply names.
+_SEAMS_LISTED = 10
+#: A member's middle lies this near (m) inside the box of its body.
+_IN_BODY_M = 0.001
+
+
+def _middle_of(start: Point, end: Point) -> _orient.Vector:
+    """A segment's middle, mm."""
+    return (
+        (start[0] + end[0]) / 2.0,
+        (start[1] + end[1]) / 2.0,
+        (start[2] + end[2]) / 2.0,
+    )
+
+
+class _Seams:
+    """The further turn each group gets so its welded tubes' seams face the way asked, and its proof.
+
+    One ``Angle`` turns a whole group, so a chain's seams turn together: by
+    the turns that leave the section as it was (``Seam turns``), the one
+    whose worst member misses least. Only groups :class:`_Facing` turns
+    (straight lines in model space) are turned.
+    """
+
+    def __init__(
+        self,
+        target: _seams.Target,
+        seam: _seams.ProfileSeam | None,
+        facing: _Facing,
+        mirror: str,
+    ) -> None:
+        self.target = target
+        self.seam = seam
+        self.facing = facing
+        self.side = seam.side(mirror) if seam is not None else (1.0, 0.0)
+        #: Asked 'inside': a member through the members' middle has no inside.
+        self.inside = False
+        self.members: dict[int, dict[str, Any]] = {}
+        self.extra: dict[tuple[int, ...], float] = {}
+
+    @classmethod
+    def asked(
+        cls, adapter: Any, params: dict[str, Any], profile: Profile, facing: _Facing
+    ) -> _Seams | None:
+        """The seams ``params`` asks for, with the profile's seam; ``None`` when none are asked."""
+        if params.get("seams") is None:
+            return None
+        middles = [_middle_of(start, end) for start, end in facing.ends]
+        target = _seams.target_of(params["seams"], facing.up, middles)
+        seam = _seams.read_profile_seam(adapter, profile.path)
+        found = cls(target, seam, facing, str(params.get("mirror_profile") or "none"))
+        found.inside = params["seams"] == "inside"
+        return found
+
+    def angles(self, plan: list[list[int]], turned: list[float]) -> list[float]:
+        """Each group's ``Angle`` with the further turn that hides its seams."""
+        self.members.clear()
+        self.extra.clear()
+        if self.seam is None or not self.seam.welded:
+            return turned
+        turns = self.seam.turns_rad()
+        result = []
+        for group, angle in zip(plan, turned, strict=True):
+            if not (self.facing.active and all(self.facing.straight[i] for i in group)):
+                result.append(angle)
+                continue
+            extra, members = _seams.turn_group(
+                self.facing._directions(group),
+                [_middle_of(*self.facing.ends[i]) for i in group],
+                angle,
+                self.side,
+                self.target,
+                turns,
+            )
+            self.extra[tuple(group)] = extra
+            self.members.update(zip(group, members, strict=True))
+            result.append(angle + extra)
+        return result
+
+    def report(
+        self, adapter: Any, model: Any, part: Any, feature: Any, plan: list[list[int]]
+    ) -> dict[str, Any]:
+        """Where the seams were turned, read back off the bodies, and the way asked kept."""
+        data: dict[str, Any] = {"asked": self.target.text()}
+        if self.seam is None or not self.seam.welded:
+            data["profile"] = self.seam.as_dict() if self.seam else {"seam": None}
+            data["note"] = (
+                "the profile is seamless: no seam to hide"
+                if self.seam
+                else "the profile says nothing of a seam (no Seam property): "
+                "nothing was turned for seams"
+            )
+            return data
+        data["profile"] = self.seam.as_dict()
+        data["kept"] = _seams.store_target(
+            adapter, model, str(feature.Name), self.target
+        )
+        members = sorted(self.members.items())
+        verdicts = [_seams.verdict(m["off"]) for _, m in members]
+        for name in ("hidden", "side", "visible", "no side"):
+            data[name.replace(" ", "_")] = verdicts.count(name)
+        data["members"] = len(members)
+        data["groups_turned"] = sum(1 for t in self.extra.values() if abs(t) > 1e-9)
+        missed = [
+            {
+                "segment": index,
+                "seam": _seams.rounded(m["seam"]),
+                "toward": _seams.rounded(m["toward"]),
+                "off_deg": None if m["off"] is None else round(m["off"], 1),
+                "verdict": verdict,
+            }
+            for (index, m), verdict in zip(members, verdicts, strict=True)
+            if verdict != "hidden"
+        ]
+        if missed:
+            data["not_hidden"] = missed[:_SEAMS_LISTED]
+        measured = self._measure(adapter, part, feature)
+        if measured:
+            data["checked_members"] = len(measured)
+            data["max_measured_off_deg"] = round(max(measured), 2)
+        data.update(self._notes(data, plan, measured))
+        return data
+
+    def _notes(
+        self, data: dict[str, Any], plan: list[list[int]], measured: list[float]
+    ) -> dict[str, Any]:
+        """The warning for seams that missed, and for a turn that didn't hold."""
+        notes = []
+        total = sum(len(g) for g in plan)
+        if len(self.members) < total:
+            notes.append(
+                f"{total - len(self.members)} member(s) follow arcs or a 2D sketch "
+                "and keep their seams where they come: check_seams shows them"
+            )
+        wrong = [
+            m
+            for m in self.members.values()
+            if m["off"] is not None and m["off"] > _seams.HIDDEN_DEG
+        ]
+        section = sum(1 for m in wrong if m["alone"] > _seams.HIDDEN_DEG)
+        if section:
+            notes.append(
+                f"{section} member(s)' seams can't face {self.target.text()} at any "
+                "turn that keeps their section as drawn (a rectangular tube turns "
+                "only by half turns): turn them a quarter with rotation, or ask a "
+                "side their seam can face"
+            )
+        if len(wrong) > section:
+            notes.append(
+                f"{len(wrong) - section} member(s)' seams can't face "
+                f"{self.target.text()} together with the rest of their chain (one "
+                "turn turns a whole chain): give them their own call (or grouping "
+                "'each', then mitre the corners with create_trim_extend), or ask "
+                "'inside'"
+            )
+        if data["no_side"] and self.inside:
+            notes.append(
+                f"{data['no_side']} member(s) run through the middle of this call's "
+                "members (or stand alone), so 'inside' gives them no side: ask "
+                "them 'down', toward a direction or away from a point"
+            )
+        elif data["no_side"]:
+            notes.append(
+                f"{data['no_side']} member(s) run along the way asked, so none of "
+                "their sides faces it: give them their own call with a side square "
+                "to them"
+            )
+        if measured and max(measured) > _SEAM_TOLERANCE_DEG:
+            notes.append(
+                f"a seam came out {max(measured):.1f} degrees from where it was "
+                "turned to: check_seams reads where each one is"
+            )
+        if not data["kept"]:
+            notes.append(
+                "the part didn't keep the way asked as a property: give check_seams "
+                "the same seams"
+            )
+        return {"warning": "; ".join(notes)} if notes else {}
+
+    def _measure(self, adapter: Any, part: Any, feature: Any) -> list[float]:
+        """How far each read seam is from its turn (degrees), one body per distinct member."""
+        names = set(_feature_bodies(adapter, feature))
+        bodies = [
+            b
+            for b in _joints.read_bodies(adapter, part, _byref_double)
+            if b.name in names
+        ]
+        read: dict[str, _seams.BodySeam] = {}
+        seen: set[tuple[float, ...]] = set()
+        found: list[float] = []
+        for index, member in sorted(self.members.items()):
+            if len(found) >= _SEAM_CHECKS:
+                break
+            key = tuple(round(c, 3) for c in (*member["axis"], *member["seam"]))
+            if key in seen:
+                continue
+            middle = _middle_of(*self.facing.ends[index])
+            point = tuple(c / 1000.0 for c in middle)
+            body = _seam_body_at(adapter, bodies, read, point, member["axis"])
+            if body is None or body.seam is None:
+                continue
+            seen.add(key)
+            found.append(_seams.off_deg(body.seam, member["seam"]))
+        return found
+
+
+def _seam_body_at(
+    adapter: Any,
+    bodies: list[Any],
+    read: dict[str, _seams.BodySeam],
+    point: tuple[float, ...],
+    axis: _orient.Vector,
+) -> _seams.BodySeam | None:
+    """The one marked body whose box holds ``point`` (m) and which runs along ``axis``."""
+    found = []
+    for body in bodies:
+        if not _joints.in_box(point, body.box, _IN_BODY_M):
+            continue
+        if body.name not in read:
+            read[body.name] = _seams.read_body(adapter, body.name, body.ref, body.box)
+        seam = read[body.name]
+        if (
+            seam.state == "marked"
+            and seam.axis is not None
+            and abs(_orient.dot(seam.axis, axis)) > 0.999
+        ):
+            found.append(seam)
+    return found[0] if len(found) == 1 else None
+
+
+def _cut_list_seams(adapter: Any, model: Any) -> dict[str, str]:
+    """Each body's cut-list ``Seam`` (``welded`` or ``seamless``), by body name."""
+    found: dict[str, str] = {}
+    for folder in _cut_list_folders(adapter, model, update=False):
+        manager = _sw_type_info.flagged(
+            folder.CustomPropertyManager, "ICustomPropertyManager"
+        )
+        kind = _property(adapter, manager, _seams.SEAM).strip().lower()
+        if not kind:
+            continue
+        body_folder = _sw_type_info.flagged(folder.GetSpecificFeature2(), "IBodyFolder")
+        for raw in as_list(adapter._attempt(lambda f=body_folder: f.GetBodies())):
+            name = adapter._attempt(
+                lambda r=raw: str(_sw_type_info.flagged(r, "IBody2").Name),
+                default="",
+            )
+            if name:
+                found[name] = kind
+    return found
+
+
+def _stored_asks(
+    adapter: Any, model: Any
+) -> tuple[dict[str, tuple[str, _seams.Target]], list[str]]:
+    """The way asked for each body's seam, kept by ``create_structural_members``.
+
+    Returns:
+        ``(asks, stale)``: body name -> (member feature, target), and the
+        features the part keeps a way for but no longer has (or whose way
+        can't be read).
+    """
+    asks: dict[str, tuple[str, _seams.Target]] = {}
+    stale: list[str] = []
+    for name, text in _seams.stored_targets(adapter, model).items():
+        target = _seams.parse_target(text)
+        feature = _feature(adapter._attempt(lambda n=name: model.FeatureByName(n)))
+        if target is None or feature is None:
+            stale.append(name)
+            continue
+        for body in _feature_bodies(adapter, feature):
+            asks[body] = (name, target)
+    return asks, stale
 
 
 def _is_line(segment: Any) -> bool:

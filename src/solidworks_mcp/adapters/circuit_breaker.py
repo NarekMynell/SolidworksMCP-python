@@ -2232,6 +2232,16 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
             input_dict={"params": params},
         )
 
+    async def check_seams(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Check welded tubes' seams, through circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "check_seams",
+            lambda: self.adapter.check_seams(params),
+            input_dict={"params": params},
+        )
+
     async def create_end_caps(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:

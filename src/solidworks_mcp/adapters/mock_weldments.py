@@ -11,6 +11,10 @@ The joint check works on the centre lines: members that meet overlap until
 the one that ends on the other is trimmed (or, at a corner of one chain,
 mitred); an end that meets nothing and isn't capped is open.
 
+A welded tube's seam (a mock profile whose properties say ``Seam``) is
+turned on each member as on a lone live member, and the seam check judges
+those directions as the live one does (:func:`.weldment_seams.findings`).
+
 Profiles built from outlines are small marker files, never SolidWorks parts:
 their outlines are checked as live, and they are skipped, rebuilt and hashed
 as live files are.
@@ -25,6 +29,8 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .base import AdapterResult, AdapterResultStatus
+from .solidworks import weldment_orientation as _orient
+from .solidworks import weldment_seams as _seams
 from .solidworks.weldment_cuts import check_cut
 from .solidworks.weldment_library import chains, normalise
 from .solidworks.weldment_plates import (
@@ -298,6 +304,7 @@ class MockWeldmentsMixin:
                     outline = check_outline(spec["outline"])
                     body = {
                         "path": path,
+                        "loops": len(outline.loops),
                         **outline.counts(),
                         "pierce_points": len(pierce_points(outline)),
                         "properties": spec.get("properties") or {},
@@ -434,7 +441,175 @@ class MockWeldmentsMixin:
             data["folder"] = _into_folder(
                 tree, str(params["folder"]), ([sketch] if drawn else []) + [str(name)]
             )
+        seams = self._mock_seams(params, str(name), segments)
+        if seams:
+            data["seams"] = seams
         return AdapterResult(status=AdapterResultStatus.SUCCESS, data=data)
+
+    @staticmethod
+    def _mock_profile(params: dict[str, Any]) -> dict[str, Any] | None:
+        """What a mock profile file holds (its loops, its properties)."""
+        path = str(params.get("profile_path") or "")
+        if not path or not os.path.isfile(path):
+            return None
+        with open(path, "rb") as handle:
+            raw = handle.read()
+        if not raw.startswith(MOCK_PROFILE_HEADER):
+            return None
+        body: dict[str, Any] = json.loads(
+            raw[len(MOCK_PROFILE_HEADER) :].decode("utf-8")
+        )
+        return body
+
+    def _mock_seams(
+        self, params: dict[str, Any], feature: str, segments: list[list[float]]
+    ) -> dict[str, Any] | None:
+        """Each tube member's seam, turned group by group the way the live path turns it."""
+        profile = self._mock_profile(params) or {}
+        seam = _seams.profile_seam(dict(profile.get("properties") or {}))
+        asked = params.get("seams")
+        up = _orient.unit(params.get("up") or _orient.MODEL_UP)
+        middles = [
+            ((s[0] + s[3]) / 2.0, (s[1] + s[4]) / 2.0, (s[2] + s[5]) / 2.0)
+            for s in segments
+        ]
+        target = None if asked is None else _seams.target_of(asked, up, middles)
+        state = self._weld_state()
+        found = state.setdefault("seams", {})
+        # The bodies this call added (a feature name may be given twice).
+        names = [f"{feature}[{index}]" for index in range(1, len(segments) + 1)]
+        if seam is None or not seam.welded:
+            if seam is not None or int(profile.get("loops") or 1) > 1:
+                # A tube without a mark: seamless, or a profile that says nothing.
+                for body, s, middle in zip(names, segments, middles, strict=True):
+                    found[body] = {
+                        "axis": _orient.direction(
+                            (s[0], s[1], s[2]), (s[3], s[4], s[5])
+                        ),
+                        "seam": None,
+                        "centre": middle,
+                        "kind": seam.kind if seam else "",
+                    }
+            if target is None:
+                return None
+            return {
+                "asked": target.text(),
+                "profile": seam.as_dict() if seam else {"seam": None},
+                "note": "the profile has no welded seam: nothing was turned",
+            }
+        rotation = math.radians(float(params.get("rotation") or 0.0))
+        side = seam.side(str(params.get("mirror_profile") or "none"))
+        ends = [((s[0], s[1], s[2]), (s[3], s[4], s[5])) for s in segments]
+        plan = {
+            "single": [list(range(len(segments)))],
+            "each": [[i] for i in range(len(segments))],
+        }.get(str(params.get("grouping") or "auto")) or chains(ends)
+        half_turn_same = _orient.symmetric(
+            str(params.get("profile_type") or ""), str(params.get("size") or "")
+        )
+        verdicts = []
+        for group in plan:
+            directions = [
+                _orient.direction(*end) for end in _orient.head_to_tail(ends, group)
+            ]
+            turn, _spread = _orient.group_turn(directions, up, half_turn_same)
+            _extra, members = _seams.turn_group(
+                directions,
+                [middles[i] for i in group],
+                (turn or 0.0) + rotation,
+                side,
+                target,
+                seam.turns_rad(),
+            )
+            for index, member in zip(group, members, strict=True):
+                found[names[index]] = {
+                    "axis": member["axis"],
+                    "seam": member["seam"],
+                    "centre": middles[index],
+                    "kind": _seams.WELDED,
+                }
+                verdicts.append(_seams.verdict(member["off"]))
+        if target is None:
+            return {
+                "profile": seam.as_dict(),
+                "warning": "these are welded tubes: give seams ('inside', 'down', "
+                "or toward or away from a point) to turn their seams to the hidden "
+                "side; check_seams shows where they face now",
+            }
+        state.setdefault("seam_asks", {})[feature] = target
+        return {
+            "asked": target.text(),
+            "profile": seam.as_dict(),
+            "kept": True,
+            "members": len(verdicts),
+            **{v.replace(" ", "_"): verdicts.count(v) for v in _seams.ORDER},
+        }
+
+    async def check_seams(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Mock seam check on the members' turned seams."""
+        if error := self._part_error("check_seams"):
+            return error
+        state = self._weld_state()
+        only = None
+        if params.get("members"):
+            chosen = self._trim_bodies(list(params["members"]))
+            if isinstance(chosen, str):
+                return _error(chosen)
+            only = {state["bodies"][i][4] for i in chosen}
+        seams = state.get("seams", {})
+        asks = state.get("seam_asks", {})
+        readings = []
+        for *_size, _feature, body in state["bodies"]:
+            if only is not None and body not in only:
+                continue
+            info = seams.get(body)
+            if info is None:
+                readings.append(_seams.BodySeam(body, "not a tube"))
+                continue
+            if info["seam"] is None:
+                readings.append(
+                    _seams.BodySeam(
+                        body,
+                        "plain",
+                        axis=info["axis"],
+                        centre_mm=info["centre"],
+                        shift_mm=0.0,
+                    )
+                )
+                continue
+            readings.append(
+                _seams.BodySeam(
+                    body,
+                    "marked",
+                    axis=info["axis"],
+                    centre_mm=info["centre"],
+                    shift_mm=_seams.MARK_MM,
+                    seam=info["seam"],
+                )
+            )
+        bodies = {b[4]: b[3] for b in state["bodies"]}
+        return AdapterResult(
+            status=AdapterResultStatus.SUCCESS,
+            data=_seams.findings(
+                params,
+                readings,
+                {
+                    body: info.get("kind", _seams.WELDED)
+                    for body, info in seams.items()
+                    if info.get("kind", _seams.WELDED)
+                },
+                {
+                    body: (feature, asks[feature])
+                    for body, feature in bodies.items()
+                    if feature in asks
+                },
+                [],
+                len(state["bodies"]),
+                0.0,
+            ),
+        )
 
     async def create_plates(
         self, params: dict[str, Any]

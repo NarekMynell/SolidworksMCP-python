@@ -182,6 +182,7 @@ TOOL_HINTS: dict[str, ToolHints] = {
     "create_structural_members": _adds("Create Structural Members"),
     "create_trim_extend": _adds("Create Trim Extend"),
     "check_joints": _reads("Check Joints"),
+    "check_seams": _reads("Check Seams"),
     "create_end_caps": _adds("Create End Caps"),
     "create_plates": _adds("Create Plates"),
     "create_cuts": _adds("Create Cuts"),

@@ -2052,6 +2052,15 @@ class ConnectionPoolAdapter(SolidWorksAdapter):
             lambda adapter: adapter.check_joints(params),
         )
 
+    async def check_seams(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Check welded tubes' seams, using pool."""
+        return await self._execute_with_pool(
+            "check_seams",
+            lambda adapter: adapter.check_seams(params),
+        )
+
     async def create_end_caps(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:

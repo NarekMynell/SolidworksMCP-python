@@ -125,14 +125,19 @@ profiles sketched and extruded one by one.
    `L50x50x5`, `100x100x5` a hollow section. Use the `standard`, `type`
    and `size` it returns. A section the library doesn't have (a materials
    catalog's own): `build_weldment_profiles` builds profiles from exact
-   outlines, many in one call, from a JSON spec; then give
-   `create_structural_members` the file as `profile_path` and its file name
-   as `size`.
+   outlines, many in one call, from a JSON spec (`seam` `welded` for a
+   welded tube marks its seam); then give `create_structural_members` the
+   file as `profile_path` and its file name as `size`.
 3. `create_part`, then `create_structural_members` once per kind of
    member: columns, beams, joists, bracing, each with its own `name`. Give
    all the members of a kind as `segments` in one call; a continuous member
    (a chord) is one segment. Hundreds of segments (a lattice): have a script
-   write them to a JSON file and pass `segments_file`.
+   write them to a JSON file and pass `segments_file`. Welded tubes (a
+   profile whose `Seam` is `welded`): give `seams` so every seam faces the
+   hidden side: `inside` for a frame, `down` for a handrail or a beam seen
+   from below, `{"toward": [0, 0, -1]}` for a post against a wall behind it,
+   `{"away_from_point": [...]}` away from where people stand. The reply's
+   `seams` counts the hidden ones and says why any other isn't.
 4. `create_trim_extend` wherever one member frames into another, else they
    overlap and the cut list gives centre-line lengths: joists into beams
    with tops flush, `cut: coped`; beams into a column's flange, `simple`;
@@ -150,6 +155,9 @@ profiles sketched and extruded one by one.
    it: holes in a rolled section go on its gauge line, clear of the root
    radius. In the assembly, `check_interference`'s `holes.closed` names the
    bolt holes of two pieces that don't line up (`lines_up_with`).
+4b. `check_seams` after trims, mirrors and patterns: `clean` when every
+   welded seam is hidden; a `side` or `visible` member is named with how far
+   off it is, an `unmarked` one needs its profile built again with `seam`.
 5. `set_material` with a structural steel: `list_available_materials`
    with `search` `S235` or `S355` gives names such as `1.0037 (S235JR)`;
    the library is found by itself.

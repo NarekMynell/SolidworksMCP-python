@@ -1128,7 +1128,9 @@ def test_a_failed_part_is_let_go_without_a_garbage_collection(
     parts = [Part()]
     released = weakref.ref(parts[0])
 
-    def refuse(_adapter: Any, model: Any, _outline: Any, _define: bool) -> Any:
+    def refuse(
+        _adapter: Any, model: Any, _outline: Any, _define: bool, _pierced: Any = None
+    ) -> Any:
         raise ValueError(f"SolidWorks refused the sketch of {model.GetTitle()}")
 
     monkeypatch.setattr(wp, "_new_part", lambda _adapter: parts.pop())

@@ -1,8 +1,8 @@
 {
  "tools": {
-  "total": 195,
+  "total": 196,
   "by_level": {
-   "stable": 167,
+   "stable": 168,
    "beta": 20,
    "experimental": 0,
    "planned": 0,
@@ -288,6 +288,13 @@
     "level": "stable",
     "reason": "",
     "summary": "Check a weldment's joints: members that run into each other, member ends left open, bodies touching nothing."
+   },
+   {
+    "name": "check_seams",
+    "family": "weldments",
+    "level": "stable",
+    "reason": "",
+    "summary": "Check where welded tubes' seams face: each one's direction, and those not on the side asked."
    },
    {
     "name": "check_sketch_fully_defined",
@@ -1379,11 +1386,11 @@
  "com": {
   "type_library": "83A33D31-27C5-11CE-BFD4-00400513BB57x0x34x0",
   "core": {
-   "covered": 350,
+   "covered": 352,
    "total": 2838
   },
   "api": {
-   "covered": 413,
+   "covered": 415,
    "total": 5985
   },
   "interfaces": [
@@ -1392,9 +1399,11 @@
     "covered": [
      "ActivateDoc3",
      "CloseDoc",
+     "DocumentVisible",
      "Frame",
      "GetConfigurationNames",
      "GetCurrentLanguage",
+     "GetDocumentVisible",
      "GetDocuments",
      "GetExecutablePath",
      "GetExportFileData",

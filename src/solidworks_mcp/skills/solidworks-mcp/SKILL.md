@@ -72,7 +72,9 @@ one call (a section no standard has, such as a catalog's own:
 `build_weldment_profiles` makes profiles from exact outlines first),
 `create_trim_extend` trims members where they meet (joists coped to beams,
 mitred corners), `check_joints` proves no member runs into another
-and lists the open ends `create_end_caps` closes, and `get_cut_list` gives
+and lists the open ends `create_end_caps` closes, `seams` turns welded
+tubes' seams to the hidden side and `check_seams` proves where each faces,
+and `get_cut_list` gives
 the shop's cutting list
 with lengths, angles and masses. A plate's DXF for the cutting table comes
 from `export_flat_pattern` (a sheet-metal part, or a plain extruded plate).

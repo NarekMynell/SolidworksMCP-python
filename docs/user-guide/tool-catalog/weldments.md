@@ -13,7 +13,8 @@ The order for a frame: `list_weldment_profiles` to find each size,
 `create_structural_members` once per profile (columns, beams, joists,
 bracing) on centre lines in model axes (y up), `create_trim_extend`
 wherever one member frames into another, `check_joints` until no member
-runs into another, `create_end_caps` on the open hollow ends,
+runs into another, `check_seams` until every welded tube's seam faces the
+hidden side, `create_end_caps` on the open hollow ends,
 `create_plates` for base, splice and connection plates with their bolt
 holes, `create_cuts` for the bolt holes and copes in the members,
 `create_vent_holes` in closed hollow members of galvanized work, `set_material`, then `get_cut_list`, `export_plate_dxfs` for the
@@ -101,6 +102,8 @@ Abbreviated: the whole tube has 8 segments in each loop, and
 - `outline` (required), in millimetres: `outer`, a loop running counter-clockwise, and `holes`, loops running clockwise. A segment is `{"k": "line", "a": [x, y], "b": [x, y]}` or `{"k": "arc", "a", "b", "c": [cx, cy], "r": radius, "ccw": true|false}`, an arc from `a` to `b` about `c`, counter-clockwise when `ccw`. Each segment starts where the one before ends (within 0.001 mm; it is drawn from that end, so the loop closes exactly), the last ends where the first starts, an arc's ends lie on its circle (within 0.001 mm), and a full circle is two arcs. Holes lie inside the outer loop and apart from each other. The outline's origin is the sketch's origin, the member's default pierce point: a tube or bar centred on it, an angle's heel on it, a channel or beam on y = 0.
 - `properties`: the file's custom properties, as text. A structural member's cut-list item takes them over.
 - `area_mm2` and `mass_per_m` (steel, 7850 kg/m³) are checked against the outline's own area, which counts each arc only over its sweep: off by more than 0.2 %, the profile gets a `warning`.
+- `seam`: a tube's seam, `welded` (rolled and welded along its length) or `seamless`; left out when unknown. A welded seam needs a hollow outline and is marked in it (below). The file gets `Seam` (`welded` or `seamless`) and, when welded, `Seam angle` and `Seam turns`; giving those properties yourself is refused.
+- `seam_angle`: where a welded seam is, degrees counter-clockwise from the outline's x (default 0, the middle of its +x side: a rectangular tube's side `h` long when `h` runs along y).
 - `designation`, `shape` and `dims` go into the results file. Any other key is refused.
 
 A profile with a bad entry is refused alone, with every problem it has, before SolidWorks is called; one SolidWorks' own sketch check refuses (loops that cross themselves or each other) fails alone. Two entries for one path are both refused. A failed profile leaves no file, and a failed `overwrite` leaves the old file as it was (its error says so).
@@ -120,6 +123,10 @@ Tools > Options > System Options > File Locations > Show folders for: **Weldment
 #### Pierce points
 
 Each sketch has a point at the centre of the outline's box, at its four corners and four edge midpoints, and at the area centroid; points that coincide (a tube's centre and centroid) are one. Structural Member's Locate Profile picks one; `IStructuralMemberFeatureData.LocateProfilePoint` does through the API. Checked live: an RHS 80x60 pierced at its box's corner moved 30 and 40 mm, the corner along its line.
+
+#### Seams
+
+A welded tube's bore (every hole loop) is drawn 0.01 mm toward its seam, so each member's body says which way its seam faces, after trims, mirrors and patterns too ([COM pitfall #55](../../agents/com-api-pitfalls.md#55-a-profiles-seam-only-geometry-reaches-a-members-body)); the pierce points come from the outline as given. `Seam angle` is the angle the mark was drawn at, rounded to 0.5 degrees, and `Seam turns` the whole turns about the outline's origin that leave it as it was, which `create_structural_members` may add to bring a seam round: `90` (a square tube), `180` (a rectangular or oval one), `any` (a round one) or `360`. The turns are about the origin because a member is pierced there and `Angle` turns it there: a tube drawn off its origin would leave its line when turned, so it gets `360`.
 
 ---
 
@@ -147,6 +154,7 @@ Put a weldment profile on many segments in one call: columns, beams, truss chord
 | `up` | `list[float]?` | — | `None` | Which way each profile's height points, `[x, y, z]`, taken square to each member; default model y (beams, rafters and braces upright, sloped ones not rolled); a roof's normal for purlins square to it; across a column, e.g. `[1, 0, 0]` |
 | `rotation` | `float` | — | `0.0` | A further turn of the profile about the member's axis, degrees, after `up` |
 | `mirror_profile` | `str` | — | `none` | Mirror the profile about its `horizontal` or `vertical` axis |
+| `seams` | `str` or object | — | `None` | Where welded tubes' seams face: `inside`, `down`, `{"toward": [x, y, z]}`, `{"toward_point": [x, y, z]}` or `{"away_from_point": [x, y, z]}` (mm); below |
 | `merge_arcs` | `bool` | — | `false` | Make tangent arc segments one body |
 | `grouping` | `str` | — | `auto` | `auto` groups segments joined end to end (no chain runs through a node inside a member already there, such as a column); `single` one group; `each` one per segment |
 | `name` | `str?` | — | `None` | Name for the new feature |
@@ -159,6 +167,16 @@ Put a weldment profile on many segments in one call: columns, beams, truss chord
 ```json
 {"standard": "DIN", "profile_type": "hea", "size": "HE400B", "segments": [[0, 0, 0, 0, 12000, 0], [9000, 0, 0, 9000, 12000, 0]], "name": "Columns", "folder": "Frame"}
 ```
+
+#### Seams of welded tubes
+
+A welded tube's seam goes where nobody looks: inside a frame, against a wall, under cladding, under a handrail. With a profile built with `seam` `welded`, `seams` says which way: `inside` (toward the middle of the members this call draws: a frame's inside), `down` (against `up`), `{"toward": [x, y, z]}` (a direction: toward the wall behind), `{"toward_point": [x, y, z]}` or `{"away_from_point": [x, y, z]}` (mm: away from where people stand). Each group's seams are computed from the frames SolidWorks gives its members (above) and brought round by the whole turns the section allows (`Seam turns`), the one that misses the way asked least for the group as a whole, added to the group's `Angle`. The way asked is kept in the part (custom property `Seams: <feature>`) for `check_seams`. The reply's `members.seams` gives the way asked, the profile's seam, how many seams are `hidden` (within 46 degrees of the way asked), `side`, `visible` (134 degrees or more) and `no_side` (the way asked runs along the member), `groups_turned`, the members not hidden with why (`the section can't face it`: no allowed turn reaches it; or one turn serves a chain's members unequally), and `max_measured_off_deg`: one body per group read back, how far its seam lies from where the turn put it. Without `seams`, welded tubes get a `warning`; a profile without a welded seam turns nothing and says so.
+
+```json
+{"profile_path": "D:\\Library\\Weldment Profiles\\Opus\\rhs-welded\\40x40x2.sldlfp", "size": "40x40x2", "segments": [[0, 0, 0, 1000, 0, 0], [1000, 0, 0, 1000, 1000, 0], [1000, 1000, 0, 0, 1000, 0], [0, 1000, 0, 0, 0, 0]], "name": "Gate", "seams": "inside"}
+```
+
+Checked live on 2025 SP4 (receipt: `docs/proofs/seams.json`): a gate frame of four 40 x 40 x 2 square tubes `inside`, a 42.4 x 2 round rail `down`, a round post toward the wall behind it and an 80 x 60 x 2.7 rectangular beam with its profile mirrored away from where people stand. The profiles were built as a library is (`define` `dimensions`: Fully Define Sketch keeps the 0.01 mm mark). Every seam came out hidden and read back 0.0 degrees from where its turn put it (the beam's 3.9 degrees from the way asked: a rectangular tube's seam faces a wall's normal, and the way asked sloped); each call took 2.0 to 2.7 s. A welded rail drawn along an arc without `seams` got the `warning`.
 
 ---
 
@@ -212,6 +230,32 @@ Check a weldment's joints: members that run into each other, member ends left op
 
 ```json
 {"members": ["Leg braces"]}
+```
+
+---
+
+### `check_seams`
+
+Check where welded tubes' seams face: each one's direction, and those not on the side asked.
+
+**Prerequisite:** An open weldment part
+
+**SolidWorks automation note:** Each body's faces are read once (`IFace2.GetSurface`: `ISurface.PlaneParams` and `CylinderParams`, `IFace2.Normal`, which points out of the steel). A tube's axis is the direction its walls' normals avoid; its sides (walls square to the axis, cylinders along it) hold at least 80 % of its area, so a plate with a counterbored hole isn't one, and its ends are rings (`IFace2.GetLoopCount` of the faces across its axis), so a bent angle or channel, whose bend is two cylinders round one axis like a round tube's, isn't one either. The seam is the way its bore sits off its outside, square to the axis: pairs of opposite walls whose middles moved (a square, rectangular or oval tube), else the bore's axis off the outside's (a round tube). An offset of half to one and a half times the profile's 0.01 mm is a mark; under a fifth of it, none; anything else is `unclear`. The way asked is `seams`, else the one the part keeps for the member feature whose faces the body has (`IFeature.GetFaces`, `IFace2.GetBody`; a body SolidWorks renamed after a move or a trim keeps it). A welded tube whose cut-list item says `Seam` `welded` but whose body has no mark is `unmarked`: its profile was built before marks, or by hand. One whose faces aren't a straight tube's (an arc member) is `unclear`: nobody has checked its seam, so the part isn't `clean` until someone looks. A kept way whose feature is gone is named in a `warning`. On the live gate (8 bodies): 0.42 s, about 0.05 s a body; a gate rail turned half a turn about z afterwards was listed first, `visible`, 180 degrees off; a welded rail along an arc came out `unclear`, and a cold-formed angle 50 x 50 x 3 (R 3 inside) not a tube.
+
+**Parameters:**
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `seams` | `str` or object | — | `None` | The way the seams should face, as `create_structural_members` takes it (`inside` is toward the middle of the tubes checked); default the way each member feature was made with |
+| `members` | `list[str]?` | — | `None` | Only these member features or bodies |
+| `max_listed` | `int` | — | `25` | The most members listed, worst first; the counts are complete |
+
+Each listed member has `body`, `at_mm` (its middle), `seam` (the direction), `toward` (the way asked there), `off_deg`, `verdict` (`hidden`, `side`, `visible` or `no side`) and `asked` (`seams`, or `kept on <feature>`). `clean` means every welded seam is hidden and none is unmarked or unclear.
+
+**Sample call:**
+
+```json
+{"members": ["Gate"]}
 ```
 
 ---

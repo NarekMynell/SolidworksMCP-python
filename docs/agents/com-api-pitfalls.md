@@ -1710,3 +1710,24 @@ names, z first, then y, then x. Checked live
 (`docs/proofs/move-rotation.json`): five turns of a block, about x, y and z,
 about z through a point off the origin, and about x and y at once, each
 landed where the right hand puts it.
+
+## 55. A profile's seam: only geometry reaches a member's body
+
+**Symptom:** A welded tube's seam must face the hidden side, but nothing a
+structural member carries says where its profile's seam went: its cut-list
+item takes the profile file's custom properties, the same text for every
+member of that size however it is turned.
+
+**Fix:** `build_weldment_profiles` draws a welded tube's bore (every hole
+loop) 0.01 mm toward the seam. The member's body keeps the offset, and
+`check_seams` reads it off the faces, after trims, mirrors and moves too.
+Measured on SolidWorks 2025 SP4: `ISurface.PlaneParams` is the normal, then
+a point on the plane (`[nx, ny, nz, px, py, pz]`); `CylinderParams` a point
+on the axis, the axis and the radius (`[x, y, z, ax, ay, az, r]`);
+`IFace2.Normal` points out of the steel, so a bore's walls face its axis.
+The offset leaves the area and the mass exactly as they were (the hole only
+moves) and is far above SolidWorks' modelling tolerance: every one of the
+live test's seams read back 0.0 degrees from where it was turned
+(`docs/proofs/seams.json`). Compute a section's allowed turns from the
+outline before marking it: the mark makes a square tube's outline match
+itself only after a whole turn.

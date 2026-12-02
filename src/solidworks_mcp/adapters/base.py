@@ -2503,6 +2503,22 @@ class SolidWorksAdapter(ABC):
             error="check_joints is not implemented by this adapter",
         )
 
+    async def check_seams(
+        self, params: dict[str, Any]
+    ) -> AdapterResult[dict[str, Any]]:
+        """Find welded tubes' seams on their bodies and which way they face.
+
+        Args:
+            params (dict[str, Any]): The way asked and the bodies to check.
+
+        Returns:
+            AdapterResult[dict[str, Any]]: The findings, or error.
+        """
+        return AdapterResult(
+            status=AdapterResultStatus.ERROR,
+            error="check_seams is not implemented by this adapter",
+        )
+
     async def create_end_caps(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:

@@ -268,6 +268,7 @@ SUPPORT_LEVELS: dict[str, Support] = {
     "create_structural_members": _STABLE,
     "create_trim_extend": _STABLE,
     "check_joints": _STABLE,
+    "check_seams": _STABLE,
     "create_end_caps": _STABLE,
     "create_plates": _STABLE,
     "create_cuts": _STABLE,

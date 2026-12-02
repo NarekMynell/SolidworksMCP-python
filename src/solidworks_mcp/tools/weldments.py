@@ -37,6 +37,13 @@ from ..adapters.solidworks.weldment_profiles import (
     net_area,
     path_key,
 )
+from ..adapters.solidworks.weldment_seams import (
+    SEAM,
+    SEAM_ANGLE,
+    SEAM_TURNS,
+    seam_properties,
+    section_turns,
+)
 from .input_compat import CompatInput
 from .tool_boundary import (
     InvalidInputError,
@@ -141,6 +148,63 @@ def load_segments(path: str) -> list[list[float]]:
         raise InvalidInputError(f"{error} ({path})") from error
 
 
+class SeamTarget(BaseModel):
+    """Where welded tubes' seams should face: one direction or point.
+
+    Attributes:
+        toward (list[float] | None): A direction.
+        toward_point (list[float] | None): A point to face, mm.
+        away_from_point (list[float] | None): A point to face away from, mm.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    toward: list[float] | None = Field(
+        default=None,
+        min_length=3,
+        max_length=3,
+        description="A direction, [x, y, z]: [0, -1, 0] down (a handrail's "
+        "underside), [0, 0, -1] the back (against a wall)",
+    )
+    toward_point: list[float] | None = Field(
+        default=None,
+        min_length=3,
+        max_length=3,
+        description="A point to face, [x, y, z] mm: a frame's middle, the wall "
+        "or cladding behind it",
+    )
+    away_from_point: list[float] | None = Field(
+        default=None,
+        min_length=3,
+        max_length=3,
+        description="A point to face away from, [x, y, z] mm: where people stand "
+        "or look from",
+    )
+
+    @model_validator(mode="after")
+    def _one_way(self) -> SeamTarget:
+        """One of the three; a direction of some length."""
+        given = [v for v in (self.toward, self.toward_point, self.away_from_point) if v]
+        if len(given) != 1:
+            raise ValueError("give one of toward, toward_point and away_from_point")
+        if self.toward is not None and math.hypot(*self.toward) < 1e-9:
+            raise ValueError("toward is a direction: give a vector of some length")
+        return self
+
+
+#: How a call asks seams to face: a word or a :class:`SeamTarget`.
+Seams = Literal["inside", "down"] | SeamTarget
+
+_SEAMS_HELP = (
+    "Where welded tubes' seams face (the profile says it is welded: "
+    "build_weldment_profiles' seam): 'inside' (toward the middle of the members "
+    "drawn: a frame's inside), 'down' (against up: a handrail's or a beam's "
+    "underside), or {toward: [x, y, z]}, {toward_point: [x, y, z] mm} or "
+    "{away_from_point: [x, y, z] mm} (where people look from). The hidden side: "
+    "inside a frame, against a wall, under cladding, downward"
+)
+
+
 class CreateStructuralMembersInput(CompatInput):
     """Input schema for a structural member feature.
 
@@ -162,6 +226,7 @@ class CreateStructuralMembersInput(CompatInput):
         grouping (str): How segments are grouped.
         name (str | None): The feature's name.
         sketch_name (str | None): The new 3D sketch's name.
+        seams (str | SeamTarget | None): Where welded tubes' seams face.
     """
 
     size: str = Field(
@@ -252,6 +317,7 @@ class CreateStructuralMembersInput(CompatInput):
         description="Put the member feature and its sketch in this feature-tree "
         "folder (made if missing), e.g. 'Tower' or 'Bracing'",
     )
+    seams: Seams | None = Field(default=None, description=_SEAMS_HELP)
 
     @model_validator(mode="after")
     def _one_profile_one_path(self) -> CreateStructuralMembersInput:
@@ -1065,6 +1131,34 @@ AREA_TOLERANCE = 0.002
 _STEEL_KG_PER_M_PER_MM2 = 7850e-6
 
 
+class CheckSeamsInput(CompatInput):
+    """Input schema for checking where welded tubes' seams face.
+
+    Attributes:
+        seams (str | SeamTarget | None): The way they should face.
+        members (list[str] | None): Only these member features or bodies.
+        max_listed (int): The most members listed.
+    """
+
+    seams: Seams | None = Field(
+        default=None,
+        description="The way the seams should face, as create_structural_members "
+        "takes it ('inside' is toward the middle of the tubes checked); default "
+        "the way each member feature was made with",
+    )
+    members: list[str] | None = Field(
+        default=None,
+        description="Only these member features or bodies (e.g. 'Gate frame'); "
+        "every body when omitted",
+    )
+    max_listed: int = Field(
+        default=25,
+        ge=1,
+        le=500,
+        description="The most members listed, worst first (counts are complete)",
+    )
+
+
 class BuildWeldmentProfilesInput(CompatInput):
     """Input schema for building weldment profiles from a catalog.
 
@@ -1080,9 +1174,9 @@ class BuildWeldmentProfilesInput(CompatInput):
         min_length=1,
         description='A .json file of profiles, {"profiles": [...]}: each a path '
         "(<standard>/<type>/<size>.sldlfp under root), an outline (outer and holes, "
-        "lines and arcs in mm) and properties; designation, shape, dims, area_mm2 "
-        "and mass_per_m optional; meta (the caller's own data) comes back in the "
-        "results file",
+        "lines and arcs in mm) and properties; designation, shape, dims, area_mm2, "
+        "mass_per_m and a tube's seam ('welded' with seam_angle, or 'seamless') "
+        "optional; meta (the caller's own data) comes back in the results file",
     )
     root: str | None = Field(
         default=None,
@@ -1119,6 +1213,8 @@ class WeldmentProfileSpec(BaseModel):
         mass_per_m (float | None): The expected steel mass, checked.
         outline (dict[str, Any]): The outer loop and the holes.
         properties (dict[str, str | int | float]): The file's custom properties.
+        seam (str | None): A tube's seam: welded or seamless.
+        seam_angle (float | None): Where a welded tube's seam is, degrees.
         meta (dict[str, Any] | None): The caller's own data, returned as is.
     """
 
@@ -1153,6 +1249,21 @@ class WeldmentProfileSpec(BaseModel):
         default_factory=dict,
         description="The file's custom properties; a cut list takes them over",
     )
+    seam: Literal["welded", "seamless"] | None = Field(
+        default=None,
+        description="A tube's seam: 'welded' (rolled and welded along its "
+        "length: the bore is drawn 0.01 mm toward the seam, the file gets the "
+        "properties Seam, Seam angle and Seam turns, and create_structural_members "
+        "can turn the seam to the hidden side, check_seams find it), or "
+        "'seamless' (property Seam only); leave it out when unknown",
+    )
+    seam_angle: float | None = Field(
+        default=None,
+        ge=-360,
+        le=360,
+        description="Where a welded tube's seam is: degrees counter-clockwise "
+        "from the profile's x (default 0, the middle of its +x side)",
+    )
     meta: dict[str, Any] | None = Field(
         default=None,
         description="Anything the caller keeps with the profile (a catalog "
@@ -1181,6 +1292,25 @@ class WeldmentProfileSpec(BaseModel):
         if any(not name.strip() for name in properties):
             raise ValueError("every property needs a name")
         return properties
+
+    @model_validator(mode="after")
+    def _seam_on_a_tube(self) -> WeldmentProfileSpec:
+        """A welded seam on a hollow section, its properties written from ``seam``."""
+        if self.seam_angle is not None and self.seam != "welded":
+            raise ValueError("seam_angle is for a welded seam: give seam 'welded'")
+        if self.seam is None:
+            return self
+        given = sorted(set(self.properties) & {SEAM, SEAM_ANGLE, SEAM_TURNS})
+        if given:
+            raise ValueError(
+                f"properties {', '.join(given)} are written from seam: leave them out"
+            )
+        if self.seam == "welded" and not check_outline(self.outline).holes:
+            raise ValueError(
+                "seam 'welded' is for a hollow section (its bore marks the seam): "
+                "the outline has no hole"
+            )
+        return self
 
 
 def load_profile_spec(path: str) -> list[Any]:
@@ -1266,6 +1396,12 @@ def select_profiles(entries: list[Any], only: list[str] | None) -> ProfileSelect
         owners.setdefault(path_key(profile.path), []).append(index)
         outline = check_outline(profile.outline)
         properties = {k: str(v) for k, v in profile.properties.items()}
+        if profile.seam is not None:
+            properties.update(
+                seam_properties(
+                    profile.seam, profile.seam_angle or 0.0, section_turns(outline)
+                )
+            )
         selection.expected[index] = {
             "area_mm2": round(net_area(outline), 4),
             "expected_area_mm2": profile.area_mm2,
@@ -1277,16 +1413,14 @@ def select_profiles(entries: list[Any], only: list[str] | None) -> ProfileSelect
         }
         if profile.meta is not None:
             selection.expected[index]["meta"] = profile.meta
-        selection.plans.append(
-            (
-                index,
-                {
-                    "path": profile.path,
-                    "outline": profile.outline,
-                    "properties": properties,
-                },
-            )
-        )
+        plan: dict[str, Any] = {
+            "path": profile.path,
+            "outline": profile.outline,
+            "properties": properties,
+        }
+        if profile.seam == "welded":
+            plan["seam"] = {"kind": "welded", "angle_deg": profile.seam_angle or 0.0}
+        selection.plans.append((index, plan))
     for indexes in owners.values():
         if len(indexes) < 2:
             continue
@@ -1587,9 +1721,10 @@ async def register_weldment_tools(
         folder). `spec_file` lists them: each a `path`
         (`<standard>/<type>/<size>.sldlfp`), an `outline` (lines and arcs,
         mm, outer loop counter-clockwise, holes clockwise) and `properties`
-        for the cut list. Each becomes a part: one Front-plane sketch of those
-        lines and true arcs with points to pierce at (box centre, corners,
-        edge midpoints, centroid), saved and closed. A bad profile fails
+        for the cut list; `seam` 'welded' marks a tube's seam (for `seams`
+        and `check_seams`). Each becomes a part: one Front-plane sketch of
+        those lines and true arcs with pierce points, saved and closed. A
+        bad profile fails
         alone and leaves no file; existing files are skipped unless
         `overwrite`. Needs: SolidWorks running. Changes: writes the files and
         `<spec>.results.json`. Returns: `profiles` with `root`,
@@ -1654,18 +1789,19 @@ async def register_weldment_tools(
         a member with its cut-list length and end angles; or give a `sketch`.
         Segments joined end to end are mitred, except where a column already
         stands; one call is one profile. Each profile's height points `up`
-        (default model y: nothing sloped comes out rolled); columns need an
-        `up` across them. Draw one of a repeated member and copy it with
-        `pattern_members`. Then `create_trim_extend` where members meet;
-        sizes from `list_weldment_profiles`; many segments go in a
-        `segments_file`. The new sketch is fully defined (`define`): nodes
-        dimensioned to the main planes. Give `name` (the sketch becomes
-        '<name> skeleton') and `folder`; draw members before plates. Needs:
-        an open part. Changes: adds a weldment feature (first time), a 3D
-        sketch and the members. Returns: `members` with `feature`, `profile`,
-        `sketch`, `segments`, `groups`, `bodies_after`, `orientation`
-        (measured: `max_roll_deg`), `skeleton` and `folder`; a `warning` when
-        a member couldn't face `up`.
+        (default model y); columns need an `up` across them. Draw one of a
+        repeated member and copy it with `pattern_members`. Then
+        `create_trim_extend` where members meet; sizes from
+        `list_weldment_profiles`; many segments go in a `segments_file`. The
+        new sketch is fully defined (`define`). Give `name` and `folder`;
+        draw members before plates. `seams` turns welded tubes' seams to the
+        hidden side, kept for `check_seams`. Needs: an open part. Changes: adds a weldment feature
+        (first time), a 3D sketch, the members and, with `seams`, a part
+        property. Returns: `members` (`feature`, `profile`, `sketch`,
+        `segments`, `groups`, `bodies_after`, `orientation`, `seams`,
+        `skeleton`, `folder`); a
+        `warning` when a member couldn't face `up` or its seam the way
+        asked.
 
         Args:
             input_data: `size` plus `standard` and `profile_type` (or
@@ -1694,9 +1830,11 @@ async def register_weldment_tools(
             "members": data,
             "execution_time": result.execution_time,
         }
-        warning = (data.get("orientation") or {}).get("warning")
-        if warning:
-            reply["warning"] = warning
+        warnings = [
+            (data.get(key) or {}).get("warning") for key in ("orientation", "seams")
+        ]
+        if any(warnings):
+            reply["warning"] = "; ".join(w for w in warnings if w)
         return reply
 
     @mcp.tool()
@@ -1800,6 +1938,61 @@ async def register_weldment_tools(
         }
         if holes and not holes.get("checked", True):
             reply["warning"] = f"The holes were not checked: {holes.get('reason')}"
+        return reply
+
+    @mcp.tool()
+    async def check_seams(
+        input_data: CheckSeamsInput | None = None,
+    ) -> dict[str, Any]:
+        """Check where welded tubes' seams face: each one's direction, and those not on the side asked.
+
+        Use it after building with welded tubes (profiles built with `seam`
+        'welded') and after turning, mirroring or patterning members: a seam
+        belongs on the hidden side (inside a frame, against a wall, under
+        cladding, downward). Each seam is read off its body (its bore sits
+        0.01 mm toward it), so it holds after trims and copies. The
+        side asked is `seams`, else the one `create_structural_members` kept
+        for the member feature. `members` lists each welded member worst
+        first: `at_mm`, `seam` (its direction), `toward`, `off_deg` and `verdict`
+        (`hidden` within 46 degrees, `side`, `visible` from 134, `no side`
+        when none was asked or the way asked runs along it). `unmarked`
+        names welded tubes (by their cut list) whose profile carries no
+        mark: build it again. `clean` means every welded seam is hidden.
+        About 0.06 s a body: give `members` to check one group. Needs: an
+        open weldment part. Read-only. Returns: `seams` with `bodies`,
+        `checked_bodies`, `tubes`, `welded`, `hidden`, `side`, `visible`,
+        `no_side`, `unmarked`, `seamless`, `plain`, `unclear`, `members`,
+        `asked`, `clean` and `seconds`.
+
+        Args:
+            input_data: Optional `seams`, `members` and `max_listed` (25).
+
+        Returns:
+            dict[str, Any]: The seam check.
+        """
+        input_data = normalize_input(input_data, CheckSeamsInput)
+        require_capability(adapter, "check_seams", "Active adapter can't check seams")
+        result = await adapter.check_seams(input_data.model_dump(exclude_none=True))
+        require_success(result, context="Failed to check the seams")
+        data = result.data or {}
+        wrong = int(data.get("visible", 0)) + int(data.get("side", 0))
+        unmarked = int((data.get("unmarked") or {}).get("count", 0))
+        reply: dict[str, Any] = {
+            "status": "success",
+            "message": f"{data.get('welded', 0)} welded tube(s): "
+            f"{data.get('hidden', 0)} seam(s) hidden, {wrong} not on the side "
+            f"asked ({data.get('visible', 0)} on the far side), "
+            f"{data.get('no_side', 0)} with no side asked"
+            + (f", {unmarked} unmarked" if unmarked else "")
+            + ("; clean" if data.get("clean") else ""),
+            "seams": data,
+            "execution_time": result.execution_time,
+        }
+        if data.get("stale"):
+            reply["warning"] = (
+                "The part keeps seams for member features it no longer has: "
+                + ", ".join(data["stale"])
+            )
         return reply
 
     @mcp.tool()

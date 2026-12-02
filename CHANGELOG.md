@@ -14,6 +14,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Welded tubes' seams on the hidden side.** `build_weldment_profiles`
+  takes `seam` (`welded` or `seamless`) and `seam_angle` per profile: a
+  welded tube's file gets `Seam`, `Seam angle` and `Seam turns`, and its
+  bore is drawn 0.01 mm toward the seam, so every member body says where its
+  seam faces (pitfall #55). `create_structural_members` takes `seams`
+  (`inside`, `down`, or toward a direction, toward or away from a point):
+  each group of welded members is brought round by the whole turns its
+  section allows (a quarter for a square tube, a half for a rectangular or
+  oval one, any for a round one) so its seams miss the way asked least; the
+  way is kept in the part, and the reply says which seams ended hidden, on
+  the side or visible, and why. New tool `check_seams` reads each welded
+  member's seam off its body and judges it against the way asked or kept
+  (hidden within 46 degrees, visible from 134), naming welded tubes left
+  unmarked, and a welded member it can't read (an arc member) as
+  `unclear` rather than leaving it out. A section's turns are about its
+  origin, where the member is pierced (a tube drawn off it gets none), and
+  a bent angle or channel isn't taken for a tube (its ends aren't rings).
+  Live on SolidWorks 2025 SP4 (`docs/proofs/seams.json`, 18
+  checks): profiles built as a library is, their sketches fully defined (the
+  mark survives Fully Define Sketch); a gate frame of square tubes `inside`,
+  a round rail `down`, a round post toward a wall, a mirrored rectangular
+  beam away from people, every seam hidden and read back 0.0 degrees from
+  its turn; `check_seams` clean in 0.42 s for 8 bodies, then naming a gate
+  rail turned half a turn, visible, 180 degrees off; a welded rail along an
+  arc warned of without `seams` and checked `unclear`, a cold-formed angle
+  no tube. 196 tools.
+
 - **`export_web_model`: a GLB for the web, a node per body, every plate
   exact.** The server writes the file itself (`glb_writer`, no
   dependency): each solid body its own node, named in `extras.opus`
