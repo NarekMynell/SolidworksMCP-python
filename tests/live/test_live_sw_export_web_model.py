@@ -339,7 +339,7 @@ async def test_a_weldment_and_an_assembly_of_two_as_web_models(
                 for p in (sample_read or {}).get("manifest", {}).get("plates", [])
             ],
             "members": [
-                {k: m[k] for k in ("mark", "profile", "length")} | {"pieces": len(m["nodes"])}
+                {k: m.get(k) for k in ("mark", "profile", "code", "length")} | {"pieces": len(m["nodes"])}
                 for m in (sample_read or {}).get("manifest", {}).get("members", [])
             ],
         }  # fmt: skip
@@ -378,6 +378,10 @@ async def test_a_weldment_and_an_assembly_of_two_as_web_models(
                     manifest["members"][0]["nodes"]
                 )
                 == pieces // 2,
+                f"{name}: the member's code empty (an ISO profile has no Opus code)": manifest[
+                    "members"
+                ][0].get("code")
+                == "",
                 f"{name}: the reply counts what the file holds": (
                     export.get("plates"),
                     export.get("plate_pieces"),

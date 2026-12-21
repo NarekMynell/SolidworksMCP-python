@@ -184,7 +184,7 @@ Its reply also carries `written_this_run` and `size_bytes`, as the
 
 **Prerequisite:** An open part, saved once
 
-**SolidWorks automation note:** A sheet-metal part gives its flat pattern (`IPartDoc.ExportToDWG2` with `swExportToDWG_ExportSheetMetal`, the outline only). A plain plate of one body, such as a base plate extruded from a sketch, has no flat pattern: its largest planar face is selected and exported with `swExportToDWG_ExportSelectedFacesOrLoops`, its outline and holes at 1:1. A part of several bodies, none sheet metal, is refused.
+**SolidWorks automation note:** A sheet-metal part gives its flat pattern (`IPartDoc.ExportToDWG2` with `swExportToDWG_ExportSheetMetal`, the outline only). A plain plate of one body, such as a base plate extruded from a sketch, has no flat pattern: its largest planar face is selected and exported with `swExportToDWG_ExportSelectedFacesOrLoops`, its outline and holes at 1:1. A part of several bodies, none sheet metal, is refused. `ExportToDWG2` needs SolidWorks shown: in one whose windows are hidden (a PC agent's) it threw "The server threw an exception" on a sheet-metal part, seen live on 2025 SP4 ([COM pitfall #57](../../agents/com-api-pitfalls.md#57-a-sheet-metal-parts-blank-flattening-it-modifies-it-read-a-copy)); `export_web_model` reads a sheet-metal part's blank without it.
 
 **Parameters:**
 

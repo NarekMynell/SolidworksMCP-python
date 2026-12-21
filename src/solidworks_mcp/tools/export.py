@@ -650,24 +650,24 @@ async def register_export_tools(
     @mcp.tool()
     @writes_file(given_path)
     async def export_web_model(input_data: ExportWebModelInput) -> dict[str, Any]:
-        """Write a GLB of a part or assembly for the web: a node per solid body, and every flat plate exactly.
+        """Write a GLB of a part or assembly for the web: a node per solid body, and every plate exactly.
 
-        Use it when a page must pick one body (a weldment's plate) or nest a
-        model's plates; for a plain 3D copy use `export_glb`. Each body node's
-        `extras.opus` names its `component`, `file`, `body`, cut-list `item`,
-        `kind` (`plate`, `member`, `solid`) and `key`. The scene's
+        Use it when a page must pick one body (a weldment's plate) or nest or
+        price a model's plates; for a plain 3D copy use `export_glb`. Each body
+        node's `extras.opus` names its `component`, `file`, `body`, cut-list
+        `item`, `kind` (`plate`, `member`, `solid`) and `key`. The scene's
         `extras.opus` lists each distinct plate once (`outer`, `holes` in mm as
-        `[x, y, bulge]`, true arcs; `thickness`, `material`, `marks`, `mirror`:
-        a straight prism shares its key with its mirror image; `nodes`) and
-        each member (`profile`, `length`, `angles`). Parts "by others",
+        `[x, y, bulge]`, true arcs; `thickness`, `material`, `marks`, `mirror`,
+        `nodes`), a bent sheet-metal part as its blank with `bends` (`length`,
+        `angle`, `radius`), read from a hidden copy, the model never flattened;
+        and each member (`profile`, `code`, `length`, `angles`). Parts "by others",
         envelopes and BOM-excluded parts are drawn, not counted. Needs: an open
-        part or assembly, the active one unless `model_path` names another
-        (made active, then the one before again). Changes: writes the file (its
-        folder made, a file there replaced). Returns: `export` with
-        `file_path`, `size_bytes`, `nodes`, `meshes`, `triangles`, `plates`,
+        part or assembly, the active one unless `model_path` names another.
+        Changes: writes the file. Returns: `export` with `file_path`,
+        `size_bytes`, `nodes`, `meshes`, `triangles`, `plates`,
         `plate_pieces`, `members`, `member_pieces`, `skipped` (the first 20,
-        each with why), `skipped_count`, `seconds`, `model`, `reactivated`;
-        and `written_this_run` (written by this call, not left from before).
+        with why), `skipped_count`, `seconds`, `model`, `reactivated`;
+        and `written_this_run` (the file written by this call, not before).
 
         Args:
             input_data: The export. `file_path` (absolute, ending in .glb) is

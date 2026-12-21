@@ -14,6 +14,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`export_web_model`: each member carries its `code`**, its cut-list
+  item's `Opus code` property, which the Opus platform's profile library
+  writes on every profile and SolidWorks passes from the profile to the
+  cut list (`""` for another profile), for the platform's price estimate. A
+  member's key is made as before, without it. Live: a member of an RHS
+  profile built from the platform's library spec reads back its code, and
+  so do the 11 members of a bus stop modelled with the library's profiles
+  (`docs/proofs/export-web-model.json`).
+
+- **`export_web_model`: bent sheet-metal parts as plates, with their bends.**
+  A sheet-metal body with a bend is now a plate of the manifest: its flat
+  blank (outline and holes exact, from its own flat pattern), the sheet's
+  thickness, and `bends`, one `{"length", "angle", "radius"}` per bend (the
+  bend line's full length in the flat, a cut-out across it leaving one
+  bend; the angle as SolidWorks gives it; the inner radius), so the Opus
+  platform can nest the blank for the laser and price its press-brake
+  strokes. Its key includes its bend lines and which way each bends, the
+  same part getting one key whichever side SolidWorks flattened it from;
+  `mirror` is false. The model is never flattened (that, and
+  `ExportToDWG2`, leave the part modified): a copy saved as the part stands
+  in memory is opened unseen, flattened body by body, read and closed and
+  deleted on every path. A flat plate is unchanged and has no `bends`.
+  Live on SolidWorks 2025 SP4 in a hidden instance
+  (`docs/proofs/export-web-model-sheet-metal.json`, 54 checks): an L
+  bracket, a U channel with a window across a bend, a part of two bodies
+  and an assembly of them with a flat plate and an RHS member, each blank
+  against its cut list's area, outline, holes and bend count, every open
+  document as it was after each export, and a failure on purpose inside
+  the copy skipping the bodies with why and leaving nothing changed; a
+  part's blanks took 0.37-0.57 s, a body 0.08-0.19 s of it.
+
 - **Welded tubes' seams on the hidden side.** `build_weldment_profiles`
   takes `seam` (`welded` or `seamless`) and `seam_angle` per profile: a
   welded tube's file gets `Seam`, `Seam angle` and `Seam turns`, and its
@@ -91,6 +122,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`docs/proofs/hole-check-assembly.json`); Test2's 10 pieces took 5.03 s
   (2.29 s without the holes) and named its seat brackets' top vents under
   the oak planks.
+
+### Fixed
+
+- **A plate turned any way and its mirror image share one key.** The
+  canonical pose squared a plate's mirror image up by the source's edge
+  turns, not its own (an edge at 30° is at 150° mirrored), so a straight
+  prism lying turned in a model, such as a gusset with a slanted edge, could
+  get one key turned one way and another turned another.
 
 ### Changed
 

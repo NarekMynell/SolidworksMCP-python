@@ -199,3 +199,151 @@ def test_the_key_tells_thickness_and_material_apart() -> None:
     assert len(keys) == 3
     assert po.plate_key(form, 5.0, " s235 ") == po.plate_key(form, 5.0, "S235")
     assert all(key.startswith("p:") and len(key) == 18 for key in keys)
+
+
+# ---- bent blanks: bend lines move with the outline and count in the key ----
+
+
+def _blank() -> po.Loop:
+    """A 100 x 80 mm blank with one corner cut: no symmetry at all."""
+    return [
+        (0.0, 0.0, 0.0),
+        (100.0, 0.0, 0.0),
+        (100.0, 80.0, 0.0),
+        (20.0, 80.0, 0.0),
+        (0.0, 60.0, 0.0),
+    ]
+
+
+def _bend(
+    y: float, up: bool = True, angle: float = 90.0, radius: float = 2.0
+) -> po.BendLine:
+    return po.BendLine((0.0, y), (100.0, y), up, angle, radius)
+
+
+def _moved_blank(
+    loop: po.Loop,
+    bends: list[po.BendLine],
+    degrees: float,
+    dx: float,
+    dy: float,
+    mirror: bool,
+) -> tuple[po.Loop, list[po.BendLine]]:
+    angle = math.radians(degrees)
+    cos, sin = math.cos(angle), math.sin(angle)
+    return (
+        po.moved(loop, cos, sin, mirror, dx, dy),
+        [line.moved(cos, sin, mirror, dx, dy) for line in bends],
+    )
+
+
+def _bent_key(loop: po.Loop, bends: list[po.BendLine] | None) -> str:
+    return po.plate_key(po.canonical(loop, [], True, bends), 2.0, "S235")
+
+
+def test_a_bend_line_moves_with_its_outline_and_turns_over_with_it() -> None:
+    line = _bend(20.0, up=True)
+    turned = line.moved(0.0, 1.0, False, 5.0, 0.0)
+    flipped = line.moved(1.0, 0.0, True)
+
+    assert turned.start == pytest.approx((-15.0, 0.0)) and turned.up is True
+    assert flipped.start == pytest.approx((0.0, 20.0)) and flipped.up is False
+    assert (turned.length, flipped.length) == pytest.approx((100.0, 100.0))
+    assert (flipped.angle, flipped.radius) == (90.0, 2.0)
+
+
+@pytest.mark.parametrize(
+    ("degrees", "dx", "dy"), [(0.0, 0.0, 0.0), (90.0, 10.0, -3.0), (217.0, -40.0, 8.5)]
+)
+def test_a_bent_blank_has_one_key_however_it_lies(
+    degrees: float, dx: float, dy: float
+) -> None:
+    bends = [_bend(20.0), _bend(50.0, up=False, angle=45.0)]
+    loop, lines = _moved_blank(_blank(), bends, degrees, dx, dy, False)
+
+    form = po.canonical(loop, [], True, lines)
+    assert _bent_key(loop, lines) == _bent_key(_blank(), bends)
+    assert form.bends is not None and len(form.bends) == 2
+    assert "|bends:" in form.text
+
+
+def test_a_blank_seen_from_its_other_side_is_the_same_part() -> None:
+    """SolidWorks may flatten it from either face: the outline is mirrored and
+    every bend turns the other way, and the key stays."""
+    bends = [_bend(20.0), _bend(50.0, up=False)]
+    loop, lines = _moved_blank(_blank(), bends, 30.0, 4.0, 4.0, True)
+
+    assert [line.up for line in lines] == [False, True]
+    assert _bent_key(loop, lines) == _bent_key(_blank(), bends)
+
+
+def test_its_mirror_image_bent_the_same_way_is_another_part() -> None:
+    """A left and a right bracket: mirrored blanks, bends the same way."""
+    bends = [_bend(20.0)]
+    loop, lines = _moved_blank(_blank(), bends, 0.0, 0.0, 0.0, True)
+    same_way = [po.BendLine(b.start, b.end, True, b.angle, b.radius) for b in lines]
+
+    assert _bent_key(loop, same_way) != _bent_key(_blank(), bends)
+
+
+def test_a_symmetric_blank_s_mirror_image_is_the_same_part() -> None:
+    rectangle = _square(100.0)
+    bends = [po.BendLine((0.0, 50.0), (100.0, 50.0), True, 90.0, 2.0)]
+    loop, lines = _moved_blank(rectangle, bends, 0.0, 0.0, 0.0, True)
+    same_way = [po.BendLine(b.start, b.end, True, b.angle, b.radius) for b in lines]
+
+    assert _bent_key(loop, same_way) == _bent_key(rectangle, bends)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        [_bend(20.0), _bend(50.0, up=True)],  # a U, not a Z
+        [_bend(20.0), _bend(55.0, up=False)],  # a bend elsewhere
+        [_bend(20.0), _bend(50.0, up=False, angle=60.0)],
+        [_bend(20.0), _bend(50.0, up=False, radius=3.0)],
+        [_bend(20.0)],
+        [],
+        None,  # a flat plate of the same outline
+    ],
+)
+def test_other_bends_are_another_part(other: list[po.BendLine] | None) -> None:
+    z_shape = [_bend(20.0), _bend(50.0, up=False)]
+    assert _bent_key(_blank(), other) != _bent_key(_blank(), z_shape)
+
+
+def test_a_flat_plate_s_form_has_no_bends() -> None:
+    outer, holes = _gusset()
+    flat = po.canonical(outer, holes, True)
+
+    assert flat.bends is None and "bends" not in flat.text
+    assert flat == po.canonical(outer, holes, True, None)
+
+
+def test_noise_far_below_the_grid_keeps_a_bent_blank_s_key() -> None:
+    bends = [_bend(20.0)]
+    noisy = [
+        po.BendLine((1e-7, 20.0 - 2e-7), (100.0 + 3e-7, 20.0), True, 90.0 + 1e-9, 2.0)
+    ]
+    assert _bent_key(_blank(), noisy) == _bent_key(_blank(), bends)
+
+
+@pytest.mark.parametrize("degrees", [0.0, 17.0, 63.5, 128.0, 217.0, 301.25])
+def test_a_prism_turned_any_way_and_its_mirror_image_share_one_form(
+    degrees: float,
+) -> None:
+    """Its mirror image is squared up by its own edges' turns: an edge at 30°
+    is at 150° mirrored (the gusset's slant is at 71.6°)."""
+    outer, holes = _gusset()
+    base = po.canonical(outer, holes, True)
+    turned = po.canonical(
+        _place(outer, degrees, 12.0, -7.0, False),
+        [_place(hole, degrees, 12.0, -7.0, False) for hole in holes],
+        True,
+    )
+    mirrored = po.canonical(
+        _place(outer, degrees, 3.0, 9.0, True),
+        [_place(hole, degrees, 3.0, 9.0, True) for hole in holes],
+        True,
+    )
+    assert turned.text == base.text == mirrored.text

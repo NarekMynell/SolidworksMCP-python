@@ -90,7 +90,7 @@ async def test_the_active_document_s_model_is_written_and_summarised(
         export["plate_pieces"],
         export["members"],
         export["member_pieces"],
-    ) == (1, 2, 1, 1)
+    ) == (2, 3, 1, 1)
     assert export["skipped"] == [] and export["skipped_count"] == 0
     assert export["model"] == "bracket.SLDPRT" and export["reactivated"] is None
     assert adapter.calls == [("list", ""), ("export web model", str(target))]
@@ -224,4 +224,4 @@ async def test_the_mock_adapter_writes_the_sample_model(tmp_path: Path) -> None:
 
     assert result.is_success, result.error
     assert target.read_bytes()[:4] == b"glTF"
-    assert result.data["plates"] == 1 and result.data["file_path"] == str(target)
+    assert result.data["plates"] == 2 and result.data["file_path"] == str(target)

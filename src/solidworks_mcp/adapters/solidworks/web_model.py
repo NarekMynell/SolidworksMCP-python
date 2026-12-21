@@ -16,7 +16,7 @@ SolidWorks' own export, with no render) and writes:
 - in the scene's ``extras.opus``, the plates (each distinct one once, with
   its exact outline in its canonical pose, :mod:`plate_outline`, thickness,
   material, marks and its pieces' nodes) and the structural members (profile,
-  length, end angles, material, nodes).
+  its Opus code, length, end angles, material, nodes).
 
 A plate is a body as thick everywhere as its volume over its largest flat
 face (:func:`~.weldment_plates._flat_thickness`). That face's loops are read
@@ -27,6 +27,20 @@ joined end to end, so SolidWorks' senses don't matter; the face is seen from
 outside the plate. Congruent plates share a key; a straight prism (no bevel,
 countersink, step or engraving) shares it with its mirror image, which is
 the same piece turned over.
+
+A bent sheet-metal body (``IBody2::IsSheetMetal``, with a bend) is a plate
+too: its blank, read from its own flat pattern, with its bend lines
+(:func:`read_blanks`). The part is never flattened: a copy of it, saved as it
+stands in memory (``SaveAs3`` with ``swSaveAsOptions_Copy``), is opened
+unseen, flattened one body at a time and closed, so the document keeps its
+state (not modified, its update stamp, configuration and flat patterns as
+they were). Each bend's angle and inner radius are SolidWorks' own
+(``IOneBendFeatureData``); its line is the bend's ``FlatPatternSketchSegments2``
+in the flat, all of it (a cut-out or relief across it leaves one bend), and
+which way it bends is read off the bend-lines sketch
+(``ISketchLine::GetBendLineDirection``). A bent plate's key includes its bend
+lines; it is never its own mirror image (``mirror`` false: turned over it would
+be bent the wrong way).
 
 Hidden and suppressed components are left out. Components excluded from the
 bill of materials, envelopes and parts made by others ("by others" in the
@@ -41,19 +55,29 @@ import hashlib
 import math
 import os
 import re
+import shutil
+import tempfile
 import time
-from collections.abc import Callable
+import uuid
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, cast
 
 from .. import sw_type_info as _sw_type_info
 from ..base import AdapterResult, AdapterResultStatus
 from . import plate_outline as po
-from .com_utils import as_list
+from .com_utils import (
+    SAVE_AS_COPY,
+    SAVE_AS_CURRENT_VERSION,
+    SAVE_AS_SILENT,
+    as_list,
+    double_array,
+    pause_after_document,
+)
 from .documentation import _read_material
 from .glb_writer import Material, Mesh, Node, glb_bytes, matrix_of
 from .hole_check import placement_of
-from .io import _byref_bstr
+from .io import _byref_bstr, _byref_int
 from .weldment_plates import _flat_thickness, _member_item, _text, _volume
 from .weldments import _MM_PER_UNIT, _SW_UNITS_LINEAR, _cut_list_folders, number
 
@@ -81,7 +105,13 @@ _PLANE, _CYLINDER = 4001, 4002
 _LINE, _CIRCLE = 3001, 3002
 #: The methods each object here is called by: flagging just these is far cheaper
 #: than flagging every method of its interface on each of thousands of faces.
-_BODY = ("GetFaces", "GetMassProperties", "GetExtremePoint", "GetMaterialPropertyName")
+_BODY = (
+    "GetFaces",
+    "GetMassProperties",
+    "GetExtremePoint",
+    "GetMaterialPropertyName",
+    "IsSheetMetal",
+)
 _FACE = ("GetSurface", "GetTessTriangles", "GetTessNorms", "GetArea", "GetLoops")
 _FACE_SENSE = ("FaceInSurfaceSense",)
 _SURFACE = ("Identity",)
@@ -92,6 +122,17 @@ _CURVE = ("Identity", "Evaluate2", "GetTessPts")
 _PART, _ASSEMBLY = 1, 2
 #: ``swBodyType_e.swSolidBody``; ``swInConfigurationOpts_e.swThisConfiguration``.
 _SOLID, _THIS_CONFIGURATION = 0, 1
+#: ``swOpenDocOptions_e``: silent and read-only, for the copy a blank is read from.
+_OPEN_COPY = 1 | 2
+#: ``swFeatureSuppressionAction_e``.
+_SUPPRESS, _UNSUPPRESS = 0, 1
+#: ``swBendLineDirection_e``: the sheet bends toward the bend-lines sketch's
+#: normal (up) or away from it (down).
+_BEND_UP, _BEND_DOWN = 1, 2
+#: Feature types: a bend (under the feature that made it) and a flat pattern.
+_ONE_BEND, _FLAT_PATTERN = "OneBend", "FlatPattern"
+#: Two planar faces of a flat blank lie in one plane within these (cosine, m).
+_COPLANAR_COS, _COPLANAR_M = 1e-9, 1e-7
 #: The grey of a body with no colour anywhere (sRGB).
 _GREY = (0.62, 0.64, 0.66)
 
@@ -345,29 +386,63 @@ def _edge_piece(edge: Any, to2d: Callable[[Vector], po.Point]) -> tuple[Piece, b
     return ([(x, y, 0.0) for x, y in points[:-1]], points[-1]), True
 
 
-def face_outline(
-    adapter: Any, read: FaceRead
-) -> tuple[po.Loop, list[po.Loop], bool, Vector]:
-    """A planar face's outer loop and holes (mm, seen from outside the body), whether
-    an edge was tessellated, and its outward normal.
+@dataclass(frozen=True)
+class Frame:
+    """A planar face's 2D frame, seen from outside the body: points in it are mm.
 
-    Raises:
-        ValueError: A loop doesn't close, or the face has no outer loop.
+    Attributes:
+        origin: A point of the face's plane (m, the part's axes).
+        x_axis: The frame's x direction.
+        y_axis: Its y direction.
+        normal: The face's outward normal: the way the frame is seen from.
     """
+
+    origin: Vector
+    x_axis: Vector
+    y_axis: Vector
+    normal: Vector
+
+    def to2d(self, point: Vector) -> po.Point:
+        """A point (m, the part's axes) in the frame, mm; off the plane it is projected."""
+        d = (
+            point[0] - self.origin[0],
+            point[1] - self.origin[1],
+            point[2] - self.origin[2],
+        )
+        return (_dot(d, self.x_axis) * 1000.0, _dot(d, self.y_axis) * 1000.0)
+
+
+def face_frame(adapter: Any, read: FaceRead) -> Frame:
+    """The frame a planar face's outline is read in: its plane, seen from outside the body."""
     face = _members(read.face, _FACE_SENSE)
     params = [float(v) for v in as_list(read.surface.PlaneParams)]
     normal = _unit((params[0], params[1], params[2]))
     if not adapter._attempt(lambda: bool(face.FaceInSurfaceSense()), default=True):
         normal = (-normal[0], -normal[1], -normal[2])
-    origin = (params[3], params[4], params[5])
     helper = (1.0, 0.0, 0.0) if abs(normal[0]) < 0.9 else (0.0, 1.0, 0.0)
     x_axis = _unit(_cross(helper, normal))
-    y_axis = _cross(normal, x_axis)
+    return Frame(
+        (params[3], params[4], params[5]), x_axis, _cross(normal, x_axis), normal
+    )
 
-    def to2d(point: Vector) -> po.Point:
-        d = (point[0] - origin[0], point[1] - origin[1], point[2] - origin[2])
-        return (_dot(d, x_axis) * 1000.0, _dot(d, y_axis) * 1000.0)
 
+def face_outline(
+    adapter: Any, read: FaceRead, frame: Frame | None = None
+) -> tuple[po.Loop, list[po.Loop], bool, Vector]:
+    """A planar face's outer loop and holes (mm, seen from outside the body), whether
+    an edge was tessellated, and its outward normal.
+
+    Args:
+        adapter: The connected adapter.
+        read: The face.
+        frame: Its frame, when already read (:func:`face_frame`).
+
+    Raises:
+        ValueError: A loop doesn't close, or the face has no outer loop.
+    """
+    face = _members(read.face, _FACE_SENSE)
+    frame = frame or face_frame(adapter, read)
+    to2d = frame.to2d
     outer: po.Loop | None = None
     holes: list[po.Loop] = []
     approx = False
@@ -387,7 +462,7 @@ def face_outline(
             holes.append(joined)
     if outer is None:
         raise ValueError("the face has no outer loop")
-    return outer, holes, approx, normal
+    return outer, holes, approx, frame.normal
 
 
 def is_prism(faces: list[FaceRead], normal: Vector) -> bool:
@@ -471,6 +546,393 @@ def read_body(
     return positions, normals, faces
 
 
+# ---------------------------------------------------------------------- sheet-metal blanks
+
+#: What features, faces and bodies are asked for while blanks are read.
+_FEATURE = (
+    "GetTypeName2",
+    "GetFirstSubFeature",
+    "GetNextSubFeature",
+    "GetNextFeature",
+    "GetFaces",
+    "GetDefinition",
+    "SetSuppression2",
+)
+_FACE_BODY = ("GetBody",)
+_BODY_FEATURES = ("GetFeatures",)
+
+
+@dataclass(frozen=True)
+class Blank:
+    """A bent sheet-metal body's flat blank, read from its own flat pattern.
+
+    Attributes:
+        outer: Its outline, mm, in the frame of the face it was read from.
+        holes: Its holes, likewise.
+        approx: Whether a curve other than a line or circle was tessellated.
+        thickness: The sheet's thickness, m.
+        bends: Its bend lines, in the same frame.
+        seconds: How long flattening and reading the body took.
+    """
+
+    outer: po.Loop
+    holes: list[po.Loop]
+    approx: bool
+    thickness: float
+    bends: list[po.BendLine]
+    seconds: float
+
+
+def bend_extent(points: Sequence[po.Point]) -> tuple[po.Point, po.Point]:
+    """The ends of a bend's line over all its segments: its full extent.
+
+    A cut-out or relief across a bend leaves its line in pieces in the flat;
+    the press bends it in one stroke, so the line runs from one outer end of
+    the pieces to the other.
+
+    >>> bend_extent([(10.0, 5.0), (100.0, 5.0), (-100.0, 5.0), (-10.0, 5.0)])
+    ((100.0, 5.0), (-100.0, 5.0))
+    """
+    first = points[0]
+    far = max(points, key=lambda point: math.dist(point, first))
+    length = math.dist(first, far)
+    if length == 0.0:
+        return first, first
+    ux, uy = (far[0] - first[0]) / length, (far[1] - first[1]) / length
+    along = [(p[0] - first[0]) * ux + (p[1] - first[1]) * uy for p in points]
+    low, high = min(along), max(along)
+    return (
+        (first[0] + ux * low, first[1] + uy * low),
+        (first[0] + ux * high, first[1] + uy * high),
+    )
+
+
+def bends_up(code: int, sketch_normal: Vector, face_normal: Vector) -> bool:
+    """Whether a bend bends toward ``face_normal``'s side of the blank.
+
+    SolidWorks gives each bend line's way (``swBendLineDirection_e``) from its
+    bend-lines sketch: up toward the sketch's normal, down away from it (the
+    sketch lies on the flat pattern's fixed face, seen live on 2025 SP4).
+    """
+    return (code == _BEND_UP) == (_dot(sketch_normal, face_normal) > 0.0)
+
+
+def _feature_name(adapter: Any, feature: Any) -> str:
+    return str(adapter._attempt(lambda: feature.Name, default="") or "")
+
+
+def sheet_features(
+    adapter: Any, model: Any
+) -> tuple[dict[str, list[Any]], dict[str, Any]]:
+    """A part's bends by the name of the body each bends, and its flat patterns by name.
+
+    A bend is a ``OneBend`` feature under the feature that made it (an edge
+    flange, a sketched bend, a hem...); its faces say which body it is in.
+    Read as the part stands: nothing is selected or changed.
+
+    Args:
+        adapter: The connected adapter.
+        model: The part's ``IModelDoc2``.
+
+    Returns:
+        tuple: ``{body name: [bend features]}`` and ``{name: flat-pattern feature}``.
+    """
+    bends: dict[str, list[Any]] = {}
+    flats: dict[str, Any] = {}
+
+    def body_of(bend: Any) -> str | None:
+        faces = as_list(adapter._attempt(lambda: bend.GetFaces(), default=None))
+        if not faces:
+            return None  # suppressed, or bends nothing
+        face = _members(faces[0], _FACE_BODY)
+        body = adapter._attempt(lambda: face.GetBody(), default=None)
+        return None if body is None else str(body.Name)
+
+    feature = _members(adapter._attempt(lambda: model.FirstFeature()), _FEATURE)
+    while feature is not None:
+        kind = str(adapter._attempt(lambda f=feature: f.GetTypeName2(), default=""))
+        if kind == _FLAT_PATTERN:
+            flats[_feature_name(adapter, feature)] = feature
+        sub = _members(
+            adapter._attempt(lambda f=feature: f.GetFirstSubFeature()), _FEATURE
+        )
+        while sub is not None:
+            if adapter._attempt(lambda s=sub: str(s.GetTypeName2())) == _ONE_BEND:
+                owner = body_of(sub)
+                if owner is not None:
+                    bends.setdefault(owner, []).append(sub)
+            sub = _members(
+                adapter._attempt(lambda s=sub: s.GetNextSubFeature()), _FEATURE
+            )
+        feature = _members(
+            adapter._attempt(lambda f=feature: f.GetNextFeature()), _FEATURE
+        )
+    return bends, flats
+
+
+def _own_flat_pattern(adapter: Any, body: Any) -> str | None:
+    """The name of a sheet-metal body's own flat-pattern feature (a multibody part has one per body)."""
+    body = _members(body, _BODY_FEATURES)
+    for raw in as_list(adapter._attempt(lambda: body.GetFeatures(), default=None)):
+        feature = _members(raw, _FEATURE)
+        if adapter._attempt(lambda f=feature: str(f.GetTypeName2())) == _FLAT_PATTERN:
+            return _feature_name(adapter, feature)
+    return None
+
+
+def _planar_faces(adapter: Any, body: Any) -> list[FaceRead]:
+    """A body's planar faces, each with its area (m²) and outward normal."""
+    found: list[FaceRead] = []
+    for raw in as_list(adapter._attempt(lambda: body.GetFaces(), default=None)):
+        face = _members(raw, _FACE)
+        surface = _members(face.GetSurface(), _SURFACE)
+        if (
+            int(adapter._attempt(lambda s=surface: s.Identity(), default=0) or 0)
+            != _PLANE
+        ):
+            continue
+        read = FaceRead(face, surface, _PLANE)
+        read.area = float(
+            adapter._attempt(lambda f=face: f.GetArea(), default=0.0) or 0.0
+        )
+        read.normal = _unit(_vector(face.Normal))
+        found.append(read)
+    return found
+
+
+def _coplanar(a: FaceRead, b: FaceRead) -> bool:
+    """Whether two planar faces face one way in one plane."""
+    if (
+        a.normal is None
+        or b.normal is None
+        or _dot(a.normal, b.normal) < 1.0 - _COPLANAR_COS
+    ):
+        return False
+    pa = [float(v) for v in as_list(a.surface.PlaneParams)][3:6]
+    pb = [float(v) for v in as_list(b.surface.PlaneParams)][3:6]
+    gap = (pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2])
+    return abs(_dot(gap, b.normal)) <= _COPLANAR_M
+
+
+def _sketch_space(
+    adapter: Any, sketch: Any
+) -> tuple[Callable[[Vector], Vector], Vector]:
+    """A sketch's points in the part's axes (m), and its normal there."""
+    sketch = _sw_type_info.flagged(sketch, "ISketch")
+    app = _sw_type_info.flagged(adapter.swApp, "ISldWorks")
+    utility = _sw_type_info.flagged(app.GetMathUtility(), "IMathUtility")
+    inverse = _sw_type_info.flagged(
+        _sw_type_info.flagged(
+            sketch.ModelToSketchTransform, "IMathTransform"
+        ).Inverse(),
+        "IMathTransform",
+    )
+
+    def to_model(point: Vector) -> Vector:
+        made = _sw_type_info.flagged(
+            utility.CreatePoint(double_array(list(point))), "IMathPoint"
+        )
+        moved = _sw_type_info.flagged(made.MultiplyTransform(inverse), "IMathPoint")
+        return _vector(moved.ArrayData)
+
+    origin, tip = to_model((0.0, 0.0, 0.0)), to_model((0.0, 0.0, 1.0))
+    return to_model, _unit((tip[0] - origin[0], tip[1] - origin[1], tip[2] - origin[2]))
+
+
+def _bend_line(adapter: Any, feature: Any, frame: Frame) -> po.BendLine:
+    """One bend's line in the flat (all of it), which way it bends, its angle and radius.
+
+    Read with the part flattened: ``FlatPatternSketchSegments2`` is empty
+    folded (seen live on 2025 SP4).
+
+    Raises:
+        ValueError: The bend has no line in the flat pattern.
+    """
+    data = _sw_type_info.flagged(feature.GetDefinition(), "IOneBendFeatureData")
+    angle = math.degrees(float(data.BendAngle))
+    radius = float(data.BendRadius) * 1000.0
+    points: list[po.Point] = []
+    codes: list[int] = []
+    normal: Vector | None = None
+    for raw in as_list(data.FlatPatternSketchSegments2):
+        segment = _sw_type_info.flagged(raw, "ISketchSegment")
+        line = _sw_type_info.flagged(raw, "ISketchLine")
+        to_model, normal = _sketch_space(adapter, segment.GetSketch())
+        for end in (line.GetStartPoint2(), line.GetEndPoint2()):
+            point = _sw_type_info.flagged(end, "ISketchPoint")
+            points.append(
+                frame.to2d(to_model((float(point.X), float(point.Y), float(point.Z))))
+            )
+        codes.append(
+            int(adapter._attempt(lambda ln=line: ln.GetBendLineDirection(), 0) or 0)
+        )
+    if not points or normal is None:
+        raise ValueError(
+            f"the bend {_feature_name(adapter, feature)} has no line in the flat pattern"
+        )
+    down = bool(adapter._attempt(lambda: data.BendDown, default=False))
+    code = next(
+        (c for c in codes if c in (_BEND_UP, _BEND_DOWN)),
+        _BEND_DOWN if down else _BEND_UP,
+    )
+    start, end = bend_extent(points)
+    return po.BendLine(start, end, bends_up(code, normal, frame.normal), angle, radius)
+
+
+def _read_blank(
+    adapter: Any,
+    copy: Any,
+    flat: str,
+    flats: dict[str, Any],
+    bends: list[Any],
+) -> Blank:
+    """Flatten one body of the copy (its flat pattern alone) and read its blank.
+
+    Raises:
+        ValueError: What can't be read, and why.
+    """
+    started = time.perf_counter()
+    for name, feature in flats.items():
+        if name != flat:
+            adapter._attempt(
+                lambda f=feature: f.SetSuppression2(
+                    _SUPPRESS, _THIS_CONFIGURATION, None
+                )
+            )
+    flats[flat].SetSuppression2(_UNSUPPRESS, _THIS_CONFIGURATION, None)
+    copy.EditRebuild3()
+    faces = as_list(adapter._attempt(lambda: flats[flat].GetFaces(), default=None))
+    if not faces:
+        raise ValueError(f"{flat} made no flat body")
+    body = _members(
+        adapter._attempt(lambda: _members(faces[0], _FACE_BODY).GetBody()), _BODY
+    )
+    planes = _planar_faces(adapter, body) if body is not None else []
+    if not planes:
+        raise ValueError(f"{flat} has no flat face")
+    largest = max(planes, key=lambda face: face.area)
+    split = [
+        face for face in planes if face is not largest and _coplanar(face, largest)
+    ]
+    if split:
+        raise ValueError(
+            f"{flat}'s face is in {len(split) + 1} pieces (Merge faces is off)"
+        )
+    volume = _volume(adapter, body)
+    if volume is None:
+        raise ValueError(f"{flat}'s volume can't be read")
+    thickness, why = _flat_thickness(
+        adapter, body, (largest.area, largest.face), volume
+    )
+    if why:
+        raise ValueError(f"{flat} is {why}")
+    frame = face_frame(adapter, largest)
+    outer, holes, approx, _ = face_outline(adapter, largest, frame)
+    lines = [_bend_line(adapter, bend, frame) for bend in bends]
+    return Blank(
+        outer, holes, approx, thickness, lines, round(time.perf_counter() - started, 3)
+    )
+
+
+def _open_copy(adapter: Any, model: Any, path: str, configuration: str) -> Any:
+    """Save a copy of the part as it stands in memory, and open it unseen and read-only.
+
+    ``SaveAs3`` with ``swSaveAsOptions_Copy``: the part keeps its own path, title
+    and modified state. ``DocumentVisible(False)`` while it opens: no window,
+    and the active document stays the active one (both seen live on 2025 SP4).
+
+    Raises:
+        ValueError: The copy can't be written or opened.
+    """
+    model = _sw_type_info.flagged(model, "IModelDoc2")
+    adapter._attempt(
+        lambda: model.SaveAs3(
+            path, SAVE_AS_CURRENT_VERSION, SAVE_AS_SILENT | SAVE_AS_COPY
+        )
+    )
+    if not os.path.isfile(path):
+        raise ValueError("a copy of the part to flatten couldn't be saved")
+    app = _sw_type_info.flagged(adapter.swApp, "ISldWorks")
+    shown = adapter._attempt(lambda: bool(app.GetDocumentVisible(_PART)), default=True)
+    adapter._attempt(lambda: app.DocumentVisible(False, _PART))
+    try:
+        copy = adapter._attempt(
+            lambda: app.OpenDoc6(
+                path, _PART, _OPEN_COPY, configuration, _byref_int(), _byref_int()
+            )
+        )
+    finally:
+        adapter._attempt(lambda: app.DocumentVisible(shown, _PART))
+    pause_after_document(getattr(adapter, "_sw_major", None))
+    if copy is None:
+        raise ValueError("the copy of the part to flatten couldn't be opened")
+    return _sw_type_info.flagged(copy, "IModelDoc2")
+
+
+def _close_copy(adapter: Any, path: str) -> None:
+    """Close the copy without saving it (by its full path: no other document's name)."""
+    app = _sw_type_info.flagged(adapter.swApp, "ISldWorks")
+    if adapter._attempt(lambda: app.GetOpenDocumentByName(path)) is not None:
+        adapter._attempt(lambda: app.CloseDoc(path))
+        pause_after_document(getattr(adapter, "_sw_major", None))
+
+
+def read_blanks(
+    adapter: Any, model: Any, configuration: str, names: Sequence[str]
+) -> dict[str, Blank | str]:
+    """The flat blanks of a part's bent sheet-metal bodies, by body name, or why one can't be read.
+
+    The part is never flattened: flattening it would modify it (``GetSaveFlag``
+    true, its update stamp moved) and show it flat in a window that has it
+    open; so would ``ExportToDWG2``, which also refuses a part that isn't the
+    active document (all seen live on 2025 SP4). A copy is saved as the part
+    stands in memory, unsaved changes too, into a folder of its own, opened
+    unseen in ``configuration``, each body's own flat pattern unsuppressed in
+    turn and read, and the copy closed and deleted, whatever happened.
+
+    Args:
+        adapter: The connected adapter.
+        model: The part's ``IModelDoc2`` (a component's document too).
+        configuration: The configuration the bodies are shown in.
+        names: The bodies to read, by name.
+
+    Returns:
+        dict[str, Blank | str]: A blank, or the reason, for each name.
+    """
+    folder = tempfile.mkdtemp(prefix="sw-blanks-")
+    path = os.path.join(folder, f"blank-{uuid.uuid4().hex[:12]}.SLDPRT")
+    try:
+        try:
+            copy = _open_copy(adapter, model, path, configuration)
+            bends, flats = sheet_features(adapter, copy)
+            part = _sw_type_info.flagged(copy, "IPartDoc")
+            owners: dict[str, str | None] = {}
+            for raw in as_list(
+                adapter._attempt(lambda: part.GetBodies2(_SOLID, False))
+            ):
+                body = _members(raw, _BODY_FEATURES)
+                owners[str(body.Name)] = _own_flat_pattern(adapter, body)
+            found: dict[str, Blank | str] = {}
+            for name in names:
+                flat = owners.get(name)
+                if flat is None or flat not in flats:
+                    found[name] = "it has no flat pattern"
+                    continue
+                try:
+                    found[name] = _read_blank(
+                        adapter, copy, flat, flats, bends.get(name, [])
+                    )
+                except Exception as error:  # one body's blank never stops the others
+                    found[name] = f"its flat pattern can't be read: {error}"
+            return found
+        finally:  # a copy that opened however its opening ended
+            _close_copy(adapter, path)
+    except Exception as error:  # one part's blanks never fail the export
+        return dict.fromkeys(names, str(error))
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 class Palette:
     """The GLB's materials: one per colour, transparency and metalness."""
 
@@ -531,14 +993,25 @@ class Export:
             return self._parts[key]
         part = _sw_type_info.flagged(model, "IPartDoc")
         material = self._try(lambda: _read_material(part, configuration)[0], "") or ""
-        items = self._cut_list(model)
+        flagged = [_members(raw, _BODY) for raw in bodies]
+        sheet = {
+            str(body.Name)
+            for body in flagged
+            if self._try(lambda b=body: bool(b.IsSheetMetal()), False)
+        }
+        items = self._cut_list(model, bool(sheet))
+        # A sheet-metal body with a bend is read from its flat pattern, also
+        # when the part is shown flattened (its body is then flat).
+        bent = set(sheet_features(self.adapter, model)[0]) & sheet if sheet else set()
+        blanks: list[tuple[BodyRead, dict[str, Any] | None, str]] = []
         read: list[BodyRead] = []
-        for raw in bodies:
-            body = _members(raw, _BODY)
+        for body in flagged:
             name = str(body.Name)
             item = items.get(name)
             member = bool(item and item["member"])
-            positions, normals, faces = read_body(self.adapter, body, not member)
+            positions, normals, faces = read_body(
+                self.adapter, body, not member and name not in bent
+            )
             if not positions:
                 self.skipped.append(
                     {
@@ -561,9 +1034,19 @@ class Export:
             if item and member:
                 info.kind = "member"
                 info.key = self._member(item, body_material)
+            elif name in bent:
+                blanks.append((info, item, body_material))
             else:
                 self._plate(body, faces, info, item, body_material)
+                if info.kind != "plate" and name in sheet:
+                    blanks.append((info, item, body_material))  # e.g. a lofted bend
             read.append(info)
+        if blanks:
+            names = [info.name for info, _, _ in blanks]
+            found = read_blanks(self.adapter, model, configuration, names)
+            for info, item, body_material in blanks:
+                blank = found.get(info.name, "it wasn't read")
+                self._bent_plate(info, blank, item, body_material)
         colour = colour_values(self._try(lambda: model.MaterialPropertyValues))
         self._parts[key] = PartRead(read, colour)
         return self._parts[key]
@@ -577,10 +1060,14 @@ class Export:
             raw = next((s for s in raw if isinstance(s, str)), "")
         return raw.strip() if isinstance(raw, str) else ""
 
-    def _cut_list(self, model: Any) -> dict[str, dict[str, Any]]:
-        """Each body's cut-list item (name, member or not, mark, description, length, angles), as it stands."""
+    def _cut_list(self, model: Any, sheet_metal: bool) -> dict[str, dict[str, Any]]:
+        """Each body's cut-list item (name, member or not, mark, description, length, angles), as it stands.
+
+        A weldment has a cut list, and so has a sheet-metal part (an item per
+        distinct sheet); another part has none.
+        """
         part = _sw_type_info.flagged(model, "IPartDoc")
-        if not self._try(lambda: bool(part.IsWeldment()), False):
+        if not (sheet_metal or self._try(lambda: bool(part.IsWeldment()), False)):
             return {}
         unit = self._try(
             lambda: int(model.GetUserPreferenceIntegerValue(_SW_UNITS_LINEAR)), 0
@@ -607,6 +1094,8 @@ class Export:
                 "member": _member_item(self.adapter, body_folder, bodies),
                 "mark": read("MARK"),
                 "description": read("Description"),
+                # The Opus platform's profile library writes it on every profile.
+                "code": read("Opus code"),
                 "length": None if length is None else round(length * to_mm, 3),
                 "angles": [number(read("ANGLE1")), number(read("ANGLE2"))],
                 "material": read("MATERIAL"),
@@ -616,6 +1105,12 @@ class Export:
         return found
 
     def _member(self, item: dict[str, Any], material: str) -> str:
+        """A member item's key, its entry made the first time.
+
+        The key is made from what the item is (profile, length, end angles,
+        material), not its ``code``, so keys stay as they were before members
+        carried one.
+        """
         material = material or item["material"]
         text = f"{item['description']}#{item['length']}#{item['angles']}#{material}"
         key = "m:" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
@@ -624,6 +1119,7 @@ class Export:
                 "key": key,
                 "mark": item["mark"],
                 "profile": item["description"],
+                "code": item.get("code") or "",
                 "length": item["length"],
                 "angles": item["angles"],
                 "material": material,
@@ -674,6 +1170,39 @@ class Export:
             plate = self.plates[key] = Plate(
                 key, form, thickness, material, mirror, approx
             )
+        self._piece(plate, info, item)
+
+    def _bent_plate(
+        self,
+        info: BodyRead,
+        blank: Blank | str,
+        item: dict[str, Any] | None,
+        material: str,
+    ) -> None:
+        """Make ``info`` a bent plate's piece from its blank (:func:`read_blanks`), else say why not.
+
+        Its pose is looked for from both sides of the blank (bends turning
+        the other way seen from the other side), so a part has one key
+        whichever side SolidWorks flattened it from; it is never its own
+        mirror image.
+        """
+        if isinstance(blank, str):
+            info.reason = f"its blank can't be read: {blank}"
+            return
+        form = po.canonical(blank.outer, blank.holes, True, blank.bends)
+        thickness = round(blank.thickness * 1000.0, 2)
+        key = po.plate_key(form, thickness, material)
+        plate = self.plates.get(key)
+        if plate is None:
+            plate = self.plates[key] = Plate(
+                key, form, thickness, material, False, blank.approx
+            )
+        info.reason = None
+        self._piece(plate, info, item)
+
+    @staticmethod
+    def _piece(plate: Plate, info: BodyRead, item: dict[str, Any] | None) -> None:
+        """Make ``info`` one of ``plate``'s pieces, with its cut-list item's mark and description."""
         if item:
             for value, bucket in (
                 (item["mark"], plate.marks),
@@ -682,7 +1211,7 @@ class Export:
                 if value and value not in bucket:
                     bucket.append(value)
         info.kind = "plate"
-        info.key = key
+        info.key = plate.key
 
     # -- nodes
 
@@ -769,23 +1298,24 @@ class Export:
             )
             marks = sorted(plate.marks, key=natural)
             descriptions = sorted(plate.descriptions, key=natural)
-            plates.append(
-                {
-                    "key": plate.key,
-                    "mark": (marks or descriptions or [""])[0],
-                    "marks": marks,
-                    "descriptions": descriptions,
-                    "thickness": plate.thickness,
-                    "material": plate.material,
-                    "mirror": plate.mirror,
-                    "approx": plate.approx,
-                    "size": [round(plate.form.width, 4), round(plate.form.height, 4)],
-                    "area": round(area, 3),
-                    "outer": po.rounded(plate.form.outer),
-                    "holes": [po.rounded(hole) for hole in plate.form.holes],
-                    "nodes": plate.nodes,
-                }
-            )
+            entry: dict[str, Any] = {
+                "key": plate.key,
+                "mark": (marks or descriptions or [""])[0],
+                "marks": marks,
+                "descriptions": descriptions,
+                "thickness": plate.thickness,
+                "material": plate.material,
+                "mirror": plate.mirror,
+                "approx": plate.approx,
+                "size": [round(plate.form.width, 4), round(plate.form.height, 4)],
+                "area": round(area, 3),
+                "outer": po.rounded(plate.form.outer),
+                "holes": [po.rounded(hole) for hole in plate.form.holes],
+                "nodes": plate.nodes,
+            }
+            if plate.form.bends is not None:
+                entry["bends"] = bend_entries(plate.form.bends)
+            plates.append(entry)
         return {
             "version": 1,
             "units": {"model": "m", "outlines": "mm"},
@@ -794,6 +1324,30 @@ class Export:
             "members": [m for m in self.members.values() if m["nodes"]],
             "skipped": self.skipped,
         }
+
+
+def bend_entries(lines: Sequence[po.BendLine]) -> list[dict[str, float]]:
+    """A bent plate's ``bends``: each bend's line length in the flat (mm, to 0.01),
+    angle (degrees) and inner radius (mm); the longest first, then by angle,
+    radius and where the line lies in the canonical pose.
+
+    >>> bend_entries([po.BendLine((0.0, 9.0), (60.0, 9.0), True, 90.0, 2.0),
+    ...               po.BendLine((0.0, 1.0), (100.0, 1.0), False, 119.99999999999999, 2.0)])
+    [{'length': 100.0, 'angle': 120.0, 'radius': 2.0}, {'length': 60.0, 'angle': 90.0, 'radius': 2.0}]
+    """
+    entries = [
+        (
+            {
+                "length": round(line.length, 2),
+                "angle": round(line.angle, 4) + 0.0,
+                "radius": round(line.radius, 4) + 0.0,
+            },
+            line.text(),
+        )
+        for line in lines
+    ]
+    entries.sort(key=lambda e: (-e[0]["length"], e[0]["angle"], e[0]["radius"], e[1]))
+    return [entry for entry, _ in entries]
 
 
 def natural(text: str) -> tuple[tuple[int, int | str], ...]:
@@ -836,7 +1390,9 @@ def sample_web_model(title: str = "Sample") -> tuple[bytes, dict[str, Any]]:
     """A small web model without SolidWorks (for the mock adapter and tests).
 
     Two 100 x 50 x 5 mm plates with a 10 mm hole, the second turned over (the
-    same piece: one key, two pieces), and a 500 mm SHS 40x40x3 member.
+    same piece: one key, two pieces), a 500 mm SHS 40x40x3 member, and a
+    2 mm sheet-metal L bracket: its 100 x 78.712 mm blank (60 mm and a 20 mm
+    flange, radius 2, K 0.5) with one 90 degree bend.
 
     Returns:
         tuple[bytes, dict[str, Any]]: The GLB, and what it holds as
@@ -854,9 +1410,23 @@ def sample_web_model(title: str = "Sample") -> tuple[bytes, dict[str, Any]]:
     key = po.plate_key(form, 5.0, "S235")
     export.plates[key] = Plate(key, form, 5.0, "S235", True, False, ["P-1"], ["PL5"])
     member = {"name": "Cut-List-Item2", "member": True, "mark": "M-1",
-              "description": "SHS 40x40x3", "length": 500.0, "angles": [0.0, 0.0],
-              "material": "S235"}  # fmt: skip
+              "description": "SHS 40x40x3", "code": "SHS-40x40x3", "length": 500.0,
+              "angles": [0.0, 0.0], "material": "S235"}  # fmt: skip
     member_key = export._member(member, "S235")
+    bracket_mesh = len(export.meshes)
+    export.meshes.append(box_mesh((0.1, 0.022, 0.06), steel))
+    blank = [
+        (0.0, 0.0, 0.0),
+        (100.0, 0.0, 0.0),
+        (100.0, 78.7124, 0.0),
+        (0.0, 78.7124, 0.0),
+    ]
+    bend = po.BendLine((0.0, 58.3562), (100.0, 58.3562), True, 90.0, 2.0)
+    bent = po.canonical(blank, [], True, [bend])
+    bracket_key = po.plate_key(bent, 2.0, "S235")
+    export.plates[bracket_key] = Plate(
+        bracket_key, bent, 2.0, "S235", False, False, [], ["Sheet"]
+    )
     root = export.node(Node(title))
     holder = export.node(Node(f"{title}-1"))
     export.nodes[root].children.append(holder)
@@ -864,6 +1434,7 @@ def sample_web_model(title: str = "Sample") -> tuple[bytes, dict[str, Any]]:
         ("Plate1", plate_mesh, "plate", key, None),
         ("Plate2", plate_mesh, "plate", key, matrix_of((0.0, 0.1, 0.005), ((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)))),
         ("Member1", member_mesh, "member", member_key, matrix_of((0.0, 0.0, 0.1), ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)))),
+        ("Bracket1", bracket_mesh, "plate", bracket_key, matrix_of((0.2, 0.0, 0.0), ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)))),
     )  # fmt: skip
     for name, mesh, kind, part_key, matrix in bodies:
         extras = {"component": f"{title}-1", "file": f"{title}.SLDPRT", "configuration": "Default",

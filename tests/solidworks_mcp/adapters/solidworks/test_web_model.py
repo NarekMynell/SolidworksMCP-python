@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import random
@@ -166,7 +167,8 @@ def test_the_sample_model_names_one_plate_in_two_pieces_and_a_member() -> None:
         "model": "m",
         "outlines": "mm",
     }
-    (plate,) = manifest["plates"]
+    # The sheet-metal bracket's plate is test_web_model_sheet_metal's.
+    (plate,) = [p for p in manifest["plates"] if "bends" not in p]
     (member,) = manifest["members"]
     assert (
         plate["size"] == [100.0, 50.0] and plate["thickness"] == 5.0 and plate["mirror"]
@@ -180,7 +182,8 @@ def test_the_sample_model_names_one_plate_in_two_pieces_and_a_member() -> None:
     for index in plate["nodes"]:
         assert document["nodes"][index]["extras"]["opus"]["key"] == plate["key"]
     assert member["profile"] == "SHS 40x40x3" and member["length"] == 500.0
-    assert summary["plate_pieces"] == 2 and summary["triangles"] == 24
+    assert member["code"] == "SHS-40x40x3"
+    assert summary["plate_pieces"] == 3 and summary["triangles"] == 36
 
 
 def test_flagging_asks_each_kind_of_object_for_its_dispids_once(
@@ -206,3 +209,19 @@ def test_flagging_asks_each_kind_of_object_for_its_dispids_once(
     assert second._olerepr_.mapFuncs["GetArea"].dispid == 107
     assert "Missing" not in second._olerepr_.mapFuncs
     assert wm._members(None, ("GetArea",)) is None
+
+
+def test_a_member_carries_its_opus_code_and_keeps_its_key() -> None:
+    """The code is the profile's ``Opus code`` (the platform's library writes it);
+    the key is made as it was before, so nesting plans keep their keys."""
+    item = {"name": "Cut-List-Item1", "member": True, "mark": "M-1",
+            "description": "SHS 80x80x5", "length": 1000.0, "angles": [0.0, 45.0],
+            "material": "S235"}  # fmt: skip
+    text = "SHS 80x80x5#1000.0#[0.0, 45.0]#S235"
+    before = "m:" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+    coded, plain = wm.Export(adapter=None), wm.Export(adapter=None)
+
+    key = coded._member({**item, "code": "P-0001"}, "")
+    assert key == plain._member(item, "") == before
+    assert coded.members[key]["code"] == "P-0001"
+    assert plain.members[key]["code"] == ""  # another profile, or none read

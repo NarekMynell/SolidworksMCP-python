@@ -1754,3 +1754,51 @@ On SolidWorks 2025 SP4 the origin given as a datum, or selected with
 `swAutodimMarkOriginDatum`, left a sketch sized against itself and free
 to slide (`sketch_define.define_sketch`), so `exit_sketch` then ties the
 point nearest the origin to a sketch still under defined.
+
+## 57. A sheet-metal part's blank: flattening it modifies it; read a copy
+
+Seen live on SolidWorks 2025 SP4 (`export_web_model`'s bent plates,
+`docs/proofs/export-web-model-sheet-metal.json`):
+
+- **Unsuppressing the Flat-Pattern feature** (`IFeature::SetSuppression2`,
+  then `EditRebuild3`; `IModelDoc2::SetBendState` works only on old-style
+  parts) flattens the part in about 0.4 s, and suppressing it folds it
+  back, but the part is left modified (`GetSaveFlag` true, `GetUpdateStamp`
+  moved) and shows flat in any window that has it meanwhile.
+- **`IPartDoc::ExportToDWG2`** with `swExportToDWG_ExportSheetMetal` writes
+  the flat pattern without unsuppressing anything, but it too leaves the part
+  modified (update stamp +4), returns `False` for a part that isn't the active
+  document (a component's, in an assembly), returned `False` too with forward
+  slashes in its paths (`GetPathName`'s own spelling worked), and writes the
+  bend lines on layer 0 beside the outline. In a SolidWorks whose windows are
+  hidden (as a PC agent's guard keeps them) it threw `RPC_E_SERVERFAULT`
+  ("The server threw an exception") on a flattened part, and the next calls
+  failed: `export_flat_pattern`'s live test passes only with SolidWorks shown.
+- **A copy is untouched by both:** `IModelDoc2::SaveAs3(path, 0,
+  swSaveAsOptions_Silent | swSaveAsOptions_Copy)` writes the part as it
+  stands in memory (unsaved changes too, a never-saved part too) and leaves
+  the part's path, title, modified flag and update stamp as they were;
+  `ISldWorks::DocumentVisible(False, swDocPART)` around `OpenDoc6` (silent,
+  read-only, the configuration asked) opens the copy without a window, the
+  active document staying active, in about 0.05 s; `CloseDoc` with its full
+  path closes it. A copy of an open part opens beside it.
+- **A multibody part** has a Flat-Pattern feature per body, among the
+  body's own `IBody2::GetFeatures`; unsuppressing one suppresses the others,
+  and the flattened body (named `Flat-Pattern`) is the only one shown.
+- **Bends:** each is a `OneBend` sub-feature of the feature that made it
+  (`EdgeBend1` under an edge flange, `SketchBend1` under a sketched bend);
+  its `IFeature::GetFaces` say which body. `IOneBendFeatureData` gives
+  `BendAngle` (radians) and `BendRadius` folded or flat, but
+  `FlatPatternSketchSegments2`, its line in the flat pattern's `Bend-Lines`
+  sketch, only flattened (empty folded); a window across the bend leaves
+  two segments. That sketch lies on the fixed face (its normal the fixed
+  face's outward one), and `ISketchLine::GetBendLineDirection` gives 1 (up,
+  toward that normal) or 2 (down); `BendDown` agrees (a Z shape gave one of
+  each).
+- **The cut list** of a sheet-metal part has an item per distinct sheet
+  whose `Bounding Box Area-Blank` (the blank's net area), `Cutting
+  Length-Outer`, `Cutting Length-Inner`, `Cut Outs` and `Bends` are
+  SolidWorks' own numbers, to two decimals, read without flattening.
+- **`/embed`:** a SolidWorks started with `/embed` shows its window once it
+  has started, and `ISldWorks.Visible = False` doesn't hide it; a PC
+  agent's guard hides its windows (the live test does the same).

@@ -15,6 +15,14 @@ every side face is square to its faces (a prism: no bevel, countersink or
 engraving) is the same part as its mirror image (turned over), so its
 canonical form looks at both.
 
+A bent sheet-metal part's blank also carries its bend lines (:class:`BendLine`:
+where each runs, which way and how far the sheet bends there). They move with
+the outline, count in its key, and tie-break its pose. Seen from the other
+side, a blank is its mirror image with every bend turned the other way, so
+its canonical form looks at both sides: the same part gets one key whichever
+side SolidWorks flattened it from, and its mirror image (bent the other way)
+another.
+
 Example:
     >>> square = [(0.0, 0.0, 0.0), (10.0, 0.0, 0.0), (10.0, 10.0, 0.0), (0.0, 10.0, 0.0)]
     >>> round(loop_area(square), 3)
@@ -206,6 +214,67 @@ def _text(outer: Loop, holes: Sequence[Loop]) -> str:
 
 
 @dataclass(frozen=True)
+class BendLine:
+    """A bend line on a blank: where it runs, which way and how far the sheet bends there.
+
+    Attributes:
+        start: One end, mm, in the outline's frame.
+        end: The other end. A bend a cut-out or relief interrupts is one line
+            over its full extent: one press stroke.
+        up: Whether the sheet bends toward the side the outline is seen from.
+        angle: The bend angle, degrees, as SolidWorks gives it.
+        radius: The inner bend radius, mm.
+
+    Example:
+        >>> line = BendLine((0.0, 10.0), (100.0, 10.0), True, 90.0, 2.0)
+        >>> line.length, line.moved(1.0, 0.0, True).up
+        (100.0, False)
+    """
+
+    start: Point
+    end: Point
+    up: bool
+    angle: float
+    radius: float
+
+    @property
+    def length(self) -> float:
+        """The line's length, mm."""
+        return math.dist(self.start, self.end)
+
+    def moved(
+        self, cos: float, sin: float, mirror: bool, dx: float = 0.0, dy: float = 0.0
+    ) -> BendLine:
+        """The line moved as :func:`moved` moves a loop; mirrored, it is seen from
+        the other side, so the sheet bends the other way."""
+        (sx, sy, _), (ex, ey, _) = moved(
+            [(self.start[0], self.start[1], 0.0), (self.end[0], self.end[1], 0.0)],
+            cos,
+            sin,
+            mirror,
+            dx,
+            dy,
+        )
+        return BendLine((sx, sy), (ex, ey), self.up != mirror, self.angle, self.radius)
+
+    def text(self) -> str:
+        """The line as text, its ends on the grid in order: what a key compares."""
+        ends = sorted((_grid(x), _grid(y)) for x, y in (self.start, self.end))
+        size = f"{round(self.angle, 4) + 0.0:g},{round(self.radius, 4) + 0.0:g}"
+        return (
+            f"{ends[0][0]},{ends[0][1]},{ends[1][0]},{ends[1][1]},"
+            f"{'up' if self.up else 'down'},{size}"
+        )
+
+
+def _bends_text(bends: Sequence[BendLine] | None) -> str:
+    """The bend lines as text after an outline's (none for a flat plate)."""
+    if bends is None:
+        return ""
+    return "|bends:" + ";".join(line.text() for line in bends)
+
+
+@dataclass(frozen=True)
 class Canonical:
     """A plate's outline in its canonical pose, and how that pose was reached.
 
@@ -216,8 +285,11 @@ class Canonical:
         height: The box's size along y (mm).
         angle: The turn (radians) that took the source outline to this pose,
             after the mirror when ``mirrored``.
-        mirrored: Whether the pose is the source outline's mirror image.
-        text: The rounded outline the key is made from.
+        mirrored: Whether the pose is the source outline's mirror image (for a
+            bent blank: seen from its other side).
+        text: The rounded outline (and bend lines) the key is made from.
+        bends: A bent blank's bend lines in this pose, in a fixed order; None
+            for a flat plate.
     """
 
     outer: Loop
@@ -227,6 +299,7 @@ class Canonical:
     angle: float
     mirrored: bool
     text: str
+    bends: list[BendLine] | None = None
 
 
 def _circle(loop: Loop) -> Loop:
@@ -273,21 +346,30 @@ def _directions(outer: Loop, holes: Sequence[Loop]) -> list[float]:
     return sorted(angles) or [0.0]
 
 
-def canonical(outer: Loop, holes: Sequence[Loop], mirror_ok: bool) -> Canonical:
+def canonical(
+    outer: Loop,
+    holes: Sequence[Loop],
+    mirror_ok: bool,
+    bends: Sequence[BendLine] | None = None,
+) -> Canonical:
     """A plate's outline turned to its canonical pose.
 
     The candidate poses square one of the plate's straight edges (else the
     direction to one of its holes) to the axes, in each quarter turn, with
     the longer side along x. Of those whose box is smallest (the smallest
     rectangle around a polygon has a side on one of its edges), the one
-    whose rounded outline sorts first wins. The candidates come from the
-    shape itself, so congruent plates, however they were drawn or turned,
-    land on the same pose.
+    whose rounded outline (then bend lines) sorts first wins. The candidates
+    come from the shape itself, so congruent plates, however they were drawn
+    or turned, land on the same pose.
 
     Args:
         outer: The outer loop (any direction).
         holes: The holes (any direction).
         mirror_ok: The plate is a prism: its mirror image is the same part.
+            For a bent blank: look at it from both sides (its bends turn the
+            other way seen from the other side).
+        bends: A bent blank's bend lines, in the outline's frame; None for a
+            flat plate (its text and key stay a flat plate's).
 
     Returns:
         Canonical: The pose, its size and the turn that gives it.
@@ -295,7 +377,13 @@ def canonical(outer: Loop, holes: Sequence[Loop], mirror_ok: bool) -> Canonical:
     outer, turned = oriented(_circle(outer), [_circle(hole) for hole in holes])
     candidates: list[tuple[float, Canonical]] = []
     for mirror in (False, True) if mirror_ok else (False,):
-        for base in _directions(outer, turned):
+        # The turns that square the mirror image up are its own edges': an
+        # edge at 30° is at 150° mirrored. (Squaring it by the source's missed
+        # its smallest box whenever the plate lay turned: congruent plates
+        # turned apart got two keys.)
+        seen = moved(outer, 1.0, 0.0, mirror)
+        seen_holes = [moved(hole, 1.0, 0.0, mirror) for hole in turned]
+        for base in _directions(seen, seen_holes):
             for quarter in range(4):
                 angle = base + quarter * math.pi / 2.0
                 cos, sin = math.cos(angle), math.sin(angle)
@@ -316,6 +404,19 @@ def canonical(outer: Loop, holes: Sequence[Loop], mirror_ok: bool) -> Canonical:
                     ),
                     key=lambda hole: min((_grid(x), _grid(y)) for x, y, _ in hole),
                 )
+                pose_bends = (
+                    None
+                    if bends is None
+                    else sorted(
+                        (
+                            line.moved(cos, sin, mirror).moved(
+                                1.0, 0.0, False, -x0, -y0
+                            )
+                            for line in bends
+                        ),
+                        key=BendLine.text,
+                    )
+                )
                 form = Canonical(
                     pose_outer,
                     pose_holes,
@@ -323,7 +424,8 @@ def canonical(outer: Loop, holes: Sequence[Loop], mirror_ok: bool) -> Canonical:
                     y1 - y0,
                     angle,
                     mirror,
-                    _text(pose_outer, pose_holes),
+                    _text(pose_outer, pose_holes) + _bends_text(pose_bends),
+                    pose_bends,
                 )
                 candidates.append(((x1 - x0) * (y1 - y0), form))
     # Four quarter turns always include one with the long side along x.

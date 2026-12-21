@@ -1,0 +1,780 @@
+{
+  "checked_at": "2026-12-21T16:17:56.171005+00:00",
+  "solidworks": "33.4.0",
+  "commit": "c4023465 + uncommitted src changes",
+  "hidden": true,
+  "pauses_s": {
+    "SOLIDWORKS_MCP_COM_SETTLE_SECONDS": "0",
+    "SOLIDWORKS_MCP_DOC_SETTLE_SECONDS": "0"
+  },
+  "windows_on_screen_at_exports": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "bracket": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\a.glb",
+      "size_bytes": 10108,
+      "nodes": 2,
+      "meshes": 1,
+      "triangles": 268,
+      "plates": 1,
+      "plate_pieces": 1,
+      "members": 0,
+      "member_pieces": 0,
+      "seconds": 0.47,
+      "skipped": [],
+      "skipped_count": 0,
+      "model": "sm_bracket.SLDPRT",
+      "reactivated": null
+    },
+    "seconds": 0.51,
+    "plates": [
+      {
+        "key": "p:9be6adc6eee5529e",
+        "mark": "Sheet",
+        "marks": [],
+        "descriptions": [
+          "Sheet"
+        ],
+        "thickness": 2.0,
+        "material": "",
+        "mirror": false,
+        "approx": false,
+        "size": [
+          100.0,
+          78.7124
+        ],
+        "area": 7714.159,
+        "outer": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            100.0,
+            0.0,
+            0.0
+          ],
+          [
+            100.0,
+            78.7124,
+            0.0
+          ],
+          [
+            0.0,
+            78.7124,
+            0.0
+          ]
+        ],
+        "holes": [
+          [
+            [
+              15.0,
+              30.0,
+              -1.0
+            ],
+            [
+              25.0,
+              30.0,
+              -1.0
+            ]
+          ],
+          [
+            [
+              75.0,
+              30.0,
+              -1.0
+            ],
+            [
+              85.0,
+              30.0,
+              -1.0
+            ]
+          ]
+        ],
+        "nodes": [
+          1
+        ],
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ]
+      }
+    ],
+    "cut_list": [
+      {
+        "item": "Sheet<1>",
+        "bodies": [
+          "Cut-Extrude1"
+        ],
+        "Bounding Box Length": "100",
+        "Bounding Box Width": "78.71",
+        "Sheet Metal Thickness": "2",
+        "Bounding Box Area-Blank": "7714.16",
+        "Cutting Length-Outer": "357.42",
+        "Cutting Length-Inner": "62.83",
+        "Cut Outs": "2",
+        "Bends": "1",
+        "Bend Radius": "2"
+      }
+    ],
+    "unsaved_hole": {
+      "seconds": 0.521,
+      "holes": 3
+    }
+  },
+  "channel": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\b.glb",
+      "size_bytes": 15164,
+      "nodes": 2,
+      "meshes": 1,
+      "triangles": 416,
+      "plates": 1,
+      "plate_pieces": 1,
+      "members": 0,
+      "member_pieces": 0,
+      "seconds": 0.62,
+      "skipped": [],
+      "skipped_count": 0,
+      "model": "sm_channel.SLDPRT",
+      "reactivated": null
+    },
+    "seconds": 0.654,
+    "plates": [
+      {
+        "key": "p:abb43dbcd6cc11bf",
+        "mark": "Sheet",
+        "marks": [],
+        "descriptions": [
+          "Sheet"
+        ],
+        "thickness": 2.0,
+        "material": "",
+        "mirror": false,
+        "approx": false,
+        "size": [
+          200.0,
+          137.4248
+        ],
+        "area": 26993.628,
+        "outer": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            200.0,
+            0.0,
+            0.0
+          ],
+          [
+            200.0,
+            137.4248,
+            0.0
+          ],
+          [
+            0.0,
+            137.4248,
+            0.0
+          ]
+        ],
+        "holes": [
+          [
+            [
+              35.0,
+              68.7124,
+              -1.0
+            ],
+            [
+              45.0,
+              68.7124,
+              -1.0
+            ]
+          ],
+          [
+            [
+              90.0,
+              22.0,
+              0.0
+            ],
+            [
+              90.0,
+              38.7124,
+              0.0
+            ],
+            [
+              110.0,
+              38.7124,
+              0.0
+            ],
+            [
+              110.0,
+              22.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              155.0,
+              68.7124,
+              -1.0
+            ],
+            [
+              165.0,
+              68.7124,
+              -1.0
+            ]
+          ]
+        ],
+        "nodes": [
+          1
+        ],
+        "bends": [
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0
+          },
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ]
+      }
+    ],
+    "cut_list": [
+      {
+        "item": "Sheet<1>",
+        "bodies": [
+          "Cut-Extrude2"
+        ],
+        "Bounding Box Length": "200",
+        "Bounding Box Width": "137.42",
+        "Sheet Metal Thickness": "2",
+        "Bounding Box Area-Blank": "26993.63",
+        "Cutting Length-Outer": "674.85",
+        "Cutting Length-Inner": "136.26",
+        "Cut Outs": "3",
+        "Bends": "2",
+        "Bend Radius": "2"
+      }
+    ]
+  },
+  "two_bodies": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\c.glb",
+      "size_bytes": 9004,
+      "nodes": 3,
+      "meshes": 2,
+      "triangles": 156,
+      "plates": 2,
+      "plate_pieces": 2,
+      "members": 0,
+      "member_pieces": 0,
+      "seconds": 0.75,
+      "skipped": [],
+      "skipped_count": 0,
+      "model": "sm_two_bodies.SLDPRT",
+      "reactivated": null
+    },
+    "seconds": 0.794,
+    "plates": [
+      {
+        "key": "p:388551fe160e36cb",
+        "mark": "Sheet",
+        "marks": [],
+        "descriptions": [
+          "Sheet"
+        ],
+        "thickness": 3.0,
+        "material": "",
+        "mirror": false,
+        "approx": false,
+        "size": [
+          100.0,
+          83.0686
+        ],
+        "area": 8306.858,
+        "outer": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            100.0,
+            0.0,
+            0.0
+          ],
+          [
+            100.0,
+            83.0686,
+            0.0
+          ],
+          [
+            0.0,
+            83.0686,
+            0.0
+          ]
+        ],
+        "holes": [],
+        "nodes": [
+          1
+        ],
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 3.0
+          }
+        ]
+      },
+      {
+        "key": "p:755fd8491f528df8",
+        "mark": "Sheet",
+        "marks": [],
+        "descriptions": [
+          "Sheet"
+        ],
+        "thickness": 3.0,
+        "material": "",
+        "mirror": false,
+        "approx": false,
+        "size": [
+          120.0,
+          85.5684
+        ],
+        "area": 10268.205,
+        "outer": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            120.0,
+            0.0,
+            0.0
+          ],
+          [
+            120.0,
+            85.5684,
+            0.0
+          ],
+          [
+            0.0,
+            85.5684,
+            0.0
+          ]
+        ],
+        "holes": [],
+        "nodes": [
+          2
+        ],
+        "bends": [
+          {
+            "length": 120.0,
+            "angle": 120.0,
+            "radius": 3.0
+          }
+        ]
+      }
+    ],
+    "cut_list": [
+      {
+        "item": "Sheet<1>",
+        "bodies": [
+          "Edge-Flange1"
+        ],
+        "Bounding Box Length": "100",
+        "Bounding Box Width": "83.07",
+        "Sheet Metal Thickness": "3",
+        "Bounding Box Area-Blank": "8306.86",
+        "Cutting Length-Outer": "366.14",
+        "Cutting Length-Inner": "0",
+        "Cut Outs": "0",
+        "Bends": "1",
+        "Bend Radius": "3"
+      },
+      {
+        "item": "Sheet<2>",
+        "bodies": [
+          "Edge-Flange2"
+        ],
+        "Bounding Box Length": "120",
+        "Bounding Box Width": "85.57",
+        "Sheet Metal Thickness": "3",
+        "Bounding Box Area-Blank": "10268.2",
+        "Cutting Length-Outer": "411.14",
+        "Cutting Length-Inner": "0",
+        "Cut Outs": "0",
+        "Bends": "1",
+        "Bend Radius": "3"
+      }
+    ]
+  },
+  "assembly": {
+    "reply": {
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\d.glb",
+      "size_bytes": 41548,
+      "nodes": 11,
+      "meshes": 4,
+      "triangles": 1120,
+      "plates": 3,
+      "plate_pieces": 4,
+      "members": 1,
+      "member_pieces": 1,
+      "seconds": 1.27,
+      "skipped": [],
+      "skipped_count": 0,
+      "model": "sm_assembly.SLDASM",
+      "reactivated": null
+    },
+    "seconds": 1.311,
+    "plates": [
+      {
+        "key": "p:abb43dbcd6cc11bf",
+        "thickness": 2.0,
+        "size": [
+          200.0,
+          137.4248
+        ],
+        "area": 26993.628,
+        "mirror": false,
+        "bends": [
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0
+          },
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "pieces": 1
+      },
+      {
+        "key": "p:14642af54c5a2fee",
+        "thickness": 2.0,
+        "size": [
+          100.0,
+          78.7124
+        ],
+        "area": 7663.894,
+        "mirror": false,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "pieces": 2
+      },
+      {
+        "key": "p:166f843771797d35",
+        "thickness": 8.0,
+        "size": [
+          150.0,
+          100.0
+        ],
+        "area": 14745.531,
+        "mirror": true,
+        "bends": null,
+        "pieces": 1
+      }
+    ],
+    "members": [
+      {
+        "profile": "80×60×2.7",
+        "code": "rhs-welded/80x60x2.7",
+        "length": 600.0,
+        "pieces": 1
+      }
+    ]
+  },
+  "injected_failure": {
+    "skipped": [
+      {
+        "node": 2,
+        "component": "sm_bracket-2",
+        "body": "Cut-Extrude2",
+        "reason": "its blank can't be read: its flat pattern can't be read: injected failure"
+      },
+      {
+        "node": 4,
+        "component": "sm_channel-1",
+        "body": "Cut-Extrude2",
+        "reason": "its blank can't be read: its flat pattern can't be read: injected failure"
+      },
+      {
+        "node": 10,
+        "component": "sm_bracket-1",
+        "body": "Cut-Extrude2",
+        "reason": "its blank can't be read: its flat pattern can't be read: injected failure"
+      }
+    ]
+  },
+  "blank_reads": [
+    {
+      "bodies": [
+        "Cut-Extrude1"
+      ],
+      "seconds": 0.375,
+      "per_body": {
+        "Cut-Extrude1": 0.094
+      }
+    },
+    {
+      "bodies": [
+        "Cut-Extrude2"
+      ],
+      "seconds": 0.371,
+      "per_body": {
+        "Cut-Extrude2": 0.102
+      }
+    },
+    {
+      "bodies": [
+        "Cut-Extrude2"
+      ],
+      "seconds": 0.5,
+      "per_body": {
+        "Cut-Extrude2": 0.19
+      }
+    },
+    {
+      "bodies": [
+        "Edge-Flange1",
+        "Edge-Flange2"
+      ],
+      "seconds": 0.565,
+      "per_body": {
+        "Edge-Flange1": 0.084,
+        "Edge-Flange2": 0.082
+      }
+    },
+    {
+      "bodies": [
+        "Cut-Extrude2"
+      ],
+      "seconds": 0.399,
+      "per_body": {
+        "Cut-Extrude2": 0.135
+      }
+    },
+    {
+      "bodies": [
+        "Cut-Extrude2"
+      ],
+      "seconds": 0.477,
+      "per_body": {
+        "Cut-Extrude2": 0.174
+      }
+    },
+    {
+      "bodies": [
+        "Cut-Extrude2"
+      ],
+      "seconds": 0.357,
+      "per_body": {
+        "Cut-Extrude2": "its flat pattern can't be read: injected failure"
+      }
+    },
+    {
+      "bodies": [
+        "Cut-Extrude2"
+      ],
+      "seconds": 0.32,
+      "per_body": {
+        "Cut-Extrude2": "its flat pattern can't be read: injected failure"
+      }
+    }
+  ],
+  "state_after_assembly": {
+    "documents": {
+      "sm_bracket.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_bracket.SLDPRT",
+        "modified": false,
+        "update_stamp": 178,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern1",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "Cut-Extrude2",
+            15327.788
+          ]
+        ]
+      },
+      "sm_channel.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_channel.SLDPRT",
+        "modified": false,
+        "update_stamp": 223,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern1",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "Cut-Extrude2",
+            53987.256
+          ]
+        ]
+      },
+      "sm_two_bodies.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_two_bodies.SLDPRT",
+        "modified": false,
+        "update_stamp": 255,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern1",
+            true
+          ],
+          [
+            "Flat-Pattern2",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "Edge-Flange1",
+            24920.575
+          ],
+          [
+            "Edge-Flange2",
+            30804.614
+          ]
+        ]
+      },
+      "flat_plate.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\flat_plate.SLDPRT",
+        "modified": false,
+        "update_stamp": 106,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [],
+        "bodies": [
+          [
+            "Boss-Extrude1",
+            117964.248
+          ]
+        ]
+      },
+      "member.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\member.SLDPRT",
+        "modified": false,
+        "update_stamp": 109,
+        "configuration": "Default<As Machined>",
+        "visible": false,
+        "flat_patterns": [],
+        "bodies": [
+          [
+            "Post",
+            424839.979
+          ]
+        ]
+      },
+      "sm_assembly.SLDASM": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_assembly.SLDASM",
+        "modified": false,
+        "update_stamp": 112,
+        "configuration": "Default",
+        "visible": false
+      }
+    },
+    "active": "sm_assembly.SLDASM",
+    "parts_open_visibly": true,
+    "copies_in_temp": []
+  },
+  "checks": {
+    "a: the tool succeeded": true,
+    "a: one bent plate, nothing skipped": true,
+    "a: blank 100 x 78.712 mm, 2 mm": true,
+    "a: one bend, 100 mm, 90°, R2": true,
+    "a: two Ø10 holes, true circles": true,
+    "a: never its own mirror image, exact outline": true,
+    "a: area 7714.159 mm² is the cut list's 7714.16": true,
+    "a: outline 357.425 mm is the cut list's 357.42": true,
+    "a: holes 62.832 mm long, 2 of them, as the cut list's 62.83 and 2": true,
+    "a: 1 bend(s), as the cut list's 1": true,
+    "a: thickness 2.0 is the cut list's 2": true,
+    "a: size [78.7124, 100.0] is the cut list's box [78.71, 100.0]": true,
+    "a: every document as it was, nothing left open or behind": true,
+    "a, unsaved: the blank has the third hole": true,
+    "a, unsaved: the part still modified, nothing else changed": true,
+    "b: one bent plate, nothing skipped": true,
+    "b: two bends, each 200 mm (the window's one whole), 90°, R2": true,
+    "b: the window is a hole of the blank, with the two holes": true,
+    "b: area 26993.628 mm² is the cut list's 26993.63": true,
+    "b: outline 674.850 mm is the cut list's 674.85": true,
+    "b: holes 136.257 mm long, 3 of them, as the cut list's 136.26 and 3": true,
+    "b: 2 bend(s), as the cut list's 2": true,
+    "b: thickness 2.0 is the cut list's 2": true,
+    "b: size [137.4248, 200.0] is the cut list's box [137.42, 200.0]": true,
+    "b: every document as it was, nothing left open or behind": true,
+    "c: two bent plates, nothing skipped": true,
+    "c: one 100 mm bend at 90°, R3; one 120 mm at 120°, R3": true,
+    "c (100 mm): its cut-list item is found": true,
+    "c (100 mm): area 8306.858 mm² is the cut list's 8306.86": true,
+    "c (100 mm): outline 366.137 mm is the cut list's 366.14": true,
+    "c (100 mm): holes 0.000 mm long, 0 of them, as the cut list's 0 and 0": true,
+    "c (100 mm): 1 bend(s), as the cut list's 1": true,
+    "c (100 mm): thickness 3.0 is the cut list's 3": true,
+    "c (100 mm): size [83.0686, 100.0] is the cut list's box [83.07, 100.0]": true,
+    "c (120 mm): its cut-list item is found": true,
+    "c (120 mm): area 10268.205 mm² is the cut list's 10268.2": true,
+    "c (120 mm): outline 411.137 mm is the cut list's 411.14": true,
+    "c (120 mm): holes 0.000 mm long, 0 of them, as the cut list's 0 and 0": true,
+    "c (120 mm): 1 bend(s), as the cut list's 1": true,
+    "c (120 mm): thickness 3.0 is the cut list's 3": true,
+    "c (120 mm): size [85.5684, 120.0] is the cut list's box [85.57, 120.0]": true,
+    "c: every document as it was, nothing left open or behind": true,
+    "d: the tool succeeded, nothing skipped": true,
+    "d: two bent plates: the bracket in 2 pieces, the channel in 1": true,
+    "d: the bracket's key as in its own part's export": true,
+    "d: the channel's key as in its own part's export": true,
+    "d: one member, in one piece": true,
+    "d: the member's code is its profile's Opus code, rhs-welded/80x60x2.7": true,
+    "d: the flat plate: no bends, a prism, its own part's key and outline": true,
+    "d: the flat plate's key is a flat plate's (no bends in it)": true,
+    "d: every document as it was, nothing left open or behind": true,
+    "e: the export still succeeds, the bent bodies skipped with why": true,
+    "e: every document as it was, the copy closed and deleted": true,
+    "SolidWorks hidden, no view drawn: no window on screen at any export": true
+  },
+  "passed": true
+}
