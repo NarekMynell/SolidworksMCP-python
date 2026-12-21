@@ -14,6 +14,7 @@ from .entity_refs import SolidWorksEntityIdsMixin
 from .equations import SolidWorksEquationsMixin
 from .feature_tree import SolidWorksFeatureTreeMixin
 from .features import SolidWorksFeaturesMixin
+from .flat_pattern import SolidWorksFlatPatternMixin
 from .io import SolidWorksIOMixin
 from .model_views import SolidWorksModelViewsMixin
 from .part_features import SolidWorksPartFeaturesMixin
@@ -54,6 +55,7 @@ __all__ = [
     "SolidWorksEquationsMixin",
     "SolidWorksFeatureTreeMixin",
     "SolidWorksFeaturesMixin",
+    "SolidWorksFlatPatternMixin",
     "SolidWorksIOMixin",
     "SolidWorksPartFeaturesMixin",
     "SolidWorksPointMarksMixin",

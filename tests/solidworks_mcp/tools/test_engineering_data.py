@@ -166,17 +166,55 @@ class TestEngineeringDataTools:
 
 @pytest.mark.asyncio
 async def test_export_flat_pattern_reports_the_written_file(
-    mcp_server, mock_adapter, mock_config
+    mcp_server, mock_adapter, mock_config, tmp_path
 ) -> None:
     await register_engineering_data_tools(mcp_server, mock_adapter, mock_config)
     await mock_adapter.create_part()
+    target = tmp_path / "out" / "flat.dxf"
 
     result = await (await _tool(mcp_server, "export_flat_pattern"))(
-        input_data=ExportFlatPatternInput(file_path="C:/out/flat.dxf")
+        input_data=ExportFlatPatternInput(file_path=str(target))
     )
 
     assert result["status"] == "success"
-    assert result["message"] == "Exported the flat pattern to C:/out/flat.dxf"
+    assert result["message"] == f"Exported the blank of Bracket1 to {target}"
+    assert result["written_this_run"] is True
+    assert result["data"]["source"] == "flat_pattern" and target.is_file()
+
+
+@pytest.mark.asyncio
+async def test_export_flat_pattern_passes_what_to_read_and_write(
+    mcp_server, mock_config
+) -> None:
+    asked: list[dict[str, Any]] = []
+
+    async def export_flat_pattern(params):
+        asked.append(params)
+        return AdapterResult(
+            status=AdapterResultStatus.SUCCESS,
+            data={"file_path": params["file_path"], "body": "Plate"},
+        )
+
+    adapter = SimpleNamespace(export_flat_pattern=export_flat_pattern)
+    await register_engineering_data_tools(mcp_server, adapter, mock_config)
+
+    await (await _tool(mcp_server, "export_flat_pattern"))(
+        {
+            "file_path": "C:/out/flat.dxf",
+            "component": "frame-1/bracket-1",
+            "body": "Plate",
+            "bend_lines": False,
+        }
+    )
+
+    assert asked == [
+        {
+            "file_path": "C:/out/flat.dxf",
+            "component": "frame-1/bracket-1",
+            "body": "Plate",
+            "bend_lines": False,
+        }
+    ]
 
 
 @pytest.mark.asyncio
@@ -222,8 +260,20 @@ async def test_export_flat_pattern_reports_the_written_file(
         ),
         (
             "export_flat_pattern",
+            {"file_path": "C:/out/flat.dwg"},
+            "create_part",
+            "invalid_input",
+        ),
+        (
+            "export_flat_pattern",
             {"file_path": "C:/out/flat.dxf"},
             "create_drawing",
+            "wrong_document_type",
+        ),
+        (
+            "export_flat_pattern",
+            {"file_path": "C:/out/flat.dxf", "component": "bracket-1"},
+            "create_part",
             "wrong_document_type",
         ),
     ],
@@ -331,6 +381,12 @@ async def test_docstrings_follow_the_tool_standard(
 
 
 def test_export_flat_pattern_input_refuses_other_formats() -> None:
-    with pytest.raises(ValueError, match=r"must end in \.dxf or \.dwg"):
-        ExportFlatPatternInput(file_path="flat.step")
-    assert ExportFlatPatternInput(file_path="FLAT.DWG").file_path == "FLAT.DWG"
+    for other in ("flat.step", "flat.dwg"):
+        with pytest.raises(ValueError, match=r"must end in \.dxf: export_flat_pattern"):
+            ExportFlatPatternInput(file_path=other)
+    taken = ExportFlatPatternInput(file_path="FLAT.DXF")
+    assert (taken.file_path, taken.bend_lines, taken.component) == (
+        "FLAT.DXF",
+        True,
+        None,
+    )

@@ -19,7 +19,7 @@ class EngineeringDataStub:
         ("list_available_materials", ("steel",)),
         ("get_custom_properties", ("Default",)),
         ("set_custom_property", ("PartNo", "P-1", "Default")),
-        ("export_flat_pattern", ("flat.dxf",)),
+        ("export_flat_pattern", ({"file_path": "flat.dxf"},)),
     ]
 
     def __init__(self) -> None:
@@ -59,8 +59,8 @@ class EngineeringDataStub:
     async def set_custom_property(self, name, value, configuration=None):
         return self._record("set_custom_property", name, value, configuration)
 
-    async def export_flat_pattern(self, file_path):
-        return self._record("export_flat_pattern", file_path)
+    async def export_flat_pattern(self, params):
+        return self._record("export_flat_pattern", params)
 
 
 async def exercise_engineering_data(wrapped: Any) -> None:
@@ -73,6 +73,6 @@ async def exercise_engineering_data(wrapped: Any) -> None:
         await wrapped.list_available_materials("steel"),
         await wrapped.get_custom_properties("Default"),
         await wrapped.set_custom_property("PartNo", "P-1", "Default"),
-        await wrapped.export_flat_pattern("flat.dxf"),
+        await wrapped.export_flat_pattern({"file_path": "flat.dxf"}),
     ]
     assert all(r.is_success for r in results), [r.error for r in results]

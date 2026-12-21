@@ -1773,7 +1773,8 @@ Seen live on SolidWorks 2025 SP4 (`export_web_model`'s bent plates,
   bend lines on layer 0 beside the outline. In a SolidWorks whose windows are
   hidden (as a PC agent's guard keeps them) it threw `RPC_E_SERVERFAULT`
   ("The server threw an exception") on a flattened part, and the next calls
-  failed: `export_flat_pattern`'s live test passes only with SolidWorks shown.
+  failed: `export_flat_pattern`, which ran it, passed its live test only with
+  SolidWorks shown.
 - **A copy is untouched by both:** `IModelDoc2::SaveAs3(path, 0,
   swSaveAsOptions_Silent | swSaveAsOptions_Copy)` writes the part as it
   stands in memory (unsaved changes too, a never-saved part too) and leaves
@@ -1802,3 +1803,11 @@ Seen live on SolidWorks 2025 SP4 (`export_web_model`'s bent plates,
 - **`/embed`:** a SolidWorks started with `/embed` shows its window once it
   has started, and `ISldWorks.Visible = False` doesn't hide it; a PC
   agent's guard hides its windows (the live test does the same).
+
+**Fix:** `export_web_model` and `export_flat_pattern` don't call
+`ExportToDWG2`: they read each blank from the copy, and `export_flat_pattern`
+writes the DXF itself (`adapters/solidworks/dxf_writer.py`: R12, cuts on
+layer 0, bend lines on `BEND_UP` and `BEND_DOWN`), in a hidden SolidWorks
+too, for a component that isn't the active document too
+(`docs/proofs/export-flat-pattern.json`). `export_plate_dxfs` still runs
+`ExportToDWG2` on a weldment plate's selected face, not checked hidden.

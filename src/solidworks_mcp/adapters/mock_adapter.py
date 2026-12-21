@@ -5250,20 +5250,44 @@ class MockSolidWorksAdapter(
         )
 
     async def export_flat_pattern(
-        self, file_path: str
+        self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:
-        """Mock flat-pattern export: validates the target, writes nothing."""
-        guard = self._mock_doc_error({"Part"}, "export_flat_pattern")
+        """Mock the blank's DXF: :func:`~.solidworks.flat_pattern.sample_flat_pattern`'s.
+
+        Args:
+            params (dict[str, Any]): ``file_path`` (a .dxf); ``component`` asks
+                for an active assembly; ``bend_lines`` false leaves them out.
+
+        Returns:
+            AdapterResult[dict[str, Any]]: The file and what it holds.
+        """
+        component = str(params.get("component") or "") or None
+        guard = self._mock_doc_error(
+            {"Assembly"} if component else {"Part"}, "export_flat_pattern"
+        )
         if guard is not None:
             return guard
-        if not file_path.lower().endswith((".dxf", ".dwg")):
+        target = os.path.abspath(str(params["file_path"]))
+        if not target.lower().endswith(".dxf"):
             return AdapterResult(
-                status=AdapterResultStatus.ERROR,
-                error="file_path must end in .dxf or .dwg",
+                status=AdapterResultStatus.ERROR, error="file_path must end in .dxf"
             )
+        from .solidworks.flat_pattern import sample_flat_pattern, write_file
+
+        data, summary = sample_flat_pattern(params.get("bend_lines", True) is not False)
+        write_file(target, data)
+        found: dict[str, Any] = {
+            "file_path": target,
+            "size_bytes": len(data),
+            "configuration": "Default",
+        }
+        if component:
+            found["component"] = component
         return AdapterResult(
             status=AdapterResultStatus.SUCCESS,
-            data={"file_path": file_path, "size_bytes": 0, "mock": True},
+            data={**found, **summary},
+            execution_time=0.05,
+            metadata={"mock": True},
         )
 
     async def insert_model_dimensions(

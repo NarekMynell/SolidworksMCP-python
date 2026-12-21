@@ -3230,13 +3230,13 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
 
     async def export_flat_pattern(
         self,
-        file_path: str,
+        params: dict[str, Any],
     ) -> AdapterResult[dict[str, Any]]:
-        """Export the active sheet-metal part's flat pattern through circuit breaker."""
+        """Write a part's flat blank as a DXF through circuit breaker."""
         return await self._execute_with_circuit_breaker(
             "export_flat_pattern",
-            lambda: self.adapter.export_flat_pattern(file_path),
-            input_dict={"file_path": file_path},
+            lambda: self.adapter.export_flat_pattern(params),
+            input_dict={"params": params},
         )
 
     async def insert_model_dimensions(

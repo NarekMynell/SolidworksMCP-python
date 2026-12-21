@@ -74,7 +74,7 @@ async def test_measure_entities_takes_one_or_two_specs(part, entities) -> None:
     [
         ("measure_entities", (["Edge<1>"],)),
         ("get_material", ()),
-        ("export_flat_pattern", ("flat.dxf",)),
+        ("export_flat_pattern", ({"file_path": "flat.dxf"},)),
     ],
 )
 async def test_part_tools_need_an_active_document(method, args) -> None:
@@ -97,12 +97,35 @@ async def test_set_custom_property_needs_a_document_and_a_name(part) -> None:
 
 
 @pytest.mark.asyncio
-async def test_export_flat_pattern_validates_the_extension(part) -> None:
-    bad = await part.export_flat_pattern("flat.pdf")
-    good = await part.export_flat_pattern("flat.dxf")
+async def test_export_flat_pattern_writes_the_sample_blank(part, tmp_path) -> None:
+    """The mock writes the sample bracket's DXF, as the real adapter writes a blank."""
+    bad = await part.export_flat_pattern({"file_path": str(tmp_path / "flat.dwg")})
+    good = await part.export_flat_pattern({"file_path": str(tmp_path / "flat.dxf")})
+    laser = await part.export_flat_pattern(
+        {"file_path": str(tmp_path / "laser.dxf"), "bend_lines": False}
+    )
 
-    assert bad.error == "file_path must end in .dxf or .dwg"
-    assert good.data == {"file_path": "flat.dxf", "size_bytes": 0, "mock": True}
+    assert bad.error == "file_path must end in .dxf"
+    assert good.data["size_bytes"] == (tmp_path / "flat.dxf").stat().st_size
+    assert good.data["bends"] == [
+        {"length": 100.0, "angle": 90.0, "radius": 2.0, "direction": "down"}
+    ]
+    assert good.data["layers"] == ["0", "BEND_DOWN", "BEND_NOTES"]
+    assert laser.data["layers"] == ["0"] and good.metadata == {"mock": True}
+
+
+@pytest.mark.asyncio
+async def test_export_flat_pattern_of_a_component_needs_an_assembly(
+    part, tmp_path
+) -> None:
+    target = {"file_path": str(tmp_path / "flat.dxf"), "component": "bracket-1"}
+    refused = await part.export_flat_pattern(target)
+    assert (await part.create_assembly()).is_success
+
+    result = await part.export_flat_pattern(target)
+
+    assert refused.error == "export_flat_pattern needs an active assembly document"
+    assert result.data["component"] == "bracket-1"
 
 
 @pytest.mark.asyncio

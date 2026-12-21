@@ -3455,8 +3455,9 @@ async def register_modeling_tools(
         """Flatten a sheet-metal part to its blank, or fold it back, and measure it.
 
         Flattened, `bounding_box_mm` is the blank to cut: check it against the
-        part's size and the bend allowance before `export_flat_pattern` writes the
-        DXF. Fold it back before adding more features. Needs: a sheet-metal part.
+        part's size and the bend allowance (`export_flat_pattern` writes the DXF,
+        flat or folded). Fold it back before adding more features. Needs: a
+        sheet-metal part.
         Changes: unsuppresses (flat) or suppresses (folded) the Flat-Pattern
         feature. Returns: `flat`, `feature` and `bounding_box_mm`.
 

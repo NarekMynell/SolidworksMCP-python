@@ -489,6 +489,66 @@ def is_prism(faces: list[FaceRead], normal: Vector) -> bool:
     return parallel == 2
 
 
+@dataclass(frozen=True)
+class FlatPlate:
+    """A flat plate's outline, read from its largest flat face.
+
+    Attributes:
+        outer: Its outline, mm, seen from outside the body.
+        holes: Its holes, likewise.
+        approx: Whether a curve other than a line or circle was tessellated.
+        thickness: Its thickness, m.
+        mirror: Whether it is a straight prism (its mirror image the same piece).
+        face_area: The face's area as SolidWorks gives it, m².
+    """
+
+    outer: po.Loop
+    holes: list[po.Loop]
+    approx: bool
+    thickness: float
+    mirror: bool
+    face_area: float
+
+
+def read_flat_plate(adapter: Any, body: Any, faces: list[FaceRead]) -> FlatPlate | str:
+    """A body's outline when it is a flat plate, else why it isn't one.
+
+    A flat plate is as thick everywhere as its volume over its largest flat
+    face (:func:`~.weldment_plates._flat_thickness`); that face's loops are its
+    outline and holes. A straight prism's outline area times its thickness
+    must also be its volume.
+
+    Args:
+        adapter: The connected adapter.
+        body: The ``IBody2``.
+        faces: Its faces with their surfaces (:func:`read_body`).
+
+    Returns:
+        FlatPlate | str: The plate, or the reason.
+    """
+    planes = [face for face in faces if face.kind == _PLANE and face.area > 0.0]
+    volume = _volume(adapter, body)
+    if not planes or volume is None:
+        return "no flat face"
+    largest = max(planes, key=lambda face: face.area)
+    thickness_m, why = _flat_thickness(
+        adapter, body, (largest.area, largest.face), volume
+    )
+    if why:
+        return why
+    try:
+        outer, holes, approx, normal = face_outline(adapter, largest)
+    except (ValueError, IndexError, ZeroDivisionError) as error:
+        return f"its outline can't be read: {error}"
+    mirror = is_prism(faces, normal)
+    area = abs(po.loop_area(outer)) - sum(abs(po.loop_area(hole)) for hole in holes)
+    share = VOLUME_SHARE_APPROX if approx else VOLUME_SHARE
+    if mirror and abs(area * 1e-6 * thickness_m - volume) > share * volume:
+        # A straight prism's volume is its outline's area times its thickness.
+        return f"its outline ({area:.1f} mm2) times its thickness is not its volume"
+    return FlatPlate(outer, holes, approx, thickness_m, mirror, largest.area)
+
+
 # ---------------------------------------------------------------------- meshes and colours
 
 
@@ -517,16 +577,21 @@ def add_triangles(
 
 
 def read_body(
-    adapter: Any, body: Any, surfaces: bool
+    adapter: Any, body: Any, surfaces: bool, triangles: bool = True
 ) -> tuple[list[float], list[float], list[FaceRead]]:
     """A body's triangles as SolidWorks draws them (m, the part's axes) and their
-    normals, and, when ``surfaces``, each face's surface: one pass over its faces."""
+    normals, unless not ``triangles``, and, when ``surfaces``, each face's surface:
+    one pass over its faces."""
     positions: list[float] = []
     normals: list[float] = []
     faces: list[FaceRead] = []
     for raw in as_list(body.GetFaces()):
         face = _members(raw, _FACE)
-        corners = [float(v) for v in as_list(face.GetTessTriangles(True))]
+        corners = (
+            [float(v) for v in as_list(face.GetTessTriangles(True))]
+            if triangles
+            else []
+        )
         shading = [float(v) for v in as_list(face.GetTessNorms())] if corners else []
         if corners and len(shading) == len(corners):
             add_triangles(positions, normals, corners, shading)
@@ -1136,39 +1201,17 @@ class Export:
         material: str,
     ) -> None:
         """Make ``info`` a plate's piece when the body is a flat plate, else say why not."""
-        planes = [face for face in faces if face.kind == _PLANE and face.area > 0.0]
-        volume = _volume(self.adapter, body)
-        if not planes or volume is None:
-            info.reason = "no flat face"
+        read = read_flat_plate(self.adapter, body, faces)
+        if isinstance(read, str):
+            info.reason = read
             return
-        largest = max(planes, key=lambda face: face.area)
-        thickness_m, why = _flat_thickness(
-            self.adapter, body, (largest.area, largest.face), volume
-        )
-        if why:
-            info.reason = why
-            return
-        try:
-            outer, holes, approx, normal = face_outline(self.adapter, largest)
-        except (ValueError, IndexError, ZeroDivisionError) as error:
-            info.reason = f"its outline can't be read: {error}"
-            return
-        mirror = is_prism(faces, normal)
-        area = abs(po.loop_area(outer)) - sum(abs(po.loop_area(hole)) for hole in holes)
-        share = VOLUME_SHARE_APPROX if approx else VOLUME_SHARE
-        if mirror and abs(area * 1e-6 * thickness_m - volume) > share * volume:
-            # A straight prism's volume is its outline's area times its thickness.
-            info.reason = (
-                f"its outline ({area:.1f} mm2) times its thickness is not its volume"
-            )
-            return
-        thickness = round(thickness_m * 1000.0, 2)
-        form = po.canonical(outer, holes, mirror)
+        thickness = round(read.thickness * 1000.0, 2)
+        form = po.canonical(read.outer, read.holes, read.mirror)
         key = po.plate_key(form, thickness, material)
         plate = self.plates.get(key)
         if plate is None:
             plate = self.plates[key] = Plate(
-                key, form, thickness, material, mirror, approx
+                key, form, thickness, material, read.mirror, read.approx
             )
         self._piece(plate, info, item)
 

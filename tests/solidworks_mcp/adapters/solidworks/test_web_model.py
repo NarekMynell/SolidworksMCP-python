@@ -103,6 +103,118 @@ def test_a_side_that_differs_makes_it_no_prism(extra: wm.FaceRead) -> None:
     assert not wm.is_prism([_plane(UP, 9.0), _plane(DOWN, 9.0), *SIDES, extra], UP)
 
 
+#: A 100 x 50 plate's outline and a Ø10 hole (mm).
+PLATE = [(0.0, 0.0, 0.0), (100.0, 0.0, 0.0), (100.0, 50.0, 0.0), (0.0, 50.0, 0.0)]
+PLATE_HOLE = [(55.0, 25.0, 1.0), (45.0, 25.0, 1.0)]
+#: Its volume at 5 mm (m3): the outline's area less the hole's, times 5 mm.
+PLATE_VOLUME = (5000.0 - 25.0 * math.pi) * 5e-9
+
+
+@pytest.fixture
+def plate_faces(monkeypatch: pytest.MonkeyPatch) -> list[wm.FaceRead]:
+    """A 5 mm plate's faces, its volume, thickness and outline as SolidWorks gives them."""
+    monkeypatch.setattr(wm, "_volume", lambda adapter, body: PLATE_VOLUME)
+    monkeypatch.setattr(
+        wm, "_flat_thickness", lambda adapter, body, face, volume: (0.005, "")
+    )
+    monkeypatch.setattr(
+        wm,
+        "face_outline",
+        lambda adapter, read: (PLATE, [PLATE_HOLE], False, read.normal),
+    )
+    # The faces across the plate are the largest (m2, any size above the sides').
+    return [_plane(UP, 9.0), _plane(DOWN, 9.0), *SIDES, _cylinder(UP)]
+
+
+def test_a_flat_plate_is_read_from_its_largest_face(
+    plate_faces: list[wm.FaceRead],
+) -> None:
+    read = wm.read_flat_plate(None, "body", plate_faces)
+
+    assert isinstance(read, wm.FlatPlate)
+    assert (read.outer, read.holes, read.thickness) == (PLATE, [PLATE_HOLE], 0.005)
+    assert (read.mirror, read.approx, read.face_area) == (True, False, 9.0)
+
+
+def test_a_body_that_is_no_flat_plate_says_why(
+    monkeypatch: pytest.MonkeyPatch, plate_faces: list[wm.FaceRead]
+) -> None:
+    assert wm.read_flat_plate(None, "body", SIDES[:0]) == "no flat face"
+    monkeypatch.setattr(wm, "_volume", lambda adapter, body: PLATE_VOLUME * 1.01)
+    assert wm.read_flat_plate(None, "body", plate_faces) == (
+        "its outline (4921.5 mm2) times its thickness is not its volume"
+    )
+    monkeypatch.setattr(
+        wm, "_flat_thickness", lambda adapter, body, face, volume: (0.005, "not flat")
+    )
+    assert wm.read_flat_plate(None, "body", plate_faces) == "not flat"
+
+
+def test_a_plate_whose_outline_can_t_be_read_says_why(
+    monkeypatch: pytest.MonkeyPatch, plate_faces: list[wm.FaceRead]
+) -> None:
+    def broken(adapter: Any, read: Any) -> Any:
+        raise ValueError("its edges don't close")
+
+    monkeypatch.setattr(wm, "face_outline", broken)
+    assert wm.read_flat_plate(None, "body", plate_faces) == (
+        "its outline can't be read: its edges don't close"
+    )
+
+
+def test_a_flat_plate_becomes_a_plate_of_the_export(
+    plate_faces: list[wm.FaceRead],
+) -> None:
+    export = wm.Export(adapter=None)
+    piece = wm.BodyRead("Plate1", [], [], True, None)
+    block = wm.BodyRead("Block1", [], [], True, None)
+
+    export._plate(
+        "body", plate_faces, piece, {"mark": "P-1", "description": ""}, "S235"
+    )
+    export._plate("body", [], block, None, "S235")
+
+    (plate,) = export.plates.values()
+    assert (piece.kind, piece.key, plate.thickness, plate.mirror) == (
+        "plate",
+        plate.key,
+        5.0,
+        True,
+    )
+    assert plate.marks == ["P-1"] and block.reason == "no flat face"
+
+
+def test_a_body_s_surfaces_are_read_without_its_triangles() -> None:
+    class Face:
+        Normal = (0.0, 0.0, 1.0)
+
+        def GetTessTriangles(self, _no_slivers: bool) -> list[float]:  # noqa: N802
+            raise AssertionError("tessellated")
+
+        def GetSurface(self) -> Any:  # noqa: N802
+            return SimpleNamespace(Identity=lambda: wm._PLANE)
+
+        def GetArea(self) -> float:  # noqa: N802
+            return 0.01
+
+    body = SimpleNamespace(GetFaces=lambda: [Face()])
+
+    positions, normals, faces = wm.read_body(_Attempts(), body, True, triangles=False)
+
+    assert (positions, normals) == ([], [])
+    assert [(f.kind, f.area, f.normal) for f in faces] == [(wm._PLANE, 0.01, UP)]
+
+
+class _Attempts:
+    """An adapter's ``_attempt``: the call's value, else the default."""
+
+    def _attempt(self, operation: Any, default: Any = None) -> Any:
+        try:
+            return operation()
+        except Exception:
+            return default
+
+
 def test_triangles_are_turned_to_face_their_normals() -> None:
     positions: list[float] = []
     normals: list[float] = []

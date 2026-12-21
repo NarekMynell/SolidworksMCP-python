@@ -693,7 +693,7 @@ Sketch a line across a face (`create_sketch` with `face_point`, then `add_line`)
 
 Flatten a sheet-metal part to its blank, or fold it back, and measure it.
 
-Flattened, `bounding_box_mm` is the blank to cut: a 100 x 60 x 2 mm plate with a 20 mm flange (2 mm radius, K 0.5) flattens to 100 x 78.71 mm. Then `export_flat_pattern` writes the DXF. Fold it back before adding more features.
+Flattened, `bounding_box_mm` is the blank to cut: a 100 x 60 x 2 mm plate with a 20 mm flange (2 mm radius, K 0.5) flattens to 100 x 78.71 mm. `export_flat_pattern` writes the DXF, flat or folded. Fold it back before adding more features.
 
 **Prerequisite:** A sheet-metal part.
 

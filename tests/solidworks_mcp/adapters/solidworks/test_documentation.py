@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -835,126 +834,28 @@ async def test_custom_properties_need_an_active_model() -> None:
     assert (await _Harness().set_custom_property("A", "b")).error == "No active model"
 
 
-# ---- export_flat_pattern -----------------------------------------------------
+# ---- the largest flat face (export_plate_dxfs' plates) -----------------------
 
 
-def _face(area: float, planar: bool = True, selects: bool = True) -> SimpleNamespace:
-    """A body face: its area (m2), whether it is planar, and a Select4."""
-    face = SimpleNamespace(
+def _face(area: float, planar: bool = True) -> SimpleNamespace:
+    """A body face: its area (m2) and whether it is planar."""
+    return SimpleNamespace(
         GetArea=lambda: area,
         GetSurface=lambda: SimpleNamespace(IsPlane=lambda: planar),
-        selected=False,
     )
 
-    def select(_append, _data):
-        face.selected = selects
-        return selects
 
-    face.Select4 = select
-    return face
-
-
-def _sheet_metal_part(
-    sheet_metal: bool, writes: bool = True, faces: tuple = (), bodies: int = 1
-) -> SimpleNamespace:
-    def export(out, *args):
-        part.exported = args
-        if writes:
-            Path(out).write_bytes(b"0\nSECTION\n")
-        return writes
-
-    body = SimpleNamespace(IsSheetMetal=lambda: sheet_metal, GetFaces=lambda: faces)
-    part = SimpleNamespace(
-        GetType=lambda: 1,
-        GetBodies2=lambda _kind, _visible: (body,) * bodies,
-        GetPathName=lambda: "C:/parts/bracket.sldprt",
-        ExportToDWG2=export,
-        ClearSelection2=lambda _all: None,
-        exported=None,
-    )
-    return part
-
-
-@pytest.mark.asyncio
-async def test_export_flat_pattern_writes_the_file(tmp_path) -> None:
-    out = tmp_path / "flat" / "bracket.dxf"
-    part = _sheet_metal_part(True)
-
-    result = await _Harness(part).export_flat_pattern(str(out))
-
-    assert result.data == {
-        "file_path": str(out),
-        "size_bytes": os.path.getsize(out),
-        "source": "flat_pattern",
-    }
-    assert part.exported[1:] == (1, True, None, False, False, 1, None)
-
-
-@pytest.mark.asyncio
-async def test_a_plain_plate_exports_its_largest_flat_face(tmp_path) -> None:
-    """A base plate made by extruding a sketch has no flat pattern; its biggest
-    flat face carries the outline and holes (exactly four lines and four
-    circles for a 250 mm plate, live)."""
+def test_a_plate_s_largest_flat_face_carries_its_outline() -> None:
+    """A base plate's biggest flat face: the one export_plate_dxfs cuts."""
     edge, top, hole = _face(0.00375), _face(0.0614821), _face(0.0085, planar=False)
-    part = _sheet_metal_part(False, faces=(edge, hole, top))
+    body = SimpleNamespace(GetFaces=lambda: (edge, hole, top))
 
-    result = await _Harness(part).export_flat_pattern(str(tmp_path / "plate.dxf"))
-
-    assert result.data["source"] == "face"
-    assert result.data["face_area_mm2"] == 61482.1
-    assert top.selected and not edge.selected and not hole.selected
-    assert part.exported[1:] == (2, True, None, False, False, 0, None)
+    assert _Harness()._largest_flat_face(body) == (0.0614821, top)
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("faces", "bodies", "message"),
-    [
-        ((), 2, "has 2 solid bodies and none is sheet metal"),
-        ((_face(0.01, planar=False),), 1, "no sheet-metal body and no flat face"),
-        ((_face(0.01, selects=False),), 1, "flat face could not be selected"),
-    ],
-)
-async def test_a_part_with_no_blank_to_export(tmp_path, faces, bodies, message) -> None:
-    part = _sheet_metal_part(False, faces=faces, bodies=bodies)
-
-    result = await _Harness(part).export_flat_pattern(str(tmp_path / "x.dxf"))
-
-    assert message in result.error
-    assert part.exported is None
-
-
-@pytest.mark.asyncio
-async def test_export_flat_pattern_needs_the_part_saved(tmp_path) -> None:
-    """ExportToDWG2 reads the part from its file (seen live)."""
-    part = _sheet_metal_part(True)
-    part.GetPathName = lambda: ""
-
-    result = await _Harness(part).export_flat_pattern(str(tmp_path / "x.dxf"))
-
-    assert "never been saved; save it with save_file" in result.error
-
-
-@pytest.mark.asyncio
-async def test_export_flat_pattern_reports_a_failed_export(tmp_path) -> None:
-    result = await _Harness(_sheet_metal_part(True, writes=False)).export_flat_pattern(
-        str(tmp_path / "x.dwg")
-    )
-    assert "ExportToDWG2 did not write" in result.error
-
-
-@pytest.mark.asyncio
-async def test_export_flat_pattern_needs_dxf_or_dwg(tmp_path) -> None:
-    result = await _Harness(_sheet_metal_part(True)).export_flat_pattern(
-        str(tmp_path / "x.pdf")
-    )
-    assert result.error == "file_path must end in .dxf or .dwg"
-
-
-@pytest.mark.asyncio
-async def test_export_flat_pattern_guard(tmp_path) -> None:
-    result = await _Harness().export_flat_pattern(str(tmp_path / "x.dxf"))
-    assert result.error == "No active model"
+def test_a_body_without_a_flat_face_has_none() -> None:
+    body = SimpleNamespace(GetFaces=lambda: (_face(0.01, planar=False),))
+    assert _Harness()._largest_flat_face(body) is None
 
 
 # ---- the author's helper tests (moved from tests/solidworks_mcp/tools) ----

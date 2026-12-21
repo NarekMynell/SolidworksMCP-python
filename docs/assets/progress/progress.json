@@ -944,7 +944,7 @@
     "family": "engineering_data",
     "level": "stable",
     "reason": "",
-    "summary": "Export the active part's cutting blank to DXF or DWG, for a laser, plasma or waterjet table.",
+    "summary": "Write a part's flat blank as a DXF, for a laser, plasma or waterjet table and a press brake.",
     "checked_on": [
      "2025 SP4.0"
     ]

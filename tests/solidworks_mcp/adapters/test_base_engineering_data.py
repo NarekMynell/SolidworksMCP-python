@@ -14,7 +14,7 @@ _CALLS = {
     "list_available_materials": (),
     "get_custom_properties": (),
     "set_custom_property": ("PartNo", "P-1"),
-    "export_flat_pattern": ("flat.dxf",),
+    "export_flat_pattern": ({"file_path": "flat.dxf"},),
 }
 
 

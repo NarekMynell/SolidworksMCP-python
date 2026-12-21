@@ -178,24 +178,27 @@ Create or overwrite one text custom property on the active document, e.g. PartNo
 
 ### `export_flat_pattern`
 
-Export the active part's cutting blank to DXF or DWG, for a laser, plasma or waterjet table.
+Write a part's flat blank as a DXF, for a laser, plasma or waterjet table and a press brake.
 Its reply also carries `written_this_run` and `size_bytes`, as the
 [exports](export.md) do.
 
-**Prerequisite:** An open part, saved once
+**Prerequisite:** An open part, or an assembly with `component`
 
-**SolidWorks automation note:** A sheet-metal part gives its flat pattern (`IPartDoc.ExportToDWG2` with `swExportToDWG_ExportSheetMetal`, the outline only). A plain plate of one body, such as a base plate extruded from a sketch, has no flat pattern: its largest planar face is selected and exported with `swExportToDWG_ExportSelectedFacesOrLoops`, its outline and holes at 1:1. A part of several bodies, none sheet metal, is refused. `ExportToDWG2` needs SolidWorks shown: in one whose windows are hidden (a PC agent's) it threw "The server threw an exception" on a sheet-metal part, seen live on 2025 SP4 ([COM pitfall #57](../../agents/com-api-pitfalls.md#57-a-sheet-metal-parts-blank-flattening-it-modifies-it-read-a-copy)); `export_web_model` reads a sheet-metal part's blank without it.
+**SolidWorks automation note:** The server reads the blank and writes the file itself; SolidWorks exports nothing. A sheet-metal body's blank is its own flat pattern, read as `export_web_model` reads a bent plate ([export](export.md#export_web_model)): from a copy of the part saved as it stands in memory (`IModelDoc2::SaveAs3` with `swSaveAsOptions_Copy`), opened unseen and read-only, that body's flat pattern unsuppressed alone, the copy closed and deleted on every path. Any other body must be a flat plate (as thick everywhere as its volume over its largest flat face): that face's loops are its outline and holes. Edges are read exactly: lines by their ends, circles as true arcs, other curves to 0.01 mm (`approx`). The blank is laid in its canonical pose (the smallest box round it, the long side along x, the corner at the origin), the pose the web model's manifest gives the same plate, and written as DXF R12 in millimetres: every cut a closed contour on layer `0` and nothing else there (a full circle a `CIRCLE`, any other loop a closed `POLYLINE` whose vertices carry their arcs as bulges), the holes before the outline. With `bend_lines` (the default), each bend line is a `LINE` from one end to the other on `BEND_UP` (the sheet bends toward the viewer) or `BEND_DOWN`, its XDATA under the application `SOLIDWORKS_MCP` holding `UP` or `DOWN`, the bend angle in degrees and the inner radius in mm, with a note beside it on `BEND_NOTES` (`UP 90° R2`); `bend_lines: false` leaves only layer `0`, a laser's file. Nothing is selected, flattened, activated or shown, so every open document keeps its path, title, modified state and active document, and it works in a hidden SolidWorks, a component that isn't the active document too. Until 2026-12-21 the tool ran `IPartDoc::ExportToDWG2`, which left the part modified, refused a component, failed with forward slashes in its paths and, in a SolidWorks whose windows are hidden, threw "The server threw an exception" and broke the calls after it ([COM pitfall #57](../../agents/com-api-pitfalls.md#57-a-sheet-metal-parts-blank-flattening-it-modifies-it-read-a-copy)); it wrote DWG too, which only SolidWorks' export writes. The reply's `data`: `file_path`, `size_bytes`, `body`, `configuration` (and `component`), `source` (`flat_pattern` or `face`, with `face_area_mm2`), `thickness_mm`, `size_mm`, `area_mm2`, `outline_mm` and `holes_mm` (the cut lengths a sheet-metal cut list calls Cutting Length-Outer and -Inner), `holes`, `bends` (`length`, `angle`, `radius`, `direction`), `layers` and `approx`.
 
 **Parameters:**
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `file_path` | `str` | ✅ | `` | Output path ending in .dxf or .dwg |
+| `file_path` | `str` | ✅ | `` | Output path ending in .dxf; a file already there is replaced |
+| `component` | `str?` | — | `None` | A component of the active assembly, as `list_components` names it (`bracket-1`, or `frame-1/bracket-1` inside a sub-assembly): its part's blank, in the configuration the assembly uses |
+| `body` | `str?` | — | `None` | The body to export, as `list_bodies` names it; needed when the part has more than one |
+| `bend_lines` | `bool` | — | `true` | `false` leaves the bend lines and notes out: only the cuts, on layer `0` |
 
 **Sample call:**
 
 ```json
-{"file_path": "C:\\Temp\\mcp_demo\\bracket.dxf"}
+{"file_path": "C:\\Temp\\mcp_demo\\bracket.dxf", "bend_lines": false}
 ```
 
 ---

@@ -2828,12 +2828,12 @@ class ConnectionPoolAdapter(SolidWorksAdapter):
 
     async def export_flat_pattern(
         self,
-        file_path: str,
+        params: dict[str, Any],
     ) -> AdapterResult[dict[str, Any]]:
-        """Export the active sheet-metal part's flat pattern using pool."""
+        """Write a part's flat blank as a DXF using pool."""
         return await self._execute_with_pool(
             "export_flat_pattern",
-            lambda adapter: adapter.export_flat_pattern(file_path),
+            lambda adapter: adapter.export_flat_pattern(params),
         )
 
     async def insert_model_dimensions(

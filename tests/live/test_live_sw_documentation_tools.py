@@ -9,7 +9,8 @@ each proven state during a demo.
 The author verified these on SolidWorks 2025; they are the sign-off on 2026.
 ``export_flat_pattern`` is checked both ways: a plain block gives its largest
 flat face, and a copy of the "Simple Sheet Metal Part" sample SolidWorks
-installs gives its flat pattern (skipped when the samples are not installed).
+installs gives its flat pattern (skipped when the samples are not installed);
+``test_live_sw_export_flat_pattern.py`` checks its blanks against cut lists.
 
 The drawing-dimension tools (from the same PR) are checked on a drawing of the
 same block: each model dimension shown once, then laid out with no overlaps.
@@ -20,10 +21,11 @@ Collected only with ``SOLIDWORKS_MCP_RUN_REAL_INTEGRATION=1`` on Windows (see
 
 from __future__ import annotations
 
+import glob
 import shutil
-from pathlib import Path
 from typing import Any
 
+import ezdxf
 import pytest
 
 from tests.live.evidence import evidence
@@ -145,42 +147,47 @@ async def test_dimensions_list_and_measure(scratch):
 async def test_export_flat_pattern_draws_a_plain_plate(scratch, tmp_path):
     """A part of one body that isn't sheet metal (a plate extruded from a
     sketch, as agents model base plates) gives its largest flat face: the
-    30 x 30 mm face of the block, four lines at 1:1. Unsaved, it is refused."""
+    30 x 30 mm face of the block, one closed outline at 1:1. The part needn't
+    be saved: the face is read, not exported by SolidWorks."""
     adapter = scratch.adapter
     await _block(adapter)
     tools = await _tools(adapter)
     target = tmp_path / "flat.dxf"
 
-    unsaved = await tools["export_flat_pattern"]({"file_path": str(target)})
-    part = tmp_path / "block.sldprt"
-    assert (await adapter.save_file(str(part))).is_success
-    scratch.written_files.append(str(part))
     result = await tools["export_flat_pattern"]({"file_path": str(target)})
-    evidence("export_flat_pattern on a plain block", result)
+    evidence("export_flat_pattern on a plain block, never saved", result)
 
-    assert "never been saved" in unsaved["message"]
     assert result["status"] == "success", result
     assert result["data"]["source"] == "face"
     assert result["data"]["face_area_mm2"] == pytest.approx(900.0)
-    entities = [x.strip() for x in target.read_text(encoding="latin-1").split("\n")]
-    assert entities.count("LINE") == 4 and entities.count("CIRCLE") == 0
+    assert result["data"]["thickness_mm"] == pytest.approx(15.0)
+    (outline,) = ezdxf.readfile(target).modelspace()
+    assert (outline.dxftype(), outline.dxf.layer, outline.is_closed) == (
+        "POLYLINE",
+        "0",
+        True,
+    )
+    assert len(list(outline.vertices)) == 4
 
 
-_SHEET_METAL_SAMPLE = Path(
-    r"C:\Users\Public\Documents\SOLIDWORKS\SOLIDWORKS 2026\samples\learn"
-    r"\Sheet Metal\Simple Sheet Metal Part.SLDPRT"
+#: SolidWorks' own sheet-metal sample, of whichever release is installed.
+_SHEET_METAL_SAMPLES = sorted(
+    glob.glob(
+        r"C:\Users\Public\Documents\SOLIDWORKS\SOLIDWORKS 20*\samples\learn"
+        r"\Sheet Metal\Simple Sheet Metal Part.SLDPRT"
+    )
 )
 
 
 @pytest.mark.asyncio
 async def test_export_flat_pattern_writes_a_dxf(scratch, tmp_path):
     """A real sheet-metal part's flat pattern is written as a DXF."""
-    if not _SHEET_METAL_SAMPLE.exists():
-        pytest.skip(f"SolidWorks sample not installed: {_SHEET_METAL_SAMPLE}")
+    if not _SHEET_METAL_SAMPLES:
+        pytest.skip("SolidWorks' Simple Sheet Metal Part sample is not installed")
     adapter = scratch.adapter
     # Work on a copy: the shared sample is never opened for writing.
     part = tmp_path / "sheet_metal_copy.SLDPRT"
-    shutil.copyfile(_SHEET_METAL_SAMPLE, part)
+    shutil.copyfile(_SHEET_METAL_SAMPLES[-1], part)
     scratch.written_files.append(str(part))
     opened = await adapter.open_model(str(part))
     assert opened.is_success, opened.error
@@ -192,10 +199,12 @@ async def test_export_flat_pattern_writes_a_dxf(scratch, tmp_path):
 
     assert result["status"] == "success", result
     assert target.exists() and target.stat().st_size > 0
-    text = target.read_text(encoding="latin-1")
-    sections = [s for s in ("HEADER", "ENTITIES", "EOF") if s in text]
-    evidence("DXF sections written", sections)
-    assert "ENTITIES" in sections
+    doc = ezdxf.readfile(target)
+    layers = sorted({e.dxf.layer for e in doc.modelspace()})
+    evidence("DXF layers written", layers)
+    assert not doc.audit().has_errors
+    assert layers == sorted(result["data"]["layers"])
+    assert len(result["data"]["bends"]) > 0
 
 
 async def _drawing_tools(adapter: Any) -> dict[str, Any]:

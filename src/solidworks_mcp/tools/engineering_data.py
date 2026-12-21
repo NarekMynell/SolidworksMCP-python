@@ -23,8 +23,8 @@ from .tool_boundary import (
     with_tool_boundary,
 )
 
-# Formats ExportToDWG2 writes a flat pattern to.
-_FLAT_PATTERN_SUFFIXES = (".dxf", ".dwg")
+# The one format export_flat_pattern writes: the server writes it itself.
+_FLAT_PATTERN_SUFFIX = ".dxf"
 
 
 class ListModelDimensionsInput(CompatInput):
@@ -158,16 +158,47 @@ class SetCustomPropertyInput(CompatInput, DocumentInput):
 
 
 class ExportFlatPatternInput(CompatInput, DocumentInput):
-    """Input schema for sheet-metal flat-pattern export.
+    """Input schema for a part's flat blank as a DXF.
 
     Attributes:
-        file_path (str): Output .dxf or .dwg path.
+        file_path (str): Output .dxf path.
+        component (str | None): A component of the active assembly.
+        body (str | None): One body of a part of several.
+        bend_lines (bool): Whether the bend lines are written.
     """
 
-    file_path: str = Field(description="Output path ending in .dxf or .dwg")
+    file_path: str = Field(
+        description="Output path ending in .dxf; a file already there is replaced"
+    )
+    component: str | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "A component of the active assembly, as list_components names it "
+            "(e.g. 'bracket-1'; 'frame-1/bracket-1' inside a sub-assembly): its "
+            "part's blank, in the configuration the assembly uses. Omit for the "
+            "active part"
+        ),
+    )
+    body: str | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "The body to export, as list_bodies names it; needed when the part "
+            "has more than one"
+        ),
+    )
+    bend_lines: bool = Field(
+        default=True,
+        description=(
+            "true: each bend line on layer BEND_UP or BEND_DOWN, with its angle "
+            "and inner radius, and a note on BEND_NOTES; false: none, only the "
+            "cuts on layer 0 (a laser's file)"
+        ),
+    )
 
     def model_post_init(self, __context: Any) -> None:
-        """Refuse an output path that is not a DXF or DWG file.
+        """Refuse an output path that is not a DXF file.
 
         Args:
             __context (Any): The context value.
@@ -176,11 +207,12 @@ class ExportFlatPatternInput(CompatInput, DocumentInput):
             None: None.
 
         Raises:
-            ValueError: When ``file_path`` does not end in ``.dxf`` or ``.dwg``.
+            ValueError: When ``file_path`` does not end in ``.dxf``.
         """
-        if not self.file_path.lower().endswith(_FLAT_PATTERN_SUFFIXES):
+        if not self.file_path.lower().endswith(_FLAT_PATTERN_SUFFIX):
             raise ValueError(
-                f"file_path must end in .dxf or .dwg, got {self.file_path!r}"
+                "file_path must end in .dxf: export_flat_pattern writes DXF, which "
+                f"every CAD and cutting program reads; got {self.file_path!r}"
             )
 
 
@@ -430,31 +462,44 @@ async def register_engineering_data_tools(
     @mcp.tool()
     @writes_file(given_path)
     async def export_flat_pattern(input_data: ExportFlatPatternInput) -> dict[str, Any]:
-        """Export the active part's cutting blank to DXF or DWG, for a laser, plasma or waterjet table.
+        """Write a part's flat blank as a DXF, for a laser, plasma or waterjet table and a press brake.
 
-        A sheet-metal part gives its flat pattern: the outline only, without bend
-        lines or sketches. A plain plate (one body, e.g. an extruded base plate)
-        gives its largest flat face: its outline and holes at 1:1. A part of
-        several bodies, none sheet metal, is `not_found` and nothing is written.
-        Needs: an open, active part, saved once. Changes: writes the file,
-        replacing one already there. Returns: `data` with `file_path`,
-        `size_bytes` and `source` (`flat_pattern`, or `face` with its
-        `face_area_mm2`).
+        A sheet-metal body gives its flat pattern: outline and holes exact (lines,
+        true arcs), and each bend line on layer BEND_UP or BEND_DOWN with its angle
+        and inner radius; `bend_lines` false leaves only the cuts, on layer 0. Any
+        other body must be a flat plate: its largest flat face. The server writes
+        the file itself, so it works in a hidden SolidWorks and leaves every open
+        document as it was (SolidWorks' own export, used before, modified the part
+        and failed hidden; DWG is no longer written). Needs: an open part, or an
+        assembly with `component`; `body` for a part of several. Changes: writes
+        the file, replacing one there. Returns: `data` with `file_path`, `source`,
+        `body`, `thickness_mm`, `size_mm`, `area_mm2`, `outline_mm`, `holes`,
+        `holes_mm`, `bends` and `layers`.
         Every reply also says `written_this_run` (the file was written during this
         call, not left from before) and `size_bytes`.
 
         Args:
-            input_data: The export. `file_path` (ending in .dxf or .dwg) is
-                required.
+            input_data: The export. `file_path` (ending in .dxf) is required;
+                `component`, `body` and `bend_lines` (true) are optional.
 
         Returns:
-            dict[str, Any]: The file written.
+            dict[str, Any]: The file written and what it holds.
         """
         input_data = normalize_input(input_data, ExportFlatPatternInput)
         _supports("export_flat_pattern")
-        result = await adapter.export_flat_pattern(input_data.file_path)
+        result = await adapter.export_flat_pattern(
+            {
+                "file_path": input_data.file_path,
+                "component": input_data.component,
+                "body": input_data.body,
+                "bend_lines": input_data.bend_lines,
+            }
+        )
         require_success(result, context="Failed to export the flat pattern")
-        written = (result.data or {}).get("file_path")
-        return _success(result, f"Exported the flat pattern to {written}")
+        data = result.data or {}
+        return _success(
+            result,
+            f"Exported the blank of {data.get('body')} to {data.get('file_path')}",
+        )
 
     return 8

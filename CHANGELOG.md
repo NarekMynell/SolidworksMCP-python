@@ -140,6 +140,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`export_flat_pattern` writes the DXF itself, from the blank
+  `export_web_model` reads.** It ran SolidWorks' `ExportToDWG2`, which left
+  the part modified, refused a component that isn't the active document,
+  failed with forward slashes in its paths, and in a SolidWorks whose
+  windows are hidden (a PC agent's) threw "The server threw an exception"
+  and broke the calls after it (pitfall #57): in a task it failed. Now a
+  sheet-metal body's blank is read from a copy of the part saved as it
+  stands in memory and opened unseen, as the web model's bent plates are,
+  and any other body's from its largest flat face (a body that is no flat
+  plate is refused, with why); it is laid in the manifest's canonical pose
+  and written by the new `dxf_writer` (no dependency): DXF R12 in mm, every
+  cut a closed contour on layer 0 and nothing else there (a circle a
+  CIRCLE, any other loop a closed POLYLINE with its arcs as bulges, the
+  holes before the outline), each bend line a LINE on `BEND_UP` or
+  `BEND_DOWN` with its angle and inner radius as XDATA (`SOLIDWORKS_MCP`)
+  and a note on `BEND_NOTES`. New inputs: `component` (a component of the
+  active assembly, read from its part in the configuration the assembly
+  uses, nothing activated or opened in a window; one inside a sub-assembly
+  by its path, `sub-1/part-1`), `body` (one body of a part of several, each
+  blank a file of its own) and `bend_lines` (false: only layer 0, a laser's
+  file). The reply gives `thickness_mm`, `size_mm`, `area_mm2`, the cut
+  lengths (`outline_mm`, `holes_mm`), `holes`, `bends` (with `direction`)
+  and `layers`. The part needn't be saved first. DWG is no longer written:
+  only SolidWorks' own export writes it.
+
 - **Upstream merged to #325** (andrewbartels1/SolidworksMCP-python, 48
   commits after #291): faces and edges by id, sketches read back and fully
   defined (`list_sketch_entities`, `sketch_fully_define`), more cuts and

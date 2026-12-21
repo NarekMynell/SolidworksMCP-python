@@ -107,8 +107,11 @@ A cut or a `create_hole` hole that already exists can be repeated instead:
 4. For a bend across a face: `create_sketch` with `face_point`, `add_line`,
    `exit_sketch`, then `create_sketched_bend`. SolidWorks keeps one side
    fixed; read the reply's box to see which.
-5. `set_flat_pattern` with `flat: true` gives the blank's size; check it,
-   `export_flat_pattern` for the DXF, then `flat: false` to fold it back.
+5. `export_flat_pattern` writes the DXF: the blank, and its bend lines on
+   their own layers (`bend_lines: false` for a laser's file). Its reply
+   gives the blank's size, cut lengths and `bends`; check them. The part
+   needn't be flattened or saved first (`set_flat_pattern` shows the blank
+   in the part; `flat: false` folds it back).
 
 ## A steel frame, truss or platform (weldments)
 
@@ -172,9 +175,10 @@ profiles sketched and extruded one by one.
 
 Plates (base plates, gussets, end plates): a rectangle extruded to the
 plate's thickness (or `create_base_flange` for sheet metal), `create_hole`
-with `positions` for the bolt holes, `save_file`, then `export_flat_pattern`
-for the DXF the cutting table needs: a plain plate gives its largest flat
-face, outline and holes at 1:1.
+with `positions` for the bolt holes, then `export_flat_pattern` for the
+DXF the cutting table needs: a plain plate gives its largest flat face,
+outline and holes at 1:1 (`body` names one plate of a part of several,
+`component` one in an assembly).
 
 ## A standard thread (a bolt, a tapped hole)
 

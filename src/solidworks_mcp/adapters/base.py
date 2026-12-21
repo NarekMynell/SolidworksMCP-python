@@ -4067,9 +4067,13 @@ class SolidWorksAdapter(ABC):
 
     async def export_flat_pattern(
         self,
-        file_path: str,
+        params: dict[str, Any],
     ) -> AdapterResult[dict[str, Any]]:
-        """Export the active sheet-metal part's flat pattern.
+        """Write a part's flat blank as a DXF.
+
+        Args:
+            params: ``file_path``, and optionally ``component``, ``body`` and
+                ``bend_lines``.
 
         Returns:
             AdapterResult[dict[str, Any]]: Error unless the adapter implements it.

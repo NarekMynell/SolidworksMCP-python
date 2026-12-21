@@ -1,7 +1,8 @@
 """Model-data mixin for PyWin32 SolidWorks operations.
 
 Covers the engineering data a drawing or BOM is built from: model dimensions,
-measurements, material, custom properties and sheet-metal flat patterns.
+measurements, material and custom properties. A part's flat blank is
+``export_flat_pattern``'s, in :mod:`.flat_pattern`.
 
 Every method name, argument order and enum value below was read from the
 SOLIDWORKS 2025 type libraries (``sldworks.tlb`` via gen_py, ``swconst.tlb``
@@ -17,7 +18,6 @@ from typing import TYPE_CHECKING, Any, cast
 import defusedxml.ElementTree as ET
 from defusedxml import DefusedXmlException
 
-from ...exceptions import InputRefused
 from ..base import AdapterResult, AdapterResultStatus
 from . import dimension_layout as _layout
 from . import sw_folders as _sw_folders
@@ -40,12 +40,6 @@ _SW_PREF_MATERIAL_DATABASES = 28
 # swCustomInfoType_e / swCustomPropertyAddOption_e
 _SW_CUSTOM_INFO_TEXT = 30
 _SW_CUSTOM_PROPERTY_REPLACE_VALUE = 2
-# swExportToDWG_e
-_SW_EXPORT_SHEET_METAL = 1
-#: ``swExportToDWG_e.swExportToDWG_ExportSelectedFacesOrLoops``.
-_SW_EXPORT_SELECTED_FACES = 2
-# swBodyType_e
-_SW_SOLID_BODY = 0
 # swInsertAnnotation_e
 _SW_INSERT_DIMENSIONS = 8
 _SW_INSERT_DIMENSIONS_MARKED_FOR_DRAWING = 32768
@@ -1024,104 +1018,6 @@ class SolidWorksDocumentationMixin:
         return cast(
             "AdapterResult[dict[str, Any]]",
             self._handle_com_operation("set_custom_property", _set),
-        )
-
-    async def export_flat_pattern(
-        self, file_path: str
-    ) -> AdapterResult[dict[str, Any]]:
-        """Export the active part's cutting blank to DXF or DWG.
-
-        A sheet-metal part's flat pattern: ``IPartDoc::ExportToDWG2`` with
-        ``swExportToDWG_ExportSheetMetal``; SheetMetalOptions ``1`` exports the
-        flat-pattern geometry only (no bend lines or sketches). A plain plate
-        (one solid body, made by extruding a sketch, as agents usually model a
-        base plate) has no flat pattern, so its largest flat face is exported
-        instead, with ``swExportToDWG_ExportSelectedFacesOrLoops``: its outline
-        and holes at 1:1 (a 250 mm plate with four holes gave exactly four lines
-        and four circles, live on SW 2025 SP4).
-
-        Args:
-            file_path: Output ``.dxf`` or ``.dwg`` path.
-
-        Returns:
-            AdapterResult[dict[str, Any]]: The written path, its size and
-            ``source`` (``flat_pattern``, or ``face`` with its ``face_area_mm2``).
-        """
-        guard = self._require_doc_type({1}, "export_flat_pattern")
-        if guard is not None:
-            return cast("AdapterResult[dict[str, Any]]", guard)
-        out = os.path.abspath(file_path)
-        if os.path.splitext(out)[1].lower() not in {".dxf", ".dwg"}:
-            return AdapterResult(
-                status=AdapterResultStatus.ERROR,
-                error="file_path must end in .dxf or .dwg",
-            )
-
-        def _export() -> dict[str, Any]:
-            model = self.currentModel
-            part = _sw_type_info.flagged(model, "IPartDoc")
-            bodies = _sequence(
-                self._attempt(
-                    lambda: part.GetBodies2(_SW_SOLID_BODY, True), default=None
-                )
-            )
-            sheet_metal = any(
-                self._attempt(
-                    lambda b=b: _as_com(self, b, "IBody2").IsSheetMetal(), default=False
-                )
-                for b in bodies
-            )
-            face: tuple[float, Any] | None = None
-            if not sheet_metal:
-                if len(bodies) != 1:
-                    raise LookupError(
-                        f"The active part has {len(bodies)} solid bodies and none is "
-                        "sheet metal: export one plate at a time (a part of one "
-                        "body, or a sheet-metal part)"
-                    )
-                face = self._largest_flat_face(bodies[0])
-                if face is None:
-                    raise LookupError(
-                        "The active part has no sheet-metal body and no flat face "
-                        "to export"
-                    )
-            os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-            model_path = str(
-                self._attempt(lambda: model.GetPathName(), default="") or ""
-            )
-            if not model_path:
-                # ExportToDWG2 reads the part from its file (seen live).
-                raise InputRefused(
-                    "The part has never been saved; save it with save_file, "
-                    "then export its flat pattern."
-                )
-            action, options = _SW_EXPORT_SHEET_METAL, 1
-            if face is not None:
-                model.ClearSelection2(True)
-                if not _as_com(self, face[1], "IEntity").Select4(
-                    False, _null_callout()
-                ):
-                    raise Exception("The plate's flat face could not be selected")
-                action, options = _SW_EXPORT_SELECTED_FACES, 0
-            ok = part.ExportToDWG2(
-                out, model_path, action, True, None, False, False, options, None
-            )
-            if face is not None:
-                self._attempt(lambda: model.ClearSelection2(True))
-            if not ok or not os.path.exists(out):
-                raise Exception(f"ExportToDWG2 did not write {out} (returned {ok!r})")
-            data: dict[str, Any] = {
-                "file_path": out,
-                "size_bytes": os.path.getsize(out),
-                "source": "flat_pattern" if face is None else "face",
-            }
-            if face is not None:
-                data["face_area_mm2"] = round(face[0] * 1e6, 1)
-            return data
-
-        return cast(
-            "AdapterResult[dict[str, Any]]",
-            self._handle_com_operation("export_flat_pattern", _export),
         )
 
     def _largest_flat_face(self, body: Any) -> tuple[float, Any] | None:
