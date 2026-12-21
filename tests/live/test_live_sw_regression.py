@@ -249,7 +249,9 @@ async def test_get_model_info_fields_populate(connected_adapter) -> None:
 
     assert result.is_success, f"get_model_info failed: {result.error}"
     info = result.data
-    assert isinstance(info["title"], str) and info["title"].endswith(".SLDASM")
+    # The file's own name, in its own case (SolidWorks' samples are .sldasm).
+    assert isinstance(info["title"], str)
+    assert info["title"].lower().endswith(".sldasm")
     assert isinstance(info["path"], str)
     assert info["type"] == "Assembly"
     assert isinstance(info["configuration"], str)

@@ -1,0 +1,1358 @@
+{
+  "checked_at": "2026-12-21T17:35:59.168435+00:00",
+  "solidworks": "33.4.0",
+  "commit": "a5281f5a",
+  "hidden": true,
+  "pauses_s": {
+    "SOLIDWORKS_MCP_COM_SETTLE_SECONDS": "0",
+    "SOLIDWORKS_MCP_DOC_SETTLE_SECONDS": "0"
+  },
+  "assembly_components": [
+    "fp_bracket-1",
+    "fp_channel-1",
+    "fp_plate-1",
+    "fp_sub-1",
+    "fp_sub-1/fp_bracket-1"
+  ],
+  "windows_on_screen_at_exports": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "cut_lists": {
+    "bracket": {
+      "item": "Sheet<1>",
+      "bodies": [
+        "Cut-Extrude1"
+      ],
+      "Bounding Box Length": "100",
+      "Bounding Box Width": "78.71",
+      "Sheet Metal Thickness": "2",
+      "Bounding Box Area-Blank": "7714.16",
+      "Cutting Length-Outer": "357.42",
+      "Cutting Length-Inner": "62.83",
+      "Cut Outs": "2",
+      "Bends": "1",
+      "Bend Radius": "2"
+    },
+    "channel": {
+      "item": "Sheet<1>",
+      "bodies": [
+        "Cut-Extrude2"
+      ],
+      "Bounding Box Length": "200",
+      "Bounding Box Width": "137.42",
+      "Sheet Metal Thickness": "2",
+      "Bounding Box Area-Blank": "26993.63",
+      "Cutting Length-Outer": "674.85",
+      "Cutting Length-Inner": "136.26",
+      "Cut Outs": "3",
+      "Bends": "2",
+      "Bend Radius": "2"
+    },
+    "two_bodies": [
+      {
+        "item": "Sheet<1>",
+        "bodies": [
+          "Edge-Flange1"
+        ],
+        "Bounding Box Length": "100",
+        "Bounding Box Width": "83.07",
+        "Sheet Metal Thickness": "3",
+        "Bounding Box Area-Blank": "8306.86",
+        "Cutting Length-Outer": "366.14",
+        "Cutting Length-Inner": "0",
+        "Cut Outs": "0",
+        "Bends": "1",
+        "Bend Radius": "3"
+      },
+      {
+        "item": "Sheet<2>",
+        "bodies": [
+          "Edge-Flange2"
+        ],
+        "Bounding Box Length": "120",
+        "Bounding Box Width": "85.57",
+        "Sheet Metal Thickness": "3",
+        "Bounding Box Area-Blank": "10268.2",
+        "Cutting Length-Outer": "411.14",
+        "Cutting Length-Inner": "0",
+        "Cut Outs": "0",
+        "Bends": "1",
+        "Bend Radius": "3"
+      }
+    ]
+  },
+  "exports": [
+    {
+      "name": "a_bracket",
+      "arguments": {},
+      "seconds": 0.415,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket.dxf",
+      "reply": {
+        "size_bytes": 1804,
+        "body": "Cut-Extrude1",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "area_mm2": 7714.16,
+        "outline_mm": 357.425,
+        "holes": 2,
+        "holes_mm": 62.832,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 357.425,
+        "hole_lengths_mm": [
+          31.416,
+          31.416
+        ],
+        "holes_mm": 62.832,
+        "area_mm2": 7714.159,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 100.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 1804,
+        "holes": 2
+      }
+    },
+    {
+      "name": "a_bracket_laser",
+      "arguments": {
+        "bend_lines": false
+      },
+      "seconds": 0.385,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_laser.dxf",
+      "reply": {
+        "size_bytes": 1203,
+        "body": "Cut-Extrude1",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "area_mm2": 7714.16,
+        "outline_mm": 357.425,
+        "holes": 2,
+        "holes_mm": 62.832,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0"
+        ],
+        "outline_mm": 357.425,
+        "hole_lengths_mm": [
+          31.416,
+          31.416
+        ],
+        "holes_mm": 62.832,
+        "area_mm2": 7714.159,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "bends": [],
+        "notes": [],
+        "other": [],
+        "bytes": 1203,
+        "holes": 2
+      }
+    },
+    {
+      "name": "a_bracket_flattened",
+      "arguments": {},
+      "seconds": 0.383,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Flat-Pattern to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_flattened.dxf",
+      "reply": {
+        "size_bytes": 1804,
+        "body": "Flat-Pattern",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "area_mm2": 7714.16,
+        "outline_mm": 357.425,
+        "holes": 2,
+        "holes_mm": 62.832,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 357.425,
+        "hole_lengths_mm": [
+          31.416,
+          31.416
+        ],
+        "holes_mm": 62.832,
+        "area_mm2": 7714.159,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 100.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 1804,
+        "holes": 2
+      }
+    },
+    {
+      "name": "a_bracket_unsaved_hole",
+      "arguments": {},
+      "seconds": 0.377,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_unsaved_hole.dxf",
+      "reply": {
+        "size_bytes": 1859,
+        "body": "Cut-Extrude2",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "area_mm2": 7663.89,
+        "outline_mm": 357.425,
+        "holes": 3,
+        "holes_mm": 87.965,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 357.425,
+        "hole_lengths_mm": [
+          25.133,
+          31.416,
+          31.416
+        ],
+        "holes_mm": 87.965,
+        "area_mm2": 7663.894,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 100.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 1859,
+        "holes": 3
+      }
+    },
+    {
+      "name": "b_channel_never_saved",
+      "arguments": {},
+      "seconds": 0.509,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\b_channel_never_saved.dxf",
+      "reply": {
+        "size_bytes": 2444,
+        "body": "Cut-Extrude2",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          200.0,
+          137.425
+        ],
+        "area_mm2": 26993.63,
+        "outline_mm": 674.85,
+        "holes": 3,
+        "holes_mm": 136.257,
+        "bends": [
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          },
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 674.85,
+        "hole_lengths_mm": [
+          31.416,
+          31.416,
+          73.425
+        ],
+        "holes_mm": 136.257,
+        "area_mm2": 26993.628,
+        "size_mm": [
+          200.0,
+          137.425
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 200.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          },
+          {
+            "layer": "BEND_DOWN",
+            "length": 200.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2",
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 2444,
+        "holes": 3
+      }
+    },
+    {
+      "name": "b_channel",
+      "arguments": {},
+      "seconds": 0.45,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\b_channel.dxf",
+      "reply": {
+        "size_bytes": 2444,
+        "body": "Cut-Extrude2",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          200.0,
+          137.425
+        ],
+        "area_mm2": 26993.63,
+        "outline_mm": 674.85,
+        "holes": 3,
+        "holes_mm": 136.257,
+        "bends": [
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          },
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 674.85,
+        "hole_lengths_mm": [
+          31.416,
+          31.416,
+          73.425
+        ],
+        "holes_mm": 136.257,
+        "area_mm2": 26993.628,
+        "size_mm": [
+          200.0,
+          137.425
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 200.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          },
+          {
+            "layer": "BEND_DOWN",
+            "length": 200.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2",
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 2444,
+        "holes": 3
+      }
+    },
+    {
+      "name": "c_two_bodies_unnamed",
+      "arguments": {},
+      "seconds": 0.027,
+      "status": "error",
+      "error_type": "invalid_input",
+      "message": "Failed to export the flat pattern: Error in export_flat_pattern: fp_two_bodies.SLDPRT has 2 solid bodies (Edge-Flange1, Edge-Flange2): name one with body. Each blank is a file of its own.",
+      "reply": {},
+      "dxf": null
+    },
+    {
+      "name": "c_body_1",
+      "arguments": {
+        "body": "Edge-Flange1"
+      },
+      "seconds": 0.553,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Edge-Flange1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\c_body_1.dxf",
+      "reply": {
+        "size_bytes": 1686,
+        "body": "Edge-Flange1",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 3.0,
+        "size_mm": [
+          100.0,
+          83.069
+        ],
+        "area_mm2": 8306.86,
+        "outline_mm": 366.137,
+        "holes": 0,
+        "holes_mm": 0,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 3.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 366.137,
+        "hole_lengths_mm": [],
+        "holes_mm": 0,
+        "area_mm2": 8306.858,
+        "size_mm": [
+          100.0,
+          83.069
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 100.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 3.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R3"
+        ],
+        "other": [],
+        "bytes": 1686,
+        "holes": 0
+      }
+    },
+    {
+      "name": "c_body_2",
+      "arguments": {
+        "body": "Edge-Flange2"
+      },
+      "seconds": 0.72,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Edge-Flange2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\c_body_2.dxf",
+      "reply": {
+        "size_bytes": 1688,
+        "body": "Edge-Flange2",
+        "configuration": "Default",
+        "source": "flat_pattern",
+        "thickness_mm": 3.0,
+        "size_mm": [
+          120.0,
+          85.568
+        ],
+        "area_mm2": 10268.2,
+        "outline_mm": 411.137,
+        "holes": 0,
+        "holes_mm": 0,
+        "bends": [
+          {
+            "length": 120.0,
+            "angle": 120.0,
+            "radius": 3.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 411.137,
+        "hole_lengths_mm": [],
+        "holes_mm": 0,
+        "area_mm2": 10268.205,
+        "size_mm": [
+          120.0,
+          85.568
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 120.0,
+            "direction": "down",
+            "angle": 120.0,
+            "radius": 3.0
+          }
+        ],
+        "notes": [
+          "DOWN 120° R3"
+        ],
+        "other": [],
+        "bytes": 1688,
+        "holes": 0
+      }
+    },
+    {
+      "name": "d_plate_part",
+      "arguments": {},
+      "seconds": 0.074,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Boss-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_plate_part.dxf",
+      "reply": {
+        "size_bytes": 1118,
+        "body": "Boss-Extrude1",
+        "configuration": "Default",
+        "source": "face",
+        "thickness_mm": 8.0,
+        "size_mm": [
+          150.0,
+          100.0
+        ],
+        "area_mm2": 14745.53,
+        "outline_mm": 500.0,
+        "holes": 1,
+        "holes_mm": 56.549,
+        "bends": [],
+        "layers": [
+          "0"
+        ],
+        "approx": false,
+        "face_area_mm2": 14745.5
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0"
+        ],
+        "outline_mm": 500.0,
+        "hole_lengths_mm": [
+          56.549
+        ],
+        "holes_mm": 56.549,
+        "area_mm2": 14745.531,
+        "size_mm": [
+          150.0,
+          100.0
+        ],
+        "bends": [],
+        "notes": [],
+        "other": [],
+        "bytes": 1118,
+        "holes": 1
+      }
+    },
+    {
+      "name": "d_bracket_component",
+      "arguments": {
+        "component": "fp_bracket-1"
+      },
+      "seconds": 0.581,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_bracket_component.dxf",
+      "reply": {
+        "size_bytes": 1859,
+        "body": "Cut-Extrude2",
+        "configuration": "Default",
+        "component": "fp_bracket-1",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "area_mm2": 7663.89,
+        "outline_mm": 357.425,
+        "holes": 3,
+        "holes_mm": 87.965,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 357.425,
+        "hole_lengths_mm": [
+          25.133,
+          31.416,
+          31.416
+        ],
+        "holes_mm": 87.965,
+        "area_mm2": 7663.894,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 100.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 1859,
+        "holes": 3
+      }
+    },
+    {
+      "name": "d_channel_component",
+      "arguments": {
+        "component": "fp_channel-1"
+      },
+      "seconds": 0.723,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_channel_component.dxf",
+      "reply": {
+        "size_bytes": 2444,
+        "body": "Cut-Extrude2",
+        "configuration": "Default",
+        "component": "fp_channel-1",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          200.0,
+          137.425
+        ],
+        "area_mm2": 26993.63,
+        "outline_mm": 674.85,
+        "holes": 3,
+        "holes_mm": 136.257,
+        "bends": [
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          },
+          {
+            "length": 200.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 674.85,
+        "hole_lengths_mm": [
+          31.416,
+          31.416,
+          73.425
+        ],
+        "holes_mm": 136.257,
+        "area_mm2": 26993.628,
+        "size_mm": [
+          200.0,
+          137.425
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 200.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          },
+          {
+            "layer": "BEND_DOWN",
+            "length": 200.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2",
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 2444,
+        "holes": 3
+      }
+    },
+    {
+      "name": "d_plate_component",
+      "arguments": {
+        "component": "fp_plate-1"
+      },
+      "seconds": 0.113,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Boss-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_plate_component.dxf",
+      "reply": {
+        "size_bytes": 1118,
+        "body": "Boss-Extrude1",
+        "configuration": "Default",
+        "component": "fp_plate-1",
+        "source": "face",
+        "thickness_mm": 8.0,
+        "size_mm": [
+          150.0,
+          100.0
+        ],
+        "area_mm2": 14745.53,
+        "outline_mm": 500.0,
+        "holes": 1,
+        "holes_mm": 56.549,
+        "bends": [],
+        "layers": [
+          "0"
+        ],
+        "approx": false,
+        "face_area_mm2": 14745.5
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0"
+        ],
+        "outline_mm": 500.0,
+        "hole_lengths_mm": [
+          56.549
+        ],
+        "holes_mm": 56.549,
+        "area_mm2": 14745.531,
+        "size_mm": [
+          150.0,
+          100.0
+        ],
+        "bends": [],
+        "notes": [],
+        "other": [],
+        "bytes": 1118,
+        "holes": 1
+      }
+    },
+    {
+      "name": "d_nested_bracket_component",
+      "arguments": {
+        "component": "fp_sub-1/fp_bracket-1"
+      },
+      "seconds": 0.618,
+      "status": "success",
+      "error_type": null,
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_nested_bracket_component.dxf",
+      "reply": {
+        "size_bytes": 1859,
+        "body": "Cut-Extrude2",
+        "configuration": "Default",
+        "component": "fp_sub-1/fp_bracket-1",
+        "source": "flat_pattern",
+        "thickness_mm": 2.0,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "area_mm2": 7663.89,
+        "outline_mm": 357.425,
+        "holes": 3,
+        "holes_mm": 87.965,
+        "bends": [
+          {
+            "length": 100.0,
+            "angle": 90.0,
+            "radius": 2.0,
+            "direction": "down"
+          }
+        ],
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "approx": false
+      },
+      "dxf": {
+        "version": "AC1009",
+        "audit": {
+          "errors": 0,
+          "fixes": 0
+        },
+        "layers": [
+          "0",
+          "BEND_DOWN",
+          "BEND_NOTES"
+        ],
+        "outline_mm": 357.425,
+        "hole_lengths_mm": [
+          25.133,
+          31.416,
+          31.416
+        ],
+        "holes_mm": 87.965,
+        "area_mm2": 7663.894,
+        "size_mm": [
+          100.0,
+          78.712
+        ],
+        "bends": [
+          {
+            "layer": "BEND_DOWN",
+            "length": 100.0,
+            "direction": "down",
+            "angle": 90.0,
+            "radius": 2.0
+          }
+        ],
+        "notes": [
+          "DOWN 90° R2"
+        ],
+        "other": [],
+        "bytes": 1859,
+        "holes": 3
+      }
+    },
+    {
+      "name": "d_missing_component",
+      "arguments": {
+        "component": "fp_nothing-1"
+      },
+      "seconds": 0.022,
+      "status": "error",
+      "error_type": "not_found",
+      "message": "Failed to export the flat pattern: Error in export_flat_pattern: Component not found: fp_nothing-1. The assembly holds: fp_channel-1, fp_bracket-1, fp_sub-1, fp_sub-1/fp_bracket-1, fp_plate-1.",
+      "reply": {},
+      "dxf": null
+    },
+    {
+      "name": "d_assembly_without_component",
+      "arguments": {},
+      "seconds": 0.001,
+      "status": "error",
+      "error_type": "wrong_document_type",
+      "message": "Failed to export the flat pattern: export_flat_pattern needs an active part document, or an assembly with component (the active document is an assembly).",
+      "reply": {},
+      "dxf": null
+    }
+  ],
+  "seconds": {
+    "fastest": 0.074,
+    "slowest": 0.723,
+    "count": 13
+  },
+  "state_after": {
+    "documents": {
+      "fp_bracket.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_bracket.SLDPRT",
+        "modified": false,
+        "update_stamp": 182,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern1",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "Cut-Extrude2",
+            15327.788
+          ]
+        ]
+      },
+      "fp_channel.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_channel.SLDPRT",
+        "modified": false,
+        "update_stamp": 223,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern1",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "Cut-Extrude2",
+            53987.256
+          ]
+        ]
+      },
+      "fp_two_bodies.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_two_bodies.SLDPRT",
+        "modified": false,
+        "update_stamp": 255,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern1",
+            true
+          ],
+          [
+            "Flat-Pattern2",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "Edge-Flange1",
+            24920.575
+          ],
+          [
+            "Edge-Flange2",
+            30804.614
+          ]
+        ]
+      },
+      "fp_plate.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_plate.SLDPRT",
+        "modified": false,
+        "update_stamp": 106,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [],
+        "bodies": [
+          [
+            "Boss-Extrude1",
+            117964.248
+          ]
+        ]
+      },
+      "fp_sub.SLDASM": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_sub.SLDASM",
+        "modified": false,
+        "update_stamp": 104,
+        "configuration": "Default",
+        "visible": false
+      },
+      "fp_assembly.SLDASM": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_assembly.SLDASM",
+        "modified": false,
+        "update_stamp": 109,
+        "configuration": "Default",
+        "visible": false
+      }
+    },
+    "active": "fp_assembly.SLDASM",
+    "parts_open_visibly": true,
+    "copies_in_temp": []
+  },
+  "checks": {
+    "a_bracket: every open document as it was, the active one too, no copy left": true,
+    "a: the bracket exported": true,
+    "a: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "a: a note per bend line": true,
+    "a: the reply's numbers are the file's": true,
+    "a: outline 357.425 mm, the cut list's 357.42": true,
+    "a: 2 holes, 62.832 mm, the cut list's 2 and 62.83": true,
+    "a: area 7714.159 mm², the cut list's 7714.16": true,
+    "a: 1 bend line(s), the cut list's 1": true,
+    "a: box [100.0, 78.712], the cut list's [100.0, 78.71]": true,
+    "a: thickness 2.0, the cut list's 2": true,
+    "a: the manifest's outline, vertex by vertex": true,
+    "a: the manifest's holes": true,
+    "a: the manifest's bends [{'length': 100.0, 'angle': 90.0, 'radius': 2.0}]": true,
+    "a: one bend, 100 mm, 90°, R2, from a sheet-metal flat pattern": true,
+    "a_bracket_laser: every open document as it was, the active one too, no copy left": true,
+    "a, laser: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a, laser: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a, laser: layers ['0']": true,
+    "a, laser: a note per bend line": true,
+    "a, laser: the same cuts, no bend line": true,
+    "a_bracket_flattened: every open document as it was, the active one too, no copy left": true,
+    "a, flattened: the same blank and bend as folded, the part left flattened": true,
+    "a_bracket_unsaved_hole: every open document as it was, the active one too, no copy left": true,
+    "a, unsaved: the third hole is cut, the part still modified": true,
+    "b_channel_never_saved: every open document as it was, the active one too, no copy left": true,
+    "b: a part never saved exports": true,
+    "b_channel: every open document as it was, the active one too, no copy left": true,
+    "b: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "b: nothing but closed cuts on layer 0, the outline cut last": true,
+    "b: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "b: a note per bend line": true,
+    "b: the reply's numbers are the file's": true,
+    "b: outline 674.850 mm, the cut list's 674.85": true,
+    "b: 3 holes, 136.257 mm, the cut list's 3 and 136.26": true,
+    "b: area 26993.628 mm², the cut list's 26993.63": true,
+    "b: 2 bend line(s), the cut list's 2": true,
+    "b: box [200.0, 137.425], the cut list's [200.0, 137.42]": true,
+    "b: thickness 2.0, the cut list's 2": true,
+    "b: the manifest's outline, vertex by vertex": true,
+    "b: the manifest's holes": true,
+    "b: the manifest's bends [{'length': 200.0, 'angle': 90.0, 'radius': 2.0}, {'length': 200.0, 'angle': 90.0, 'radius': 2.0}]": true,
+    "b: two bends, each 200 mm (the window's one whole), 90°, R2": true,
+    "b: saved, the same file as never saved": true,
+    "c_two_bodies_unnamed: every open document as it was, the active one too, no copy left": true,
+    "c: without body, refused naming both bodies": true,
+    "c_body_1: every open document as it was, the active one too, no copy left": true,
+    "c, Edge-Flange1: its cut-list item is found": true,
+    "c, Edge-Flange1: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "c, Edge-Flange1: nothing but closed cuts on layer 0, the outline cut last": true,
+    "c, Edge-Flange1: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "c, Edge-Flange1: a note per bend line": true,
+    "c, Edge-Flange1: the reply's numbers are the file's": true,
+    "c, Edge-Flange1: outline 366.137 mm, the cut list's 366.14": true,
+    "c, Edge-Flange1: 0 holes, 0.000 mm, the cut list's 0 and 0": true,
+    "c, Edge-Flange1: area 8306.858 mm², the cut list's 8306.86": true,
+    "c, Edge-Flange1: 1 bend line(s), the cut list's 1": true,
+    "c, Edge-Flange1: box [100.0, 83.069], the cut list's [100.0, 83.07]": true,
+    "c, Edge-Flange1: thickness 3.0, the cut list's 3": true,
+    "c, Edge-Flange1: the manifest's outline, vertex by vertex": true,
+    "c, Edge-Flange1: the manifest's holes": true,
+    "c, Edge-Flange1: the manifest's bends [{'length': 100.0, 'angle': 90.0, 'radius': 3.0}]": true,
+    "c_body_2: every open document as it was, the active one too, no copy left": true,
+    "c, Edge-Flange2: its cut-list item is found": true,
+    "c, Edge-Flange2: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "c, Edge-Flange2: nothing but closed cuts on layer 0, the outline cut last": true,
+    "c, Edge-Flange2: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "c, Edge-Flange2: a note per bend line": true,
+    "c, Edge-Flange2: the reply's numbers are the file's": true,
+    "c, Edge-Flange2: outline 411.137 mm, the cut list's 411.14": true,
+    "c, Edge-Flange2: 0 holes, 0.000 mm, the cut list's 0 and 0": true,
+    "c, Edge-Flange2: area 10268.205 mm², the cut list's 10268.2": true,
+    "c, Edge-Flange2: 1 bend line(s), the cut list's 1": true,
+    "c, Edge-Flange2: box [120.0, 85.568], the cut list's [120.0, 85.57]": true,
+    "c, Edge-Flange2: thickness 3.0, the cut list's 3": true,
+    "c, Edge-Flange2: the manifest's outline, vertex by vertex": true,
+    "c, Edge-Flange2: the manifest's holes": true,
+    "c, Edge-Flange2: the manifest's bends [{'length': 120.0, 'angle': 120.0, 'radius': 3.0}]": true,
+    "c: one 100 mm bend at 90°, one 120 mm at 120°": true,
+    "d_plate_part: every open document as it was, the active one too, no copy left": true,
+    "d, plate: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "d, plate: nothing but closed cuts on layer 0, the outline cut last": true,
+    "d, plate: layers ['0']": true,
+    "d, plate: a note per bend line": true,
+    "d, plate: the reply's numbers are the file's": true,
+    "d, plate: its largest face, 150 x 100 less a Ø18 hole, 8 mm": true,
+    "d: the sub-assembly's bracket is named by its path, fp_sub-1/fp_bracket-1": true,
+    "d_bracket_component: every open document as it was, the active one too, no copy left": true,
+    "d, fp_bracket-1: exported, the same file as its part's own export": true,
+    "d, fp_bracket-1: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "d, fp_bracket-1: nothing but closed cuts on layer 0, the outline cut last": true,
+    "d, fp_bracket-1: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "d, fp_bracket-1: a note per bend line": true,
+    "d, fp_bracket-1: the reply's numbers are the file's": true,
+    "d_channel_component: every open document as it was, the active one too, no copy left": true,
+    "d, fp_channel-1: exported, the same file as its part's own export": true,
+    "d, fp_channel-1: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "d, fp_channel-1: nothing but closed cuts on layer 0, the outline cut last": true,
+    "d, fp_channel-1: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "d, fp_channel-1: a note per bend line": true,
+    "d, fp_channel-1: the reply's numbers are the file's": true,
+    "d_plate_component: every open document as it was, the active one too, no copy left": true,
+    "d, fp_plate-1: exported, the same file as its part's own export": true,
+    "d, fp_plate-1: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "d, fp_plate-1: nothing but closed cuts on layer 0, the outline cut last": true,
+    "d, fp_plate-1: layers ['0']": true,
+    "d, fp_plate-1: a note per bend line": true,
+    "d, fp_plate-1: the reply's numbers are the file's": true,
+    "d_nested_bracket_component: every open document as it was, the active one too, no copy left": true,
+    "d, fp_sub-1/fp_bracket-1: exported, the same file as its part's own export": true,
+    "d, fp_sub-1/fp_bracket-1: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "d, fp_sub-1/fp_bracket-1: nothing but closed cuts on layer 0, the outline cut last": true,
+    "d, fp_sub-1/fp_bracket-1: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "d, fp_sub-1/fp_bracket-1: a note per bend line": true,
+    "d, fp_sub-1/fp_bracket-1: the reply's numbers are the file's": true,
+    "d_missing_component: every open document as it was, the active one too, no copy left": true,
+    "d: a component not there is not_found, naming those there": true,
+    "d_assembly_without_component: every open document as it was, the active one too, no copy left": true,
+    "d: an assembly without component is the wrong document": true,
+    "SolidWorks hidden: no window on screen at any export": true
+  },
+  "passed": true
+}

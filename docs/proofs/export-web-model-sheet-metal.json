@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-21T16:17:56.171005+00:00",
+  "checked_at": "2026-12-21T17:36:53.399724+00:00",
   "solidworks": "33.4.0",
-  "commit": "c4023465 + uncommitted src changes",
+  "commit": "a5281f5a",
   "hidden": true,
   "pauses_s": {
     "SOLIDWORKS_MCP_COM_SETTLE_SECONDS": "0",
@@ -25,7 +25,7 @@
   ],
   "bracket": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\a.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\a.glb",
       "size_bytes": 10108,
       "nodes": 2,
       "meshes": 1,
@@ -34,13 +34,13 @@
       "plate_pieces": 1,
       "members": 0,
       "member_pieces": 0,
-      "seconds": 0.47,
+      "seconds": 0.44,
       "skipped": [],
       "skipped_count": 0,
       "model": "sm_bracket.SLDPRT",
       "reactivated": null
     },
-    "seconds": 0.51,
+    "seconds": 0.476,
     "plates": [
       {
         "key": "p:9be6adc6eee5529e",
@@ -136,13 +136,13 @@
       }
     ],
     "unsaved_hole": {
-      "seconds": 0.521,
+      "seconds": 0.525,
       "holes": 3
     }
   },
   "channel": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\b.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\b.glb",
       "size_bytes": 15164,
       "nodes": 2,
       "meshes": 1,
@@ -151,13 +151,13 @@
       "plate_pieces": 1,
       "members": 0,
       "member_pieces": 0,
-      "seconds": 0.62,
+      "seconds": 0.59,
       "skipped": [],
       "skipped_count": 0,
       "model": "sm_channel.SLDPRT",
       "reactivated": null
     },
-    "seconds": 0.654,
+    "seconds": 0.626,
     "plates": [
       {
         "key": "p:abb43dbcd6cc11bf",
@@ -282,7 +282,7 @@
   },
   "two_bodies": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\c.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\c.glb",
       "size_bytes": 9004,
       "nodes": 3,
       "meshes": 2,
@@ -291,13 +291,13 @@
       "plate_pieces": 2,
       "members": 0,
       "member_pieces": 0,
-      "seconds": 0.75,
+      "seconds": 0.57,
       "skipped": [],
       "skipped_count": 0,
       "model": "sm_two_bodies.SLDPRT",
       "reactivated": null
     },
-    "seconds": 0.794,
+    "seconds": 0.608,
     "plates": [
       {
         "key": "p:388551fe160e36cb",
@@ -435,7 +435,7 @@
   },
   "assembly": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\d.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\d.glb",
       "size_bytes": 41548,
       "nodes": 11,
       "meshes": 4,
@@ -444,13 +444,13 @@
       "plate_pieces": 4,
       "members": 1,
       "member_pieces": 1,
-      "seconds": 1.27,
+      "seconds": 1.22,
       "skipped": [],
       "skipped_count": 0,
       "model": "sm_assembly.SLDASM",
       "reactivated": null
     },
-    "seconds": 1.311,
+    "seconds": 1.266,
     "plates": [
       {
         "key": "p:abb43dbcd6cc11bf",
@@ -518,20 +518,20 @@
   "injected_failure": {
     "skipped": [
       {
-        "node": 2,
+        "node": 4,
+        "component": "sm_bracket-1",
+        "body": "Cut-Extrude2",
+        "reason": "its blank can't be read: its flat pattern can't be read: injected failure"
+      },
+      {
+        "node": 6,
         "component": "sm_bracket-2",
         "body": "Cut-Extrude2",
         "reason": "its blank can't be read: its flat pattern can't be read: injected failure"
       },
       {
-        "node": 4,
+        "node": 8,
         "component": "sm_channel-1",
-        "body": "Cut-Extrude2",
-        "reason": "its blank can't be read: its flat pattern can't be read: injected failure"
-      },
-      {
-        "node": 10,
-        "component": "sm_bracket-1",
         "body": "Cut-Extrude2",
         "reason": "its blank can't be read: its flat pattern can't be read: injected failure"
       }
@@ -542,27 +542,27 @@
       "bodies": [
         "Cut-Extrude1"
       ],
-      "seconds": 0.375,
+      "seconds": 0.355,
       "per_body": {
-        "Cut-Extrude1": 0.094
+        "Cut-Extrude1": 0.099
       }
     },
     {
       "bodies": [
         "Cut-Extrude2"
       ],
-      "seconds": 0.371,
+      "seconds": 0.4,
       "per_body": {
-        "Cut-Extrude2": 0.102
+        "Cut-Extrude2": 0.088
       }
     },
     {
       "bodies": [
         "Cut-Extrude2"
       ],
-      "seconds": 0.5,
+      "seconds": 0.491,
       "per_body": {
-        "Cut-Extrude2": 0.19
+        "Cut-Extrude2": 0.178
       }
     },
     {
@@ -570,35 +570,35 @@
         "Edge-Flange1",
         "Edge-Flange2"
       ],
-      "seconds": 0.565,
+      "seconds": 0.449,
       "per_body": {
-        "Edge-Flange1": 0.084,
-        "Edge-Flange2": 0.082
+        "Edge-Flange1": 0.076,
+        "Edge-Flange2": 0.077
       }
     },
     {
       "bodies": [
         "Cut-Extrude2"
       ],
-      "seconds": 0.399,
+      "seconds": 0.394,
       "per_body": {
-        "Cut-Extrude2": 0.135
+        "Cut-Extrude2": 0.089
       }
     },
     {
       "bodies": [
         "Cut-Extrude2"
       ],
-      "seconds": 0.477,
+      "seconds": 0.485,
       "per_body": {
-        "Cut-Extrude2": 0.174
+        "Cut-Extrude2": 0.165
       }
     },
     {
       "bodies": [
         "Cut-Extrude2"
       ],
-      "seconds": 0.357,
+      "seconds": 0.278,
       "per_body": {
         "Cut-Extrude2": "its flat pattern can't be read: injected failure"
       }
@@ -607,7 +607,7 @@
       "bodies": [
         "Cut-Extrude2"
       ],
-      "seconds": 0.32,
+      "seconds": 0.296,
       "per_body": {
         "Cut-Extrude2": "its flat pattern can't be read: injected failure"
       }
@@ -616,7 +616,7 @@
   "state_after_assembly": {
     "documents": {
       "sm_bracket.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_bracket.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\models\\sm_bracket.SLDPRT",
         "modified": false,
         "update_stamp": 178,
         "configuration": "Default",
@@ -635,7 +635,7 @@
         ]
       },
       "sm_channel.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_channel.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\models\\sm_channel.SLDPRT",
         "modified": false,
         "update_stamp": 223,
         "configuration": "Default",
@@ -654,7 +654,7 @@
         ]
       },
       "sm_two_bodies.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_two_bodies.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\models\\sm_two_bodies.SLDPRT",
         "modified": false,
         "update_stamp": 255,
         "configuration": "Default",
@@ -681,7 +681,7 @@
         ]
       },
       "flat_plate.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\flat_plate.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\models\\flat_plate.SLDPRT",
         "modified": false,
         "update_stamp": 106,
         "configuration": "Default",
@@ -695,7 +695,7 @@
         ]
       },
       "member.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\member.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\models\\member.SLDPRT",
         "modified": false,
         "update_stamp": 109,
         "configuration": "Default<As Machined>",
@@ -709,7 +709,7 @@
         ]
       },
       "sm_assembly.SLDASM": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1921\\test_bent_sheet_metal_parts_as0\\models\\sm_assembly.SLDASM",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_bent_sheet_metal_parts_as0\\models\\sm_assembly.SLDASM",
         "modified": false,
         "update_stamp": 112,
         "configuration": "Default",

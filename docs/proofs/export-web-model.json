@@ -1,12 +1,12 @@
 {
-  "checked_at": "2026-12-21T16:20:18.465751+00:00",
+  "checked_at": "2026-12-21T17:37:33.185916+00:00",
   "solidworks": "33.4.0",
-  "commit": "c4023465 + uncommitted src changes",
-  "visible": true,
+  "commit": "a5281f5a",
+  "visible": false,
   "part": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1925\\test_a_weldment_and_an_assembl0\\out\\web_model_weldment.glb",
-      "size_bytes": 50740,
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_a_weldment_and_an_assembl0\\out\\web_model_weldment.glb",
+      "size_bytes": 50744,
       "nodes": 6,
       "meshes": 5,
       "triangles": 1472,
@@ -20,7 +20,7 @@
       "model": "web_model_weldment.SLDPRT",
       "reactivated": null
     },
-    "seconds": 0.28,
+    "seconds": 0.273,
     "glb_box_mm": {
       "min": [
         -125.0,
@@ -119,8 +119,8 @@
           ]
         ],
         "nodes": [
-          1,
-          2
+          2,
+          3
         ]
       },
       {
@@ -214,8 +214,8 @@
           ]
         ],
         "nodes": [
-          4,
-          5
+          1,
+          4
         ]
       }
     ],
@@ -232,14 +232,14 @@
         ],
         "material": "Material <not specified>",
         "nodes": [
-          3
+          5
         ]
       }
     ]
   },
   "assembly": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1925\\test_a_weldment_and_an_assembl0\\web_model_pair.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_a_weldment_and_an_assembl0\\web_model_pair.glb",
       "size_bytes": 52276,
       "nodes": 13,
       "meshes": 5,
@@ -248,13 +248,13 @@
       "plate_pieces": 8,
       "members": 1,
       "member_pieces": 2,
-      "seconds": 0.36,
+      "seconds": 0.26,
       "skipped": [],
       "skipped_count": 0,
       "model": "web_model_pair.SLDASM",
       "reactivated": "web_model_weldment.SLDPRT"
     },
-    "seconds": 1.006,
+    "seconds": 0.551,
     "glb_box_mm": {
       "min": [
         -562.5,
@@ -283,7 +283,7 @@
       {
         "turned": false,
         "offset_mm": [
-          2562.5,
+          -437.5,
           -32.49999999999997,
           0.0
         ]
@@ -291,7 +291,7 @@
       {
         "turned": false,
         "offset_mm": [
-          -437.5,
+          2562.5,
           -32.49999999999997,
           0.0
         ]
@@ -302,8 +302,8 @@
   "sample": {
     "file": "MASIS_bus-stop.SLDASM",
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1925\\test_a_weldment_and_an_assembl0\\sample.glb",
-      "size_bytes": 2590448,
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_a_weldment_and_an_assembl0\\sample.glb",
+      "size_bytes": 2590336,
       "nodes": 120,
       "meshes": 109,
       "triangles": 83784,
@@ -311,13 +311,13 @@
       "plate_pieces": 56,
       "members": 11,
       "member_pieces": 43,
-      "seconds": 7.46,
+      "seconds": 7.96,
       "skipped": [],
       "skipped_count": 0,
       "model": "MASIS_bus-stop.SLDASM",
       "reactivated": null
     },
-    "seconds": 7.636,
+    "seconds": 8.027,
     "glb_box_mm": {
       "min": [
         -112.1516,
@@ -535,36 +535,15 @@
         "mark": "",
         "profile": "Ø114×4",
         "code": "chs-welded/114x4",
+        "length": 2435.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "code": "chs-welded/114x4",
         "length": 1875.98,
         "pieces": 7
-      },
-      {
-        "mark": "",
-        "profile": "Ø114×4",
-        "code": "chs-welded/114x4",
-        "length": 2485.76,
-        "pieces": 1
-      },
-      {
-        "mark": "",
-        "profile": "30×4",
-        "code": "flat-bars/30x4",
-        "length": 1800.0,
-        "pieces": 12
-      },
-      {
-        "mark": "",
-        "profile": "L50×50×5",
-        "code": "angles/L50x50x5",
-        "length": 770.0,
-        "pieces": 12
-      },
-      {
-        "mark": "",
-        "profile": "Ø114×4",
-        "code": "chs-welded/114x4",
-        "length": 3335.76,
-        "pieces": 1
       },
       {
         "mark": "",
@@ -577,7 +556,7 @@
         "mark": "",
         "profile": "Ø114×4",
         "code": "chs-welded/114x4",
-        "length": 2585.76,
+        "length": 3335.76,
         "pieces": 1
       },
       {
@@ -591,13 +570,6 @@
         "mark": "",
         "profile": "Ø114×4",
         "code": "chs-welded/114x4",
-        "length": 2885.76,
-        "pieces": 1
-      },
-      {
-        "mark": "",
-        "profile": "Ø114×4",
-        "code": "chs-welded/114x4",
         "length": 3135.76,
         "pieces": 1
       },
@@ -605,8 +577,36 @@
         "mark": "",
         "profile": "Ø114×4",
         "code": "chs-welded/114x4",
-        "length": 2435.76,
+        "length": 2485.76,
         "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "code": "chs-welded/114x4",
+        "length": 2885.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "Ø114×4",
+        "code": "chs-welded/114x4",
+        "length": 2585.76,
+        "pieces": 1
+      },
+      {
+        "mark": "",
+        "profile": "L50×50×5",
+        "code": "angles/L50x50x5",
+        "length": 770.0,
+        "pieces": 12
+      },
+      {
+        "mark": "",
+        "profile": "30×4",
+        "code": "flat-bars/30x4",
+        "length": 1800.0,
+        "pieces": 12
       }
     ]
   },

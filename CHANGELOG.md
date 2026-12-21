@@ -163,7 +163,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file). The reply gives `thickness_mm`, `size_mm`, `area_mm2`, the cut
   lengths (`outline_mm`, `holes_mm`), `holes`, `bends` (with `direction`)
   and `layers`. The part needn't be saved first. DWG is no longer written:
-  only SolidWorks' own export writes it.
+  only SolidWorks' own export writes it. Live on SolidWorks 2025 SP4 in a
+  hidden instance (`docs/proofs/export-flat-pattern.json`, 122 checks): an
+  L bracket (folded, flattened, without bend lines, with a hole not yet
+  saved), a U channel with a window across a bend (before it was ever saved
+  and after: the same file), a part of two bodies, and an assembly of them
+  with a flat plate and a sub-assembly, each component read with the
+  assembly active; each DXF read by ezdxf as R12 with a clean audit, its
+  outline and hole lengths, holes, area, box and bends as the part's cut
+  list gives them (the bracket's 357.425 mm outline against 357.42, its two
+  holes 62.832 mm against 62.83) and as `export_web_model`'s manifest has
+  the plate, every open document as it was after each export and no window
+  on screen at any of 32 checkpoints; a sheet-metal blank took 0.38-0.72 s,
+  a flat plate 0.07-0.11 s.
 
 - **Upstream merged to #325** (andrewbartels1/SolidworksMCP-python, 48
   commits after #291): faces and edges by id, sketches read back and fully
