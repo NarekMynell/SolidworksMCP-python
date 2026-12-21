@@ -1788,6 +1788,9 @@ Seen live on SolidWorks 2025 SP4 (`export_web_model`'s bent plates,
   and the flattened body (named `Flat-Pattern`) is the only one shown.
 - **Bends:** each is a `OneBend` sub-feature of the feature that made it
   (`EdgeBend1` under an edge flange, `SketchBend1` under a sketched bend);
+  a base flange drawn from an open profile files its bend as `BaseBend1`
+  of type `SketchBend` (seen 2026-12-21; the flat pattern lists it as
+  `Flatten-<BaseBend1>1`, a `UiBend`), which reads the same;
   its `IFeature::GetFaces` say which body. `IOneBendFeatureData` gives
   `BendAngle` (radians) and `BendRadius` folded or flat, but
   `FlatPatternSketchSegments2`, its line in the flat pattern's `Bend-Lines`
@@ -1809,5 +1812,64 @@ Seen live on SolidWorks 2025 SP4 (`export_web_model`'s bent plates,
 writes the DXF itself (`adapters/solidworks/dxf_writer.py`: R12, cuts on
 layer 0, bend lines on `BEND_UP` and `BEND_DOWN`), in a hidden SolidWorks
 too, for a component that isn't the active document too
-(`docs/proofs/export-flat-pattern.json`). `export_plate_dxfs` still runs
-`ExportToDWG2` on a weldment plate's selected face, not checked hidden.
+(`docs/proofs/export-flat-pattern.json`). `export_plate_dxfs` reads and
+writes its plates the same way since 2026-12-21 (#59).
+
+## 58. An arc edge's middle: the edge's own point, not its circle's
+
+**Symptom:** a slotted lug was skipped by `export_web_model` (and so by
+`export_plate_dxfs`): "its outline (3921.5 mm2) times its thickness is not
+its volume", 100 x 40 less its Ø10 hole, as if its two half-round ends were
+straight.
+
+**Root cause:** `IEdge::GetCurveParams3` gives an edge's start, end and
+parameter range; the circle `IEdge::GetCurve` returns may start its own
+parameter elsewhere. Measured on SolidWorks 2025 SP4, hidden, eight arcs (a
+slot's two ends, a slotted hole's two, four R15 corners): the circle
+evaluated halfway along the range (`ICurve::Evaluate2`) lay on the arc for 4
+and off it for 4 (one end of each slot, two of the corners). The slot's left end ran from (1500, 0, -20) to
+(1500, 0, 20) over u π to 2π; the circle gave (1500, 0, 20) at π and
+(1520, 0, 0), inside the slot, at 1.5π: the true middle is (1480, 0, 0). A
+corner from (0, 0, 35) to (15, 0, 50) about (15, 0, 35) gave (25.61, 0, 45.61)
+for (4.39, 0, 45.61). `ICurveParamData.Sense` was true and
+`IEdge::IsParamReversed` false on all eight; `ICurve::ReverseEvaluate` gave 0.
+
+**Fix:** `IEdge::Evaluate2` at the same parameter (the edge evaluated, not
+its curve) gave the true middle on all eight (metres, then one more value):
+`web_model._edge_piece` takes an arc's middle from it. A straight prism read
+wrong was skipped by the volume check; a plate that isn't one (a bevel, a
+countersink) has none, and its outline was wrong. Live:
+`docs/proofs/export-plate-dxfs.json` (the lug, and a plate with R15 corners
+and a slotted hole, each as drawn and as SolidWorks gives its face's area).
+
+## 59. A weldment's plate DXFs from SolidWorks' own export: what it changed
+
+Measured on SolidWorks 2025 SP4 before `export_plate_dxfs` was rebuilt on
+2026-12-21, in a hidden SolidWorks (window guard on, no window at 20
+checkpoints). The tool updated the cut list (`IBodyFolder::UpdateCutList`),
+selected each plate's largest flat face (`ClearSelection2`,
+`IEntity::Select4`) and wrote it with `IPartDoc::ExportToDWG2`
+(`swExportToDWG_ExportSelectedFacesOrLoops`):
+
+- **It ran hidden:** a frame's 4 files in 2.0 s, their geometry right in mm
+  (BP-1's cuts 1276.46 mm long: 1000 mm and four Ø22 holes).
+- **It cleared the selection:** a feature selected before an export was
+  not selected after it.
+- **`UpdateCutList` modifies a part whose list isn't current:** right after
+  `create_plates` it renamed the item `Cut-List-Item1` to
+  `PL20 300x300<1>` (`GetSaveFlag` false to true); with automatic update off
+  it split an item of two twins, one cut since, into two (the new one
+  without `MARK` or `Description`) and filed a body made since. On a list
+  already current it changed nothing (twice).
+- **The files:** R2000 (`AC1015`), `$INSUNITS` 4, loose `LINE`, `ARC` and
+  `CIRCLE` entities on layer `0` and a `Defpoints` layer, about 20 KB each:
+  no closed contour, and the gusset's outline before its holes.
+- **Bent sheet metal was skipped** as no flat plate ("42.0 mm deep across
+  its largest flat face, 3.1 mm on average"), and a sheet-metal part gave
+  no file. A part without a cut list "Wrote 0 plate DXF(s)" and succeeded.
+- **A cut renames the body it cuts**, also one `create_plates` named:
+  "T-2 Twin" became "T-2 middle hole".
+
+**Fix:** nothing of it runs now: the plates are read as `export_flat_pattern`
+reads a blank and written by `dxf_writer`, the cut list read as it stands
+(`adapters/solidworks/plate_dxfs.py`; `docs/proofs/export-plate-dxfs.json`).

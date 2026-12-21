@@ -195,6 +195,67 @@ def pick_body(target: Target, wanted: str | None) -> tuple[str, Any]:
     return target.bodies[0]
 
 
+@dataclass(frozen=True)
+class Unread:
+    """Why a body has no blank.
+
+    Attributes:
+        sheet_metal: Whether it is sheet metal (its flat pattern couldn't be
+            read), or a body that is no flat plate.
+        reason: Why, as :func:`.web_model.read_blanks` or
+            :func:`.web_model.read_flat_plate` says it.
+    """
+
+    sheet_metal: bool
+    reason: str
+
+
+def read_blanks_of(
+    adapter: Any, model: Any, configuration: str, bodies: Sequence[tuple[str, Any]]
+) -> dict[str, BlankRead | Unread]:
+    """Each body's blank in its canonical pose, by name, or why it has none.
+
+    A sheet-metal body's comes from its own flat pattern, every one of them
+    from one copy of the part (:func:`.web_model.read_blanks`); any other
+    body must be a flat plate, read from its largest flat face.
+
+    Args:
+        adapter: The connected adapter.
+        model: The part's ``IModelDoc2`` (a component's own document too).
+        configuration: The configuration the bodies are shown in.
+        bodies: The bodies by name, flagged as :data:`.web_model._BODY` says.
+
+    Returns:
+        dict[str, BlankRead | Unread]: For each name, its blank or why not.
+    """
+    found: dict[str, BlankRead | Unread] = {}
+    sheet: list[str] = []
+    for name, body in bodies:
+        if adapter._attempt(lambda b=body: bool(b.IsSheetMetal()), default=False):
+            sheet.append(name)
+            continue
+        _, _, faces = web_model.read_body(adapter, body, True, triangles=False)
+        plate = web_model.read_flat_plate(adapter, body, faces)
+        if isinstance(plate, str):
+            found[name] = Unread(False, plate)
+            continue
+        form = po.canonical(plate.outer, plate.holes, plate.mirror)
+        found[name] = BlankRead(
+            form, plate.thickness, plate.approx, "face", plate.face_area
+        )
+    if sheet:
+        blanks = web_model.read_blanks(adapter, model, configuration, sheet)
+        for name in sheet:
+            blank = blanks.get(name, "it wasn't read")
+            if isinstance(blank, str):
+                found[name] = Unread(True, blank)
+                continue
+            # Looked at from both sides: one pose whichever side it was flattened from.
+            form = po.canonical(blank.outer, blank.holes, True, blank.bends)
+            found[name] = BlankRead(form, blank.thickness, blank.approx, "flat_pattern")
+    return found
+
+
 def read_blank(adapter: Any, target: Target, name: str, body: Any) -> BlankRead:
     """A body's blank in its canonical pose: a sheet-metal body's flat pattern, a flat plate's face.
 
@@ -202,24 +263,16 @@ def read_blank(adapter: Any, target: Target, name: str, body: Any) -> BlankRead:
         InputRefused: The body is neither sheet metal nor a flat plate.
         ValueError: A sheet-metal body's blank can't be read, and why.
     """
-    if adapter._attempt(lambda: bool(body.IsSheetMetal()), default=False):
-        found = web_model.read_blanks(
-            adapter, target.model, target.configuration, [name]
-        ).get(name, "it wasn't read")
-        if isinstance(found, str):
-            raise ValueError(f"The blank of {name} can't be read: {found}")
-        # Looked at from both sides: one pose whichever side it was flattened from.
-        form = po.canonical(found.outer, found.holes, True, found.bends)
-        return BlankRead(form, found.thickness, found.approx, "flat_pattern")
-    _, _, faces = web_model.read_body(adapter, body, True, triangles=False)
-    plate = web_model.read_flat_plate(adapter, body, faces)
-    if isinstance(plate, str):
-        raise InputRefused(
-            f"{name} is neither sheet metal nor a flat plate ({plate}), so it has "
-            "no blank to cut."
-        )
-    form = po.canonical(plate.outer, plate.holes, plate.mirror)
-    return BlankRead(form, plate.thickness, plate.approx, "face", plate.face_area)
+    blanks = read_blanks_of(adapter, target.model, target.configuration, [(name, body)])
+    found = blanks[name]
+    if isinstance(found, BlankRead):
+        return found
+    if found.sheet_metal:
+        raise ValueError(f"The blank of {name} can't be read: {found.reason}")
+    raise InputRefused(
+        f"{name} is neither sheet metal nor a flat plate ({found.reason}), so it "
+        "has no blank to cut."
+    )
 
 
 def blank_summary(read: BlankRead, bend_lines: bool) -> dict[str, Any]:

@@ -13,7 +13,8 @@ would want to open it:
 3. ``set_feature_folders`` renames a feature; ``check_feature_tree`` finds
    nothing to fix.
 4. ``export_plate_dxfs``: one DXF for the four base plates (holes cut, the
-   area 250² less four Ø22 holes) and one for the gusset, and plates.csv.
+   area 250² less four Ø22 holes) and one for the gusset, each its holes'
+   circles then its outline, and plates.csv.
 
 Collected only with ``SOLIDWORKS_MCP_RUN_REAL_INTEGRATION=1`` on Windows.
 """
@@ -25,6 +26,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+import ezdxf
 import pytest
 
 pytestmark = pytest.mark.asyncio
@@ -166,8 +168,11 @@ async def test_a_frame_on_base_plates_tidy_and_cut(
     assert math.isclose(
         by_mark["GP-1"]["area_mm2"], 21600 - 2 * math.pi * 7**2, abs_tol=1.0
     )
-    for file in dxfs["files"]:
-        assert Path(file["file"]).stat().st_size > 1000
+    # Each file is the plate's cuts: its holes as circles, then its outline.
+    for file, holes in (("BP-1", 4), ("GP-1", 2)):
+        doc = ezdxf.readfile(by_mark[file]["file"])
+        kinds = [entity.dxftype() for entity in doc.modelspace()]
+        assert kinds == ["CIRCLE"] * holes + ["POLYLINE"], (file, kinds)
     with open(dxfs["csv"], encoding="utf-8") as handle:
         assert len(list(csv.DictReader(handle))) == 2
 

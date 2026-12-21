@@ -7,9 +7,11 @@ import os
 from pathlib import Path
 from typing import Any
 
+import ezdxf
 import pytest
 
 from solidworks_mcp.adapters.base import AdapterResult, AdapterResultStatus
+from solidworks_mcp.adapters.solidworks.plate_dxfs import NO_CUT_LIST, OUT_OF_DATE
 from solidworks_mcp.tools.weldments import (
     MAX_CUTS,
     MAX_PLATES,
@@ -656,6 +658,13 @@ async def test_plates_with_holes_then_their_dxfs(
     ]
     assert dxfs["message"] == "Wrote 3 plate DXF(s), 4 plate(s) to cut"
     assert "warning" not in dxfs
+    # Each file is the plate itself, as the real export writes it: R12, the
+    # holes cut as circles before the outline.
+    base = next(f for f in dxfs["dxfs"]["files"] if f["mark"] == "BP-1")
+    assert (base["quantity"], base["holes"], base["layers"]) == (2, 2, ["0"])
+    doc = ezdxf.readfile(base["file"])
+    assert doc.dxfversion == "AC1009"
+    assert [e.dxftype() for e in doc.modelspace()] == ["CIRCLE", "CIRCLE", "POLYLINE"]
 
     # One more base plate: the re-export takes away the DXF it replaced.
     await tools["create_plates"]({"plates": [_PLATE]})
@@ -706,6 +715,45 @@ async def test_the_plate_export_warns_of_what_it_left(
         "program?); see kept_stale; the list named frame.SLDPRT's plates and now "
         "names this part's; their DXFs are left: give each part its own prefix"
     )
+
+
+@pytest.mark.asyncio
+async def test_the_plate_export_passes_bend_lines_and_warns_of_a_cut_list_left_behind(
+    mcp_server, mock_adapter, monkeypatch, tmp_path
+) -> None:
+    tools = await _tools(mcp_server, mock_adapter)
+    asked: list[dict[str, Any]] = []
+    grouped: dict[str, Any] = {}
+
+    async def export(params: dict[str, Any]) -> AdapterResult[dict[str, Any]]:
+        asked.append(params)
+        listing = Path(params["output_dir"]) / "plates.csv"
+        listing.write_text("file,part\n", encoding="utf-8")
+        data: dict[str, Any] = {
+            "files": [],
+            "skipped": [],
+            "csv": str(listing),
+            "removed": [],
+        }
+        if grouped:
+            data["grouped_by_shape"] = dict(grouped)
+        return AdapterResult(status=AdapterResultStatus.SUCCESS, data=data)
+
+    monkeypatch.setattr(mock_adapter, "export_plate_dxfs", export)
+    laser = await tools["export_plate_dxfs"](
+        {"output_dir": str(tmp_path), "bend_lines": False}
+    )
+    assert asked[-1]["bend_lines"] is False and "warning" not in laser
+    grouped.update(why=OUT_OF_DATE, bodies=["T-2 hole", "Boss-Extrude3"], items=["I1"])
+    stale = await tools["export_plate_dxfs"]({"output_dir": str(tmp_path)})
+    assert asked[-1]["bend_lines"] is True
+    assert stale["warning"].startswith(
+        "the cut list isn't up to date (2 body(ies) in no item or in one whose "
+        "bodies now differ): they were grouped by their shape"
+    )
+    grouped.update(why=NO_CUT_LIST)
+    plain = await tools["export_plate_dxfs"]({"output_dir": str(tmp_path)})
+    assert "warning" not in plain
 
 
 @pytest.mark.asyncio

@@ -29,8 +29,11 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .base import AdapterResult, AdapterResultStatus
+from .solidworks import plate_outline as _po
 from .solidworks import weldment_orientation as _orient
 from .solidworks import weldment_seams as _seams
+from .solidworks.flat_pattern import BlankRead
+from .solidworks.plate_dxfs import Plate, write_listing, write_plates
 from .solidworks.weldment_cuts import check_cut
 from .solidworks.weldment_library import chains, normalise
 from .solidworks.weldment_plates import (
@@ -38,7 +41,6 @@ from .solidworks.weldment_plates import (
     description,
     main_axis,
     plate_frame,
-    write_listing,
 )
 from .solidworks.weldment_profiles import check_outline, digest, pierce_points
 
@@ -147,6 +149,28 @@ def _area(points: list[tuple[float, float]]) -> float:
             for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1], strict=True)
         )
         / 2.0
+    )
+
+
+def _item_plate(plates: list[dict[str, Any]]) -> Plate:
+    """A mock cut-list item's plate: its first plate's outline and holes, laid as the real export lays one."""
+    first = plates[0]
+    outer = [(float(x), float(y), 0.0) for x, y in first["outline"]]
+    holes = [[(x + r, y, 1.0), (x - r, y, 1.0)] for x, y, r in first["holes"]]
+    read = BlankRead(
+        _po.canonical(outer, holes, True),
+        first["thickness_mm"] / 1000.0,
+        False,
+        "face",
+        first["area_mm2"] * 1e-6,
+    )
+    return Plate(
+        first["description"],
+        first["mark"],
+        first["description"],
+        [plate["label"] for plate in plates],
+        read,
+        "",
     )
 
 
@@ -657,6 +681,12 @@ class MockWeldmentsMixin:
                         math.pi * (h["diameter"] / 2) ** 2 * len(h["positions"])
                         for h in spec.get("holes") or []
                     ),
+                    "outline": points,
+                    "holes": [
+                        (float(x), float(y), float(h["diameter"]) / 2.0)
+                        for h in spec.get("holes") or []
+                        for x, y in h["positions"]
+                    ],
                 }
             )
             results.append(
@@ -883,7 +913,15 @@ class MockWeldmentsMixin:
     async def export_plate_dxfs(
         self, params: dict[str, Any]
     ) -> AdapterResult[dict[str, Any]]:
-        """Mock plate DXFs: one small DXF per distinct plate, and plates.csv."""
+        """Mock plate DXFs: each distinct plate written as the real export writes it, and plates.csv.
+
+        Args:
+            params (dict[str, Any]): ``output_dir``; ``prefix`` and
+                ``bend_lines`` optionally.
+
+        Returns:
+            AdapterResult[dict[str, Any]]: As the real export's.
+        """
         if error := self._part_error("export_plate_dxfs"):
             return error
         path = str(getattr(self._current_model, "path", "") or "")
@@ -904,31 +942,16 @@ class MockWeldmentsMixin:
                 round(plate["area_mm2"], 1),
             )
             groups.setdefault(key, []).append(plate)
-        files = []
-        for (text, thickness, _area_mm2), plates in groups.items():
-            mark = plates[0]["mark"]
-            stem = re.sub(
-                r"[^A-Za-z0-9._-]+",
-                "_",
-                f"{prefix}{mark or text}_t{thickness:g}_x{len(plates)}",
-            ).strip("_")
-            file = os.path.join(out_dir, f"{stem}.dxf")
-            with open(file, "w", encoding="ascii") as handle:
-                handle.write("0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n")
-            files.append(
-                {
-                    "file": file,
-                    "mark": mark,
-                    "description": text,
-                    "thickness_mm": thickness,
-                    "quantity": len(plates),
-                    "area_mm2": round(plates[0]["area_mm2"], 1),
-                }
-            )
+        files, failed = write_plates(
+            [_item_plate(plates) for plates in groups.values()],
+            out_dir,
+            prefix,
+            params.get("bend_lines", True) is not False,
+        )
         listed = write_listing(out_dir, prefix, os.path.basename(path), files)
         return AdapterResult(
             status=AdapterResultStatus.SUCCESS,
-            data={"files": files, "skipped": [], **listed},
+            data={"files": files, "skipped": failed, **listed},
         )
 
     def _trim_bodies(self, names: list[str]) -> list[int] | str:

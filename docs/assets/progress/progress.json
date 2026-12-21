@@ -988,7 +988,7 @@
     "family": "weldments",
     "level": "stable",
     "reason": "",
-    "summary": "Write a DXF of every distinct plate in the weldment for the laser or plasma table, with a plates.csv list.",
+    "summary": "Write a DXF of every distinct plate in the part for the laser or plasma table, with a plates.csv list.",
     "checked_on": []
    },
    {
@@ -1989,11 +1989,11 @@
  "com": {
   "type_library": "83A33D31-27C5-11CE-BFD4-00400513BB57x0x34x0",
   "core": {
-   "covered": 377,
+   "covered": 376,
    "total": 2838
   },
   "api": {
-   "covered": 458,
+   "covered": 457,
    "total": 5985
   },
   "interfaces": [
@@ -2183,7 +2183,6 @@
     "covered": [
      "CreateExplodedView",
      "EditRollback",
-     "ExportToDWG2",
      "FeatureByName",
      "FeatureExtrusion2",
      "FeatureExtrusion3",

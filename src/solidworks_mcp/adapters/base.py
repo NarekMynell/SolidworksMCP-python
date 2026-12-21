@@ -3142,7 +3142,8 @@ class SolidWorksAdapter(ABC):
         """Write each distinct plate's DXF and a CSV list.
 
         Args:
-            params (dict[str, Any]): The output folder and file prefix.
+            params (dict[str, Any]): ``output_dir``, and optionally ``prefix``
+                and ``bend_lines``.
 
         Returns:
             AdapterResult[dict[str, Any]]: The result, or error.

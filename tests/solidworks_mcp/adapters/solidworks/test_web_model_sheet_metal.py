@@ -406,8 +406,13 @@ def test_bends_are_found_under_their_features_by_the_body_they_bend() -> None:
     second = Feature("EdgeBend2", "OneBend", body="Body2")
     third = Feature("SketchBend1", "OneBend", body="Body1")
     unused = Feature("EdgeBend3", "OneBend")  # suppressed: no faces
+    # A base flange drawn from an open profile files its bend as a SketchBend.
+    base = Feature("BaseBend1", "SketchBend", body="Body3")
     tree = [
         Feature("Base-Flange1", "SMBaseFlange", [Feature("Sketch1", "ProfileFeature")]),
+        Feature(
+            "Base-Flange2", "SMBaseFlange", [Feature("Sketch3", "ProfileFeature"), base]
+        ),
         Feature(
             "Edge-Flange1",
             "EdgeFlange",
@@ -425,7 +430,7 @@ def test_bends_are_found_under_their_features_by_the_body_they_bend() -> None:
 
     bends, flats = wm.sheet_features(Adapter(), model)
 
-    assert bends == {"Body1": [first, third], "Body2": [second]}
+    assert bends == {"Body1": [first, third], "Body2": [second], "Body3": [base]}
     assert list(flats) == ["Flat-Pattern1", "Flat-Pattern2"]
 
 

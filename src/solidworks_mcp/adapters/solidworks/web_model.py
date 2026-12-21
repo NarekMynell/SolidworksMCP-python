@@ -116,8 +116,8 @@ _FACE = ("GetSurface", "GetTessTriangles", "GetTessNorms", "GetArea", "GetLoops"
 _FACE_SENSE = ("FaceInSurfaceSense",)
 _SURFACE = ("Identity",)
 _LOOP = ("GetEdges", "IsOuter")
-_EDGE = ("GetCurve", "GetCurveParams3")
-_CURVE = ("Identity", "Evaluate2", "GetTessPts")
+_EDGE = ("GetCurve", "GetCurveParams3", "Evaluate2")
+_CURVE = ("Identity", "GetTessPts")
 #: ``swDocumentTypes_e``.
 _PART, _ASSEMBLY = 1, 2
 #: ``swBodyType_e.swSolidBody``; ``swInConfigurationOpts_e.swThisConfiguration``.
@@ -129,8 +129,9 @@ _SUPPRESS, _UNSUPPRESS = 0, 1
 #: ``swBendLineDirection_e``: the sheet bends toward the bend-lines sketch's
 #: normal (up) or away from it (down).
 _BEND_UP, _BEND_DOWN = 1, 2
-#: Feature types: a bend (under the feature that made it) and a flat pattern.
-_ONE_BEND, _FLAT_PATTERN = "OneBend", "FlatPattern"
+#: Feature types: a bend (under the feature that made it; a base flange drawn
+#: from an open profile files its bends as ``SketchBend``) and a flat pattern.
+_BENDS, _FLAT_PATTERN = frozenset({"OneBend", "SketchBend"}), "FlatPattern"
 #: Two planar faces of a flat blank lie in one plane within these (cosine, m).
 _COPLANAR_COS, _COPLANAR_M = 1e-9, 1e-7
 #: The grey of a body with no colour anywhere (sRGB).
@@ -371,8 +372,12 @@ def _edge_piece(edge: Any, to2d: Callable[[Vector], po.Point]) -> tuple[Piece, b
         if _near(a, b):  # a whole circle: two half arcs, turned the loop's way later
             opposite = (2.0 * centre[0] - a[0], 2.0 * centre[1] - a[1])
             return ([(a[0], a[1], 1.0), (opposite[0], opposite[1], 1.0)], a), False
+        # The edge's own point halfway along it (IEdge::Evaluate2). The circle
+        # IEdge::GetCurve gives may start its parameter elsewhere: halfway
+        # along GetCurveParams3's range, it lay off the arc on 4 of 8 arcs
+        # (a slot's end, a fillet; pitfall #58), and the plate was skipped.
         u0, u1 = float(data.UMinValue), float(data.UMaxValue)
-        middle = to2d(_vector(as_list(curve.Evaluate2((u0 + u1) / 2.0, 0))[:3]))
+        middle = to2d(_vector(as_list(edge.Evaluate2((u0 + u1) / 2.0, 0))[:3]))
         return ([(a[0], a[1], bulge(a, middle, b))], b), False
     flat = [
         float(v)
@@ -611,6 +616,17 @@ def read_body(
     return positions, normals, faces
 
 
+def body_material_of(adapter: Any, body: Any, configuration: str) -> str:
+    """A body's own material in ``configuration`` (``IBody2::GetMaterialPropertyName``), or ""."""
+    database = _byref_bstr()
+    raw = adapter._attempt(
+        lambda: body.GetMaterialPropertyName(configuration, database), default=""
+    )
+    if isinstance(raw, (list, tuple)):
+        raw = next((s for s in raw if isinstance(s, str)), "")
+    return raw.strip() if isinstance(raw, str) else ""
+
+
 # ---------------------------------------------------------------------- sheet-metal blanks
 
 #: What features, faces and bodies are asked for while blanks are read.
@@ -692,8 +708,10 @@ def sheet_features(
     """A part's bends by the name of the body each bends, and its flat patterns by name.
 
     A bend is a ``OneBend`` feature under the feature that made it (an edge
-    flange, a sketched bend, a hem...); its faces say which body it is in.
-    Read as the part stands: nothing is selected or changed.
+    flange, a sketched bend, a hem...), or a ``SketchBend`` under a base
+    flange drawn from an open profile (``BaseBend1``, seen live on 2025 SP4);
+    its faces say which body it is in. Read as the part stands: nothing is
+    selected or changed.
 
     Args:
         adapter: The connected adapter.
@@ -722,7 +740,7 @@ def sheet_features(
             adapter._attempt(lambda f=feature: f.GetFirstSubFeature()), _FEATURE
         )
         while sub is not None:
-            if adapter._attempt(lambda s=sub: str(s.GetTypeName2())) == _ONE_BEND:
+            if adapter._attempt(lambda s=sub: str(s.GetTypeName2())) in _BENDS:
                 owner = body_of(sub)
                 if owner is not None:
                     bends.setdefault(owner, []).append(sub)
@@ -1086,7 +1104,9 @@ class Export:
                     }
                 )
                 continue
-            body_material = self._body_material(body, configuration) or material
+            body_material = (
+                body_material_of(self.adapter, body, configuration) or material
+            )
             info = BodyRead(
                 name,
                 positions,
@@ -1115,15 +1135,6 @@ class Export:
         colour = colour_values(self._try(lambda: model.MaterialPropertyValues))
         self._parts[key] = PartRead(read, colour)
         return self._parts[key]
-
-    def _body_material(self, body: Any, configuration: str) -> str:
-        database = _byref_bstr()
-        raw = self._try(
-            lambda: body.GetMaterialPropertyName(configuration, database), ""
-        )
-        if isinstance(raw, (list, tuple)):
-            raw = next((s for s in raw if isinstance(s, str)), "")
-        return raw.strip() if isinstance(raw, str) else ""
 
     def _cut_list(self, model: Any, sheet_metal: bool) -> dict[str, dict[str, Any]]:
         """Each body's cut-list item (name, member or not, mark, description, length, angles), as it stands.

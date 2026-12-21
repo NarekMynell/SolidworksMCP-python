@@ -834,30 +834,6 @@ async def test_custom_properties_need_an_active_model() -> None:
     assert (await _Harness().set_custom_property("A", "b")).error == "No active model"
 
 
-# ---- the largest flat face (export_plate_dxfs' plates) -----------------------
-
-
-def _face(area: float, planar: bool = True) -> SimpleNamespace:
-    """A body face: its area (m2) and whether it is planar."""
-    return SimpleNamespace(
-        GetArea=lambda: area,
-        GetSurface=lambda: SimpleNamespace(IsPlane=lambda: planar),
-    )
-
-
-def test_a_plate_s_largest_flat_face_carries_its_outline() -> None:
-    """A base plate's biggest flat face: the one export_plate_dxfs cuts."""
-    edge, top, hole = _face(0.00375), _face(0.0614821), _face(0.0085, planar=False)
-    body = SimpleNamespace(GetFaces=lambda: (edge, hole, top))
-
-    assert _Harness()._largest_flat_face(body) == (0.0614821, top)
-
-
-def test_a_body_without_a_flat_face_has_none() -> None:
-    body = SimpleNamespace(GetFaces=lambda: (_face(0.01, planar=False),))
-    assert _Harness()._largest_flat_face(body) is None
-
-
 # ---- the author's helper tests (moved from tests/solidworks_mcp/tools) ----
 
 

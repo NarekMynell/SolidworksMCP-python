@@ -28,6 +28,7 @@ from pydantic import (
 )
 
 from ..adapters.base import SolidWorksAdapter
+from ..adapters.solidworks.plate_dxfs import OUT_OF_DATE
 from ..adapters.solidworks.weldment_cuts import check_cut
 from ..adapters.solidworks.weldment_plates import check_plate, plate_frame
 from ..adapters.solidworks.weldment_profiles import (
@@ -1120,6 +1121,7 @@ class ExportPlateDxfsInput(CompatInput, DocumentInput):
     Attributes:
         output_dir (str): Where the DXFs and the list go.
         prefix (str | None): Put before every file name.
+        bend_lines (bool): Whether a bent plate's bend lines are written.
     """
 
     output_dir: str = Field(
@@ -1128,6 +1130,14 @@ class ExportPlateDxfsInput(CompatInput, DocumentInput):
     prefix: str | None = Field(
         default=None,
         description="Put before every file name, e.g. the job number 'OP-2026-014_'",
+    )
+    bend_lines: bool = Field(
+        default=True,
+        description=(
+            "true: a bent sheet-metal plate's bend lines on layers BEND_UP and "
+            "BEND_DOWN, with notes on BEND_NOTES; false: only the cuts, on "
+            "layer 0 (a laser's file)"
+        ),
     )
 
 
@@ -2309,21 +2319,25 @@ async def register_weldment_tools(
     @mcp.tool()
     @writes_file(plate_listing)
     async def export_plate_dxfs(input_data: ExportPlateDxfsInput) -> dict[str, Any]:
-        """Write a DXF of every distinct plate in the weldment for the laser or plasma table, with a plates.csv list.
+        """Write a DXF of every distinct plate in the part for the laser or plasma table, with a plates.csv list.
 
         Use it after the plates are in and the part is saved: each cut-list item
-        that is a flat plate (plates, end caps, gussets; not the members) gives
-        one DXF of its face at 1:1 with every hole, named
-        '<mark or description>_t<thickness>_x<quantity>.dxf', and plates.csv
-        lists them. Needs: an open weldment part saved to disk. Changes: writes
+        that is a plate (plates, caps, gussets, bent sheet metal; not members)
+        gives one 1:1 DXF named '<mark or description>_t<thickness>_x<quantity>.dxf',
+        listed in plates.csv. Every cut is a closed contour on layer 0, holes
+        first, arcs exact, in mm; a bent plate is its flat blank, its bend lines
+        on their own layers (`bend_lines` false: none). Works in a hidden
+        SolidWorks; nothing in the part is selected or updated, and bodies the
+        cut list doesn't hold as it would now are grouped by shape
+        (`grouped_by_shape`). Needs: an open part saved to disk. Changes: writes
         files; removes the DXFs this part's last export listed and this one
         didn't write. Returns: `files` (each `file`, `mark`, `description`,
-        `thickness_mm`, `quantity`, `area_mm2`), `csv`, `skipped` (each `item`,
-        `reason`) and `removed`; and `written_this_run` and `size_bytes`, of
-        plates.csv.
+        `thickness_mm`, `quantity`, `area_mm2`, `size_mm`, `holes`, `bends`...),
+        `csv`, `skipped` (each `item`, `reason`) and `removed`; and
+        `written_this_run` and `size_bytes`, of plates.csv.
 
         Args:
-            input_data: `output_dir`, and optionally `prefix`.
+            input_data: `output_dir`, and optionally `prefix` and `bend_lines`.
 
         Returns:
             dict[str, Any]: The DXFs written.
@@ -2364,6 +2378,13 @@ async def register_weldment_tools(
             notes.append(
                 f"the list named {data['listing_was']}'s plates and now names this "
                 "part's; their DXFs are left: give each part its own prefix"
+            )
+        grouped = data.get("grouped_by_shape") or {}
+        if grouped.get("why") == OUT_OF_DATE:
+            notes.append(
+                f"{OUT_OF_DATE} ({len(grouped.get('bodies') or [])} body(ies) in no "
+                "item or in one whose bodies now differ): they were grouped by "
+                "their shape; get_cut_list updates the list"
             )
         if notes:
             reply["warning"] = "; ".join(notes)

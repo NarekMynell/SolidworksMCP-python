@@ -236,6 +236,50 @@ async def test_a_body_that_is_no_plate_is_refused(
     )
 
 
+def test_a_part_s_blanks_are_read_together_its_sheet_metal_from_one_copy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """export_plate_dxfs reads many bodies at once: every sheet-metal body's
+    blank from one copy of the part, each other body's largest face."""
+    blanks = Blanks(monkeypatch, _blank())
+    faces = {
+        "Plate": wm.FlatPlate(L_BLANK, [HOLE], False, 0.008, True, 0.0078711),
+        "Block": "not a flat plate: 30.0 mm deep across its largest flat face",
+    }
+    monkeypatch.setattr(
+        wm, "read_body", lambda adapter, body, surfaces, triangles=True: ([], [], [])
+    )
+    monkeypatch.setattr(
+        wm, "read_flat_plate", lambda adapter, body, read: faces[body.Name]
+    )
+    model = _part()
+    bodies = [
+        ("Bracket1", _body("Bracket1")),
+        ("Plate", _body("Plate", sheet_metal=False)),
+        ("Bracket2", _body("Bracket2")),
+        ("Block", _body("Block", sheet_metal=False)),
+    ]
+
+    found = fp.read_blanks_of(Adapter(model), model, "Default", bodies)
+
+    assert blanks.asked == [(model, "Default", ["Bracket1", "Bracket2"])]
+    assert [found[n].source for n in ("Bracket1", "Bracket2", "Plate")] == [  # type: ignore[union-attr]
+        "flat_pattern",
+        "flat_pattern",
+        "face",
+    ]
+    assert found["Block"] == fp.Unread(False, faces["Block"])  # type: ignore[comparison-overlap]
+
+
+def test_a_sheet_metal_body_whose_blank_can_t_be_read_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Blanks(monkeypatch, "Flat-Pattern2 made no flat body")
+    model = _part()
+    found = fp.read_blanks_of(Adapter(model), model, "", [("Sheet", _body("Sheet"))])
+    assert found == {"Sheet": fp.Unread(True, "Flat-Pattern2 made no flat body")}
+
+
 # ---- which body ----------------------------------------------------------------
 
 

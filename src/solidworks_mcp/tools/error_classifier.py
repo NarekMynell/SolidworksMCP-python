@@ -212,6 +212,8 @@ DEFAULT_RULES: tuple[ErrorRule, ...] = (
             r"(requires|needs) an? (active )?(part|assembly|drawing)"
             r"( or (part|assembly|drawing))? document",
             r"needs a sheet-metal part",
+            # The weldment tools' refusal (weldments._need_part).
+            r"needs an open part \(structural members",
         ),
     ),
     ErrorRule(

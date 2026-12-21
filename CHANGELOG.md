@@ -125,6 +125,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An arc's middle was read off the wrong side of its circle**
+  (`export_web_model`, `export_flat_pattern`, `export_plate_dxfs`). The
+  middle that gives an arc its bulge was the circle's point halfway along the
+  edge's parameter range, but the circle `IEdge::GetCurve` returns may start
+  its parameter elsewhere: live on SolidWorks 2025 SP4 it lay off the arc for
+  4 of 8 arcs (one end of a slot, one of a slotted hole, two of four R15
+  corners). Such an arc read as a chord or bulging the wrong way, so a
+  slotted or rounded plate that is a straight prism was skipped ("its outline
+  ... times its thickness is not its volume") and one that isn't (a bevel, a
+  countersink) got a wrong outline. The middle is now the edge's own point
+  (`IEdge::Evaluate2`), right on all eight (pitfall #58).
+- **A base flange drawn from an open profile had no bend lines**
+  (`export_web_model`, `export_flat_pattern`, `export_plate_dxfs`): it files
+  its bend as a `SketchBend` (`BaseBend1`), which the blank reader didn't
+  take for a bend. Its blank now has its bend, as the cut list counts it.
+- **The weldment tools' wrong-document refusal is `wrong_document_type`.**
+  "needs an open part (structural members live in a weldment part...)" was
+  classified `operation_failed`, whose hint says to retry.
 - **`get_model_info`'s `rebuild_status` was always null on SolidWorks.** It
   asked `IModelDoc2` for `GetRebuildStatus`, which no SolidWorks type
   library has; it now reads `IModelDocExtension::NeedsRebuild2`
@@ -140,6 +158,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`export_plate_dxfs` writes the DXFs itself, as `export_flat_pattern`
+  does, and leaves the part as it was.** It ran SolidWorks' `ExportToDWG2` on
+  each plate's selected face. In a hidden SolidWorks, as a PC agent's tasks
+  run, that worked, but it cleared the person's selection, its
+  `UpdateCutList` left a part modified whenever the cut list wasn't current
+  (a list `create_plates` had just described was renamed, one left behind
+  regrouped), its files were loose R2000 lines and arcs (no closed contour,
+  a gusset's outline before its holes), a bent sheet-metal body was skipped
+  as no flat plate, and a part without a cut list wrote nothing and
+  succeeded (pitfall #59). Now each cut-list item that is no member's is
+  read from its first body as `export_flat_pattern` reads a blank (a flat
+  plate's largest face; a sheet-metal body's flat pattern, every one from one
+  unseen copy of the part) and written by `dxf_writer`: R12 in mm, every cut
+  a closed contour on layer 0, holes before the outline, arcs as bulges and
+  circles as circles, in the pose `export_web_model`'s manifest gives the
+  same plate; a bent plate's bend lines on `BEND_UP` / `BEND_DOWN`, or with
+  the new `bend_lines` false none. Nothing is selected, updated, activated
+  or shown. The cut list is read as it stands: bodies it doesn't hold as it
+  would now (a part without one; a list not updated since a body was made or
+  changed, seen by bodies in no item or an item whose volumes differ) are
+  grouped by their shape (the manifest's key), joining an item of their
+  shape or named by their first body, and `grouped_by_shape` and a warning
+  say so. Names, quantities and plates.csv are as before; a name another
+  plate of the export took gets `-2` after its mark (two items marked alike
+  wrote one file before). Each file's entry also gives `item`, `body`,
+  `bodies`, `source`, `size_mm`, `outline_mm`, `holes`, `holes_mm`,
+  `bends`, `layers` and `approx`; `area_mm2` is the file's own area. The
+  export moved to `adapters/solidworks/plate_dxfs.py`.
 - **`export_flat_pattern` writes the DXF itself, from the blank
   `export_web_model` reads.** It ran SolidWorks' `ExportToDWG2`, which left
   the part modified, refused a component that isn't the active document,

@@ -18,6 +18,7 @@ from .flat_pattern import SolidWorksFlatPatternMixin
 from .io import SolidWorksIOMixin
 from .model_views import SolidWorksModelViewsMixin
 from .part_features import SolidWorksPartFeaturesMixin
+from .plate_dxfs import SolidWorksPlateDxfsMixin
 from .point_marks import SolidWorksPointMarksMixin
 from .reference_extras import SolidWorksReferenceExtrasMixin
 from .selection import SolidWorksSelectionMixin
@@ -58,6 +59,7 @@ __all__ = [
     "SolidWorksFlatPatternMixin",
     "SolidWorksIOMixin",
     "SolidWorksPartFeaturesMixin",
+    "SolidWorksPlateDxfsMixin",
     "SolidWorksPointMarksMixin",
     "SolidWorksReferenceExtrasMixin",
     "SolidWorksSelectionMixin",

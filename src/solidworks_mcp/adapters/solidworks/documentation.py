@@ -1020,28 +1020,6 @@ class SolidWorksDocumentationMixin:
             self._handle_com_operation("set_custom_property", _set),
         )
 
-    def _largest_flat_face(self, body: Any) -> tuple[float, Any] | None:
-        """A body's largest planar face and its area (m2), or ``None``.
-
-        For a plate, the face that carries its outline and holes.
-        """
-        best: tuple[float, Any] | None = None
-        faces = _sequence(
-            self._attempt(lambda: _as_com(self, body, "IBody2").GetFaces(), None)
-        )
-        for raw in faces:
-            face = _as_com(self, raw, "IFace2")
-            planar = self._attempt(
-                lambda f=face: bool(
-                    _as_com(self, f.GetSurface(), "ISurface").IsPlane()
-                ),
-                default=False,
-            )
-            area = self._attempt(lambda f=face: float(f.GetArea()), default=None)
-            if planar and area is not None and (best is None or area > best[0]):
-                best = (area, face)
-        return best
-
     # ------------------------------------------------------------------
     # Drawing documentation
     # ------------------------------------------------------------------

@@ -68,6 +68,112 @@ def test_edges_that_leave_a_gap_are_refused() -> None:
         wm.join(pieces)
 
 
+class _Edge:
+    """An edge as SolidWorks gives it: its curve's parameters, the curve, and the edge's own points.
+
+    ``curve_turn`` is how far round (radians) the circle ``GetCurve`` gives
+    starts its parameter from the one ``GetCurveParams3``'s range is on.
+    """
+
+    def __init__(
+        self,
+        kind: int,
+        start: tuple[float, float, float],
+        end: tuple[float, float, float],
+        centre: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        u: tuple[float, float] = (0.0, 1.0),
+        curve_turn: float = 0.0,
+        points: list[float] | None = None,
+    ) -> None:
+        self.kind, self.start, self.end, self.centre = kind, start, end, centre
+        self.u, self.turn, self.points = u, curve_turn, points or []
+
+    def _point(self, angle: float) -> list[float]:
+        """The circle about y through ``start`` at the start's parameter ``u[0]``, turned by ``angle``."""
+        cx, cy, cz = self.centre
+        dx, dz = self.start[0] - cx, self.start[2] - cz
+        turn = angle - self.u[0]
+        return [
+            cx + dx * math.cos(turn) + dz * math.sin(turn),
+            cy,
+            cz - dx * math.sin(turn) + dz * math.cos(turn),
+        ]
+
+    def GetCurveParams3(self) -> Any:  # noqa: N802
+        return SimpleNamespace(
+            CurveType=self.kind,
+            StartPoint=self.start,
+            EndPoint=self.end,
+            UMinValue=self.u[0],
+            UMaxValue=self.u[1],
+        )
+
+    def Evaluate2(self, u: float, _derivatives: int) -> list[float]:  # noqa: N802
+        return [*self._point(u), 0.0]
+
+    def GetCurve(self) -> Any:  # noqa: N802
+        return SimpleNamespace(
+            Identity=lambda: self.kind,
+            CircleParams=[*self.centre, 0.0, 1.0, 0.0, 0.02],
+            Evaluate2=lambda u, _d: [*self._point(u + self.turn), 0.0],
+            GetTessPts=lambda *_args: self.points,
+        )
+
+
+def _top(point: tuple[float, float, float]) -> po.Point:
+    """A point on the Top plane in mm, as a face frame looking down y gives it."""
+    return (point[0] * 1000.0, -point[2] * 1000.0)
+
+
+def test_an_arc_s_middle_is_the_edge_s_own_whatever_its_circle_s_parameter() -> None:
+    """A slot's left end, as read live (2025 SP4): the circle GetCurve gives starts
+    its parameter half a turn from the one GetCurveParams3's range is on, so the
+    curve's point halfway along the range was the other side of the circle."""
+    left = _Edge(
+        wm._CIRCLE,
+        (1.5, 0.0, -0.02),
+        (1.5, 0.0, 0.02),
+        (1.5, 0.0, 0.0),
+        (math.pi, 2.0 * math.pi),
+        curve_turn=math.pi,
+    )
+    right = _Edge(
+        wm._CIRCLE, (1.6, 0.0, 0.02), (1.6, 0.0, -0.02), (1.6, 0.0, 0.0), (0.0, math.pi)
+    )
+    bottom = _Edge(wm._LINE, (1.6, 0.0, -0.02), (1.5, 0.0, -0.02))
+    top = _Edge(wm._LINE, (1.5, 0.0, 0.02), (1.6, 0.0, 0.02))
+
+    pieces = [wm._edge_piece(edge, _top)[0] for edge in (left, bottom, right, top)]
+
+    assert pieces[0] == ([(1500.0, 20.0, pytest.approx(1.0))], (1500.0, -20.0))
+    slot = wm.join(pieces)
+    assert abs(po.loop_area(slot)) == pytest.approx(100.0 * 40.0 + math.pi * 400.0)
+    assert po.loop_length(slot) == pytest.approx(200.0 + math.pi * 40.0)
+
+
+def test_a_whole_circle_is_two_half_arcs_and_another_curve_is_tessellated() -> None:
+    rim = _Edge(wm._CIRCLE, (0.01, 0.0, 0.0), (0.01, 0.0, 0.0), (0.0, 0.0, 0.0))
+    assert wm._edge_piece(rim, _top) == (
+        ([(10.0, 0.0, 1.0), (-10.0, 0.0, 1.0)], (10.0, 0.0)),
+        False,
+    )
+    spline = _Edge(
+        3005,
+        (0.0, 0.0, 0.0),
+        (0.02, 0.0, 0.0),
+        points=[0.0, 0.0, 0.0, 0.01, 0.0, -0.001, 0.02, 0.0, 0.0],
+    )
+    assert wm._edge_piece(spline, _top) == (
+        ([(0.0, 0.0, 0.0), (10.0, 1.0, 0.0)], (20.0, 0.0)),
+        True,
+    )
+    lone = _Edge(3005, (0.0, 0.0, 0.0), (0.02, 0.0, 0.0), points=[0.0, 0.0, 0.0])
+    assert wm._edge_piece(lone, _top) == (([(0.0, 0.0, 0.0)], (20.0, 0.0)), True)
+    straight = _Edge(3005, (0.0, 0.0, 0.0), (0.02, 0.0, 0.0))
+    straight.GetCurve = lambda: SimpleNamespace(Identity=lambda: wm._LINE)  # type: ignore[method-assign]
+    assert wm._edge_piece(straight, _top) == (([(0.0, 0.0, 0.0)], (20.0, 0.0)), False)
+
+
 def _plane(normal: tuple[float, float, float], area: float = 1.0) -> wm.FaceRead:
     return wm.FaceRead(None, None, wm._PLANE, area, normal)
 
@@ -213,6 +319,30 @@ class _Attempts:
             return operation()
         except Exception:
             return default
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        (lambda: " S235JR ", "S235JR"),
+        (lambda: ("AISI 304", "SOLIDWORKS Materials"), "AISI 304"),
+        (lambda: (None, 0), ""),
+        (lambda: None, ""),
+    ],
+)
+def test_a_body_s_own_material_is_its_name_or_nothing(
+    answer: Any, expected: str
+) -> None:
+    body = SimpleNamespace(GetMaterialPropertyName=lambda _config, _db: answer())
+    assert wm.body_material_of(_Attempts(), body, "Default") == expected
+
+
+def test_a_body_whose_material_can_t_be_read_has_none() -> None:
+    def refuse(_config: str, _db: Any) -> str:
+        raise RuntimeError("Member not found")
+
+    body = SimpleNamespace(GetMaterialPropertyName=refuse)
+    assert wm.body_material_of(_Attempts(), body, "Default") == ""
 
 
 def test_triangles_are_turned_to_face_their_normals() -> None:

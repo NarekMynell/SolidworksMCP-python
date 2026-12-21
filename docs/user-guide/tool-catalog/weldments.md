@@ -420,13 +420,13 @@ Cut the vent and drain holes hot-dip galvanizing needs in closed hollow members.
 
 ### `export_plate_dxfs`
 
-Write a DXF of every distinct plate in the weldment for the laser or plasma table, with a plates.csv list.
+Write a DXF of every distinct plate in the part for the laser or plasma table, with a plates.csv list.
 Its reply also carries `written_this_run` and `size_bytes` of plates.csv, as the
 [exports](export.md) do.
 
-**Prerequisite:** An open weldment part, saved to disk
+**Prerequisite:** An open part, saved to disk
 
-**SolidWorks automation note:** Every cut-list item whose bodies no structural member made (`IBody2.GetFeatures` has no `WeldMemberFeat`) and that has a flat face is a plate: its largest planar face is selected and written by `IPartDoc.ExportToDWG2` with `swExportToDWG_ExportSelectedFacesOrLoops`, holes included, 1:1. Thickness is the body's volume over that face's area. Checked live on 2025 SP4: the four base plates gave one `BP-1_t15_x4.dxf` of 60979.5 mm² (the plate less four Ø22 holes).
+**SolidWorks automation note:** The server writes every file itself, so it works in a hidden SolidWorks and leaves the part as it was: nothing is selected, flattened, activated, shown or updated, and no SolidWorks export runs. Each cut-list item that is no structural member's (`IBodyFolder.GetCutListType`, mirrored members included) is one plate, read from its first body as [`export_flat_pattern`](engineering-data.md) reads a blank: a flat plate from its largest flat face, a sheet-metal body from its own flat pattern (every one from a single unseen copy of the part), in the canonical pose `export_web_model`'s manifest gives the same plate. The file is that tool's: R12 in mm, every cut a closed contour on layer `0` (a circle a `CIRCLE`, any other loop a closed `POLYLINE` with its arcs as bulges), the holes before the outline; a bent plate's bend lines on `BEND_UP` / `BEND_DOWN` with notes on `BEND_NOTES`, or none with `bend_lines` false. It is named `<prefix><mark or description>_t<thickness>_x<quantity>.dxf`; a name another plate of the same export took gets `-2`, `-3`... after its mark. The cut list is read as it stands and never updated (`UpdateCutList` left a part modified whenever the list wasn't current): bodies it doesn't hold as it would now, in no item (a part without a cut list, or a list not updated since) or in an item whose bodies' volumes differ (one changed since), are grouped by their shape, a group of an item's shape joining it and any other named by its first body; `grouped_by_shape` says which, and a warning when the list is out of date. A part never saved is refused (plates.csv names the part file). Until 2026-12-21 it ran `IPartDoc.ExportToDWG2` on the selected face: hidden it ran, but cleared the person's selection, left a part modified, wrote loose lines and arcs, and skipped bent sheet metal ([pitfall #59](../../agents/com-api-pitfalls.md)). Checked live on 2025 SP4 in a hidden SolidWorks (`docs/proofs/export-plate-dxfs.json`).
 
 **Parameters:**
 
@@ -434,6 +434,9 @@ Its reply also carries `written_this_run` and `size_bytes` of plates.csv, as the
 |-----------|------|----------|---------|-------------|
 | `output_dir` | `str` | ✅ | | Folder for the DXFs and `plates.csv`, made if missing |
 | `prefix` | `str?` | — | `None` | Put before every file name, e.g. the job number |
+| `bend_lines` | `bool` | — | `true` | A bent plate's bend lines on their own layers; `false` leaves only the cuts on layer `0` (a laser's file) |
+
+**Reply:** `dxfs.files`, one per plate: `file`, `mark`, `description`, `thickness_mm`, `quantity`, `area_mm2` (the columns of `plates.csv`), and `item`, `body`, `bodies`, `source` (`face` or `flat_pattern`), `size_mm`, `outline_mm`, `holes`, `holes_mm`, `bends`, `layers`, `approx` and, for a flat plate, `face_area_mm2`; `dxfs.skipped` (each `item`, `reason`), `csv`, `removed`, and `grouped_by_shape`, `kept_stale`, `listing_was` when they apply.
 
 **Sample call:**
 
