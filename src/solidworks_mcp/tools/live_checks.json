@@ -7,64 +7,129 @@
    "2027 SP0.0",
    "2026 SP4.0"
   ],
+  "add_arc": [
+   "2025 SP4.0"
+  ],
+  "add_balloons": [
+   "2025 SP4.0"
+  ],
+  "add_chamfer": [
+   "2025 SP4.0"
+  ],
   "add_circle": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
+  ],
+  "add_components": [
+   "2025 SP4.0"
   ],
   "add_cosmetic_thread": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
+  ],
+  "add_draft": [
+   "2025 SP4.0"
   ],
   "add_drawing_view": [
    "2027 SP0.0",
    "2026 SP4.0"
   ],
+  "add_edge_flange": [
+   "2025 SP4.0"
+  ],
   "add_ellipse": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
+  ],
+  "add_equation_curve": [
+   "2025 SP4.0"
   ],
   "add_fillet": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
   ],
   "add_line": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
   ],
   "add_mate": [
    "2027 SP0.0",
    "2026 SP4.0"
+  ],
+  "add_parabola": [
+   "2025 SP4.0"
   ],
   "add_polygon": [
    "2027 SP0.0"
   ],
   "add_rectangle": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
+  ],
+  "add_sketch_chamfer": [
+   "2025 SP4.0"
   ],
   "add_sketch_dimension": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
+  ],
+  "add_sketch_fillet": [
+   "2025 SP4.0"
   ],
   "add_sketch_text": [
    "2027 SP0.0"
+  ],
+  "add_slot": [
+   "2025 SP4.0"
+  ],
+  "build_weldment_profiles": [
+   "2025 SP4.0"
+  ],
+  "check_feature_tree": [
+   "2025 SP4.0"
+  ],
+  "check_interference": [
+   "2025 SP4.0"
+  ],
+  "check_joints": [
+   "2025 SP4.0"
+  ],
+  "check_seams": [
+   "2025 SP4.0"
   ],
   "check_sketch_fully_defined": [
    "2027 SP0.0"
   ],
   "close_model": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
   ],
   "create_assembly": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
   ],
   "create_axis": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
+  ],
+  "create_base_flange": [
+   "2025 SP4.0"
   ],
   "create_configuration": [
    "2027 SP0.0"
   ],
   "create_cut_extrude": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
+  ],
+  "create_cuts": [
+   "2025 SP4.0"
   ],
   "create_drawing": [
    "2027 SP0.0",
@@ -73,37 +138,84 @@
   "create_drawing_view": [
    "2027 SP0.0"
   ],
+  "create_end_caps": [
+   "2025 SP4.0"
+  ],
   "create_extrusion": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
   ],
   "create_hole": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
   ],
   "create_part": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
+  ],
+  "create_plates": [
+   "2025 SP4.0"
   ],
   "create_reference_plane": [
    "2027 SP0.0"
   ],
+  "create_revolve": [
+   "2025 SP4.0"
+  ],
+  "create_rib": [
+   "2025 SP4.0"
+  ],
+  "create_shell": [
+   "2025 SP4.0"
+  ],
   "create_sketch": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
+  ],
+  "create_sketched_bend": [
+   "2025 SP4.0"
+  ],
+  "create_structural_members": [
+   "2025 SP4.0"
   ],
   "create_thread": [
    "2027 SP0.0"
   ],
+  "create_trim_extend": [
+   "2025 SP4.0"
+  ],
   "exit_sketch": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
+  ],
+  "export_flat_pattern": [
+   "2025 SP4.0"
+  ],
+  "export_glb": [
+   "2025 SP4.0"
   ],
   "export_step": [
    "2027 SP0.0",
    "2026 SP4.0"
   ],
+  "export_web_model": [
+   "2025 SP4.0"
+  ],
+  "generate_drawing_package": [
+   "2025 SP4.0"
+  ],
   "get_custom_properties": [
    "2027 SP0.0"
+  ],
+  "get_cut_list": [
+   "2025 SP4.0"
+  ],
+  "get_mass_properties": [
+   "2025 SP4.0"
   ],
   "get_material": [
    "2027 SP0.0"
@@ -131,29 +243,51 @@
   ],
   "list_open_documents": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
+  ],
+  "list_sketch_entities": [
+   "2025 SP4.0"
   ],
   "list_thread_sizes": [
    "2027 SP0.0"
   ],
+  "list_weldment_profiles": [
+   "2025 SP4.0"
+  ],
   "lookup_api_method": [
    "2027 SP0.0"
   ],
+  "mirror_feature": [
+   "2025 SP4.0"
+  ],
+  "move_copy_body": [
+   "2025 SP4.0"
+  ],
+  "pattern_circular": [
+   "2025 SP4.0"
+  ],
   "pattern_linear": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
   ],
   "reset_circuit_breaker": [
    "2027 SP0.0"
   ],
   "save_as": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
   ],
   "save_as_template": [
    "2027 SP0.0"
   ],
   "save_file": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
+  ],
+  "set_construction_geometry": [
+   "2025 SP4.0"
   ],
   "set_custom_property": [
    "2027 SP0.0"
@@ -161,18 +295,35 @@
   "set_equation": [
    "2027 SP0.0"
   ],
+  "set_flat_pattern": [
+   "2025 SP4.0"
+  ],
   "set_material": [
-   "2027 SP0.0"
+   "2027 SP0.0",
+   "2025 SP4.0"
   ],
   "set_sketch_text": [
    "2027 SP0.0"
+  ],
+  "sketch_convert_entities": [
+   "2025 SP4.0"
+  ],
+  "sketch_extend": [
+   "2025 SP4.0"
+  ],
+  "sketch_fully_define": [
+   "2025 SP4.0"
+  ],
+  "sketch_trim": [
+   "2025 SP4.0"
   ],
   "undo": [
    "2027 SP0.0"
   ],
   "verify_model": [
    "2027 SP0.0",
-   "2026 SP4.0"
+   "2026 SP4.0",
+   "2025 SP4.0"
   ]
  }
 }

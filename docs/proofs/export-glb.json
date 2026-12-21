@@ -1,25 +1,25 @@
 {
-  "checked_at": "2026-12-01T08:30:15.864562+00:00",
+  "checked_at": "2026-12-21T16:09:24.609119+00:00",
   "solidworks": "33.4.0",
-  "commit": "7f29a59 + uncommitted src changes",
-  "visible": false,
+  "commit": "c4023465 + uncommitted src changes",
+  "visible": true,
   "part": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-773\\test_a_block_and_an_assembly_o0\\not\\yet\\glb_block.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1913\\test_a_block_and_an_assembly_o0\\not\\yet\\glb_block.glb",
       "format": "GLB",
-      "size_bytes": 4480,
+      "size_bytes": 4484,
       "glb_version": 2,
       "meshes": 1,
       "triangles": 12,
       "model": "glb_block.SLDPRT",
       "reactivated": null
     },
-    "seconds": 2.077,
+    "seconds": 0.231,
     "file": {
-      "size_bytes": 4480,
+      "size_bytes": 4484,
       "magic": "glTF",
       "version": 2,
-      "header_length": 4480,
+      "header_length": 4484,
       "chunks": [
         "JSON",
         "BIN"
@@ -46,7 +46,7 @@
   },
   "assembly": {
     "reply": {
-      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-773\\test_a_block_and_an_assembly_o0\\glb_pair.glb",
+      "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1913\\test_a_block_and_an_assembly_o0\\glb_pair.glb",
       "format": "GLB",
       "size_bytes": 7552,
       "glb_version": 2,
@@ -55,7 +55,7 @@
       "model": "glb_pair.SLDASM",
       "reactivated": "glb_block.SLDPRT"
     },
-    "seconds": 7.227,
+    "seconds": 0.716,
     "file": {
       "size_bytes": 7552,
       "magic": "glTF",
@@ -88,14 +88,14 @@
   },
   "after_forced_rebuild": {
     "without_render": {
-      "status": "error",
-      "error_type": "export_without_geometry",
-      "message": "SolidWorks wrote a GLB without geometry of glb_pair.SLDASM (2 mesh(es), no triangle), so the file was removed; its view could not be drawn first",
-      "file_left": false
+      "status": "success",
+      "error_type": null,
+      "message": "Exported GLB (7552 bytes, 2 mesh(es), 24 triangles): C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1913\\test_a_block_and_an_assembly_o0\\glb_pair_unrendered.glb",
+      "file_left": true
     },
     "with_render": {
       "reply": {
-        "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-773\\test_a_block_and_an_assembly_o0\\glb_pair_rebuilt.glb",
+        "file_path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1913\\test_a_block_and_an_assembly_o0\\glb_pair_rebuilt.glb",
         "format": "GLB",
         "size_bytes": 7552,
         "glb_version": 2,
@@ -104,7 +104,7 @@
         "model": "glb_pair.SLDASM",
         "reactivated": null
       },
-      "seconds": 2.05,
+      "seconds": 0.239,
       "file": {
         "size_bytes": 7552,
         "magic": "glTF",
@@ -131,13 +131,13 @@
     }
   },
   "rebuild_measured": {
-    "solidworks_visible": false,
+    "solidworks_visible": true,
     "assembly_triangles": 24,
     "part_triangles": 12,
     "triangles_after_rebuild": {
       "nothing": 0,
-      "GraphicsRedraw2": 0,
-      "ViewZoomtofit2 and GraphicsRedraw2": 0,
+      "GraphicsRedraw2": 24,
+      "ViewZoomtofit2 and GraphicsRedraw2": 24,
       "graphics updates off during the rebuild": 0,
       "GetViewDIB": 24,
       "GetViewDIB zoomed 50x off the model": 24,

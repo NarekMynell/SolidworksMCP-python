@@ -44,7 +44,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Draw a circular arc in the open sketch: from its centre, through three points, or tangent.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_balloons",
@@ -52,7 +54,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Number the parts in a drawing view with balloons, one per part.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_centerline",
@@ -68,7 +72,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Bevel edges of the active part with a chamfer: `distance` along one face at `angle` (45 by default).",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_circle",
@@ -78,7 +84,8 @@
     "summary": "Draw a circle in the open sketch from its centre and radius, in mm.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -87,7 +94,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Insert many parts or sub-assemblies into the active assembly in one call, each placed by its origin and turned.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_cosmetic_thread",
@@ -96,7 +105,8 @@
     "reason": "",
     "summary": "Add a cosmetic thread to a hole or shaft, so drawings show the thread callout.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -129,7 +139,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Draft faces of the active part by an angle, e.g. for a moulded part.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_drawing_view",
@@ -148,7 +160,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Add a flange to one edge of a sheet-metal part, at a length and angle.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_ellipse",
@@ -157,7 +171,8 @@
     "reason": "",
     "summary": "Draw an ellipse in the open sketch from its centre and axis lengths, in mm.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -166,7 +181,9 @@
     "level": "beta",
     "reason": "new: passed its live demo, not yet in wide use.",
     "summary": "Draw a curve in the open sketch from an equation: x and y in mm as t runs over a range.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_fillet",
@@ -176,7 +193,8 @@
     "summary": "Round edges of the active part with a constant-radius fillet.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -194,7 +212,8 @@
     "reason": "",
     "summary": "Draw a straight line between two points in the open sketch, in mm.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -222,7 +241,9 @@
     "level": "beta",
     "reason": "new: passed its live demo, not yet in wide use.",
     "summary": "Draw a parabola in the open sketch from its focus, vertex and two ends, in mm.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_polygon",
@@ -242,7 +263,8 @@
     "summary": "Draw a closed, axis-aligned rectangle in the open sketch from two opposite corners, in mm.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -259,7 +281,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Bevel corners of the open sketch, picking each corner by its point.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_sketch_constraint",
@@ -276,7 +300,8 @@
     "reason": "",
     "summary": "Add a driving dimension to sketch entities: linear, angular, radial, diameter or an ellipse axis.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -285,7 +310,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Round corners of the open sketch to a radius, picking each corner by its point.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_sketch_text",
@@ -303,7 +330,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Draw a slot in the open sketch: straight between two centres, or along an arc.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "add_spline",
@@ -343,7 +372,9 @@
     "level": "beta",
     "reason": "`define: dimensions` leaves some outlines under defined (an I-beam of the 11 checked live); those profiles work the same.",
     "summary": "Build weldment profiles (.sldlfp) from exact section outlines, many in one call: a materials catalog as a SolidWorks profile library.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "calculate_mass_properties",
@@ -375,7 +406,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Audit the active part's feature tree as a CAD specialist would: sketches not fully defined, SolidWorks' own names, features outside folders.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "check_interference",
@@ -383,7 +416,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Find where the components of the active assembly overlap (Tools > Interference Detection).",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "check_joints",
@@ -391,7 +426,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Check a weldment's joints: members that run into each other, member ends left open, bodies touching nothing.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "check_seams",
@@ -399,7 +436,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Check where welded tubes' seams face: each one's direction, and those not on the side asked.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "check_sketch_fully_defined",
@@ -427,7 +466,8 @@
     "summary": "Close the active document, saving it first only if asked.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -462,7 +502,8 @@
     "summary": "Create a new, empty assembly document and make it active, ready for `add_components`.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -472,7 +513,8 @@
     "reason": "",
     "summary": "Add a reference axis along the model's x, y or z direction, through the origin.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -481,7 +523,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Start a sheet-metal part: a base flange from a sketch, with its thickness, bend radius and K-factor.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_bounding_box",
@@ -525,7 +569,8 @@
     "summary": "Cut material from the active part with a closed sketch profile: holes, slots, windows.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -558,7 +603,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Cut bolt holes, copes and notches in weldment members in one call.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_detail_view",
@@ -595,7 +642,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Close the open ends of hollow structural members with end caps (End Cap).",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_exploded_view",
@@ -613,7 +662,8 @@
     "summary": "Extrude the sketch you just closed into a solid boss, added to the active part.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -639,7 +689,8 @@
     "reason": "",
     "summary": "Add a standard Hole Wizard hole (simple, counterbored, countersunk or tapped) at a point on a flat face.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -658,7 +709,8 @@
     "summary": "Create a new, empty part document and make it active, ready for `create_sketch`.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -667,7 +719,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Add plates to a weldment in one call: base, splice, cap, gusset and connection plates, with their bolt holes.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_reference_plane",
@@ -693,7 +747,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Revolve a closed sketch around an axis, adding a solid to the active part.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_rib",
@@ -701,7 +757,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Add a rib from a sketched line, stiffening a wall or the inside of a shell.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_section_view",
@@ -717,7 +775,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Hollow the active part to a wall thickness, opening the faces picked.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_sketch",
@@ -727,7 +787,8 @@
     "summary": "Open a new sketch on a plane or a flat face of the active part, ready for lines, circles and other sketch entities.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -736,7 +797,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Bend a sheet-metal part along a line sketched on one of its faces.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_structural_members",
@@ -744,7 +807,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Put a weldment profile (IPE, HEB, SHS, RHS, UPN, angle...) on many segments in one call: columns, beams, truss chords and web members.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_sweep",
@@ -778,7 +843,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Trim or extend structural members where they meet: beams to columns, joists coped to beams, braces to the frame (Trim/Extend).",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_vent_holes",
@@ -860,7 +927,8 @@
     "summary": "Fully define the open sketch and close it, so a feature can use it.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -877,7 +945,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Export the active part's cutting blank to DXF or DWG, for a laser, plasma or waterjet table.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "export_glb",
@@ -885,7 +955,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Write a GLB (binary glTF 2.0) copy of a part or assembly, for a 3D viewer.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "export_iges",
@@ -943,8 +1015,10 @@
     "family": "export",
     "level": "stable",
     "reason": "",
-    "summary": "Write a GLB of a part or assembly for the web: a node per solid body, and every flat plate exactly.",
-    "checked_on": []
+    "summary": "Write a GLB of a part or assembly for the web: a node per solid body, and every plate exactly.",
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "find_related_api_members",
@@ -960,7 +1034,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Create a complete A3 drawing of a part or assembly in one call, and save it with a PDF.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "generate_vba_assembly_insert",
@@ -1082,7 +1158,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Read the active weldment part's cut list: every member size with its quantity, length, end angles and mass, ready for the shop.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "get_dimension",
@@ -1114,7 +1192,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Measure the active part or assembly's mass properties: volume, surface area, mass, centre of mass and moments of inertia.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "get_material",
@@ -1293,7 +1373,8 @@
     "summary": "List every document open in SolidWorks and say which one is active.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -1318,7 +1399,9 @@
     "level": "beta",
     "reason": "new: passed its live demo, not yet in wide use.",
     "summary": "List a sketch's lines, curves and points, and the relations and dimensions between them.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "list_thread_sizes",
@@ -1336,7 +1419,9 @@
     "level": "stable",
     "reason": "",
     "summary": "List SolidWorks' weldment profile library: standards, profile types and sizes, or search it.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "load_assembly",
@@ -1394,7 +1479,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Mirror solid bodies or features of the active part about a plane.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "move_copy_body",
@@ -1402,7 +1489,9 @@
     "level": "beta",
     "reason": "new: passed its live demo (boolean logic on a cube and a sphere), not yet in wide use.",
     "summary": "Move bodies of the active part by a translation and a rotation, or copy them up to 50 times.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "move_feature",
@@ -1434,7 +1523,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Repeat features of the active part around an axis, e.g. a ring of bosses or ribs.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "pattern_components",
@@ -1451,7 +1542,8 @@
     "reason": "",
     "summary": "Repeat features of the active part in a row or a grid, e.g. a row of holes.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -1504,7 +1596,8 @@
     "summary": "Save the active document under a new path, as a SolidWorks file or in an exchange format such as STEP or IGES.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -1540,7 +1633,8 @@
     "reason": "",
     "summary": "Save the active part, assembly or drawing, to its own path or to a new path in its own format.",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -1613,7 +1707,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Make sketch entities construction geometry, or normal again, by id.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "set_custom_property",
@@ -1673,7 +1769,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Flatten a sheet-metal part to its blank, or fold it back, and measure it.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "set_material",
@@ -1682,7 +1780,8 @@
     "reason": "",
     "summary": "Assign a library material to the active part, e.g. \"AISI 1020\" or \"6061-T6 (SS)\".",
     "checked_on": [
-     "2027 SP0.0"
+     "2027 SP0.0",
+     "2025 SP4.0"
     ]
    },
    {
@@ -1765,7 +1864,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Copy model edges, or a face's whole outline, into the open sketch (Convert Entities).",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "sketch_extend",
@@ -1773,7 +1874,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Lengthen a sketch entity from its end nearest a point until it meets the next entity.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "sketch_fully_define",
@@ -1781,7 +1884,9 @@
     "level": "beta",
     "reason": "new: passed its live demo, not yet in wide use.",
     "summary": "Add the relations and dimensions the open sketch lacks, so nothing in it can move.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "sketch_linear_pattern",
@@ -1813,7 +1918,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Trim away the piece of a sketch entity at a point, back to where it meets others.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "sketch_tutorial_simple_hole",
@@ -1873,7 +1980,8 @@
     "summary": "Check the active part or assembly against what you meant to build, one pass/fail check per expected value.",
     "checked_on": [
      "2027 SP0.0",
-     "2026 SP4.0"
+     "2026 SP4.0",
+     "2025 SP4.0"
     ]
    }
   ]
@@ -1885,7 +1993,7 @@
    "total": 2838
   },
   "api": {
-   "covered": 457,
+   "covered": 458,
    "total": 5985
   },
   "interfaces": [

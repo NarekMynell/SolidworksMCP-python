@@ -1,8 +1,8 @@
 {
-  "checked_at": "2026-12-01T12:41:38.894292+00:00",
+  "checked_at": "2026-12-21T15:54:33.635705+00:00",
   "solidworks": "33.4.0",
-  "commit": "6702bfa + uncommitted src changes",
-  "visible": false,
+  "commit": "c4023465 + uncommitted src changes",
+  "visible": true,
   "off": {
     "reply": {
       "status": "success",
@@ -104,9 +104,9 @@
           ]
         }
       },
-      "execution_time": 0.5234823226928711
+      "execution_time": 0.8252696990966797
     },
-    "seconds": 1.53
+    "seconds": 0.83
   },
   "true": {
     "reply": {
@@ -128,9 +128,9 @@
           "closed": []
         }
       },
-      "execution_time": 0.4285593032836914
+      "execution_time": 0.6640181541442871
     },
-    "seconds": 1.44
+    "seconds": 0.67
   },
   "pinned": {
     "reply": {
@@ -152,9 +152,9 @@
           "closed": []
         }
       },
-      "execution_time": 0.40161943435668945
+      "execution_time": 0.6682462692260742
     },
-    "seconds": 1.41
+    "seconds": 0.68
   },
   "checks": {
     "5 mm off: every hole of both closed by the other, and said so": true,
