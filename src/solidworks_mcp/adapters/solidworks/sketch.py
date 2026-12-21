@@ -9,6 +9,7 @@ from typing import Any, cast
 
 from .. import sw_type_info as _sw_type_info
 from ..base import AdapterResult, AdapterResultStatus
+from ..sketch_rules import ellipse_point
 from .com_utils import as_list, double_array
 from .default_entities import entity_name
 from .features import _null_callout
@@ -96,6 +97,8 @@ def _sketch_reference(adapter: Any, ref: str) -> tuple[Any, bool]:
     return point, True
 
 
+#: ``CreateEllipticalArc``'s ``Direction``, as ``CreateArc``'s.
+_ANTICLOCKWISE = 1
 #: ``swTangentArcTypes_e.swForward``: a tangent arc that carries on in the
 #: direction the entity it starts from was going.
 _TANGENT_FORWARD = 1
@@ -174,7 +177,7 @@ class SolidWorksSketchMixin:
     async def create_sketch(
         self,
         plane: str | None,
-        face_point: tuple[float, float, float] | None = None,
+        face_point: tuple[float, float, float] | str | None = None,
     ) -> AdapterResult[str]:
         return _create_sketch_impl(self, plane, face_point)
 
@@ -233,9 +236,10 @@ class SolidWorksSketchMixin:
         major_axis: float,
         minor_axis: float,
         angle: float = 0.0,
+        arc: tuple[float, float] | None = None,
     ) -> AdapterResult[str]:
         return _add_ellipse_impl(
-            self, center_x, center_y, major_axis, minor_axis, angle
+            self, center_x, center_y, major_axis, minor_axis, angle, arc
         )
 
     async def add_sketch_text(
@@ -265,7 +269,11 @@ class SolidWorksSketchMixin:
         )
 
     async def add_sketch_dimension(
-        self, entity1: str, entity2: str | None, dimension_type: str, value: float
+        self,
+        entity1: str,
+        entity2: str | None,
+        dimension_type: str,
+        value: float | str,
     ) -> AdapterResult[str]:
         return _add_sketch_dimension_impl(self, entity1, entity2, dimension_type, value)
 
@@ -399,7 +407,9 @@ def _select_sketch_plane(adapter: Any, plane: str) -> None:
         )
 
 
-def _select_sketch_face(adapter: Any, face_point: tuple[float, float, float]) -> None:
+def _select_sketch_face(
+    adapter: Any, face_point: tuple[float, float, float] | str
+) -> None:
     """Select the flat face of the active part at ``face_point`` for a sketch.
 
     Uses the same face lookup as ``create_reference_plane``'s ``face_point``
@@ -409,14 +419,16 @@ def _select_sketch_face(adapter: Any, face_point: tuple[float, float, float]) ->
 
     Args:
         adapter: A connected adapter with a part open.
-        face_point: ``(x, y, z)`` in mm on the face.
+        face_point: ``(x, y, z)`` in mm on the face, or the face's id.
 
     Raises:
         LookupError: When no flat face lies at the point.
     """
     from .features import _select_face_at_point
 
-    point = [float(c) for c in face_point]
+    point = (
+        face_point if isinstance(face_point, str) else [float(c) for c in face_point]
+    )
     adapter._attempt(lambda: adapter.currentModel.ClearSelection2(True), default=None)
     try:
         selected = _select_face_at_point(adapter, point, 0)
@@ -435,7 +447,7 @@ def _select_sketch_face(adapter: Any, face_point: tuple[float, float, float]) ->
 def _create_sketch_impl(
     adapter: Any,
     plane: str | None,
-    face_point: tuple[float, float, float] | None = None,
+    face_point: tuple[float, float, float] | str | None = None,
 ) -> AdapterResult[str]:
     """Open a new sketch on a named reference plane, or on a flat face.
 
@@ -1068,6 +1080,7 @@ def _add_ellipse_impl(
     major_axis: float,
     minor_axis: float,
     angle: float = 0.0,
+    arc: tuple[float, float] | None = None,
 ) -> AdapterResult[str]:
     """Add an ellipse to the active sketch, its major axis turned by ``angle``.
 
@@ -1089,6 +1102,8 @@ def _add_ellipse_impl(
         minor_axis: Full minor-axis length in **millimetres** (half is used
             as the offset from centre).
         angle: The major axis's turn from +X, in degrees.
+        arc: Draw only from one angle to the other (``CreateEllipticalArc``),
+            degrees anticlockwise from the major axis.
 
     Returns:
         AdapterResult[str]: On success, ``data`` is the registered entity ID
@@ -1120,16 +1135,21 @@ def _add_ellipse_impl(
         turn = math.radians(angle)
         cos, sin = math.cos(turn), math.sin(turn)
         major, minor = major_axis / 2, minor_axis / 2
-        ellipse = adapter.currentSketchManager.CreateEllipse(
-            center_x / 1000.0,
-            center_y / 1000.0,
-            0,
-            (center_x + major * cos) / 1000.0,
-            (center_y + major * sin) / 1000.0,
-            0,
-            (center_x - minor * sin) / 1000.0,
-            (center_y + minor * cos) / 1000.0,
-            0,
+        places = [
+            (center_x, center_y),
+            (center_x + major * cos, center_y + major * sin),
+            (center_x - minor * sin, center_y + minor * cos),
+        ]
+        places += [
+            ellipse_point((center_x, center_y), (major_axis, minor_axis), angle, end)
+            for end in arc or ()
+        ]
+        metres = [c for x, y in places for c in (x / 1000.0, y / 1000.0, 0)]
+        manager = adapter.currentSketchManager
+        ellipse = (
+            manager.CreateEllipticalArc(*metres, _ANTICLOCKWISE)
+            if arc
+            else manager.CreateEllipse(*metres)
         )
         if not ellipse:
             raise Exception("Failed to create ellipse")
@@ -1549,7 +1569,7 @@ def _add_sketch_dimension_impl(
     entity1: str,
     entity2: str | None,
     dimension_type: str,
-    value: float,
+    value: float | str,
 ) -> AdapterResult[str]:
     """Add a driven dimension to one or two registered sketch entities.
 
@@ -1585,7 +1605,7 @@ def _add_sketch_dimension_impl(
         dimension_type: ``"linear"``, ``"angular"``, ``"radial"``, or
             ``"diameter"`` (case-insensitive).
         value: Dimension value. Millimetres for linear, radial, and diameter;
-            degrees for angular.
+            degrees for angular. Or an expression such as ``=Width``.
 
     Returns:
         AdapterResult[str]: On success, ``data`` is the registered entity ID
@@ -1627,8 +1647,6 @@ def _add_sketch_dimension_impl(
             Exception: If entity IDs are unknown, placement cannot be
                 determined, or the COM call fails.
         """
-        import math as _math_dim
-
         # Again here, as upstream did: its note says SolidWorks resets
         # swInputDimValOnCreate (10) on entering a new sketch (not checked
         # here). Three COM writes keep the Modify dialog away; only options
@@ -1641,7 +1659,8 @@ def _add_sketch_dimension_impl(
 
             Avoids additional COM geometry reads that can block on some live sessions.
             """
-            offset = max(0.01, min(0.05, abs(value) / 1000.0 + 0.01))
+            size = 0.0 if isinstance(value, str) else abs(value)
+            offset = max(0.01, min(0.05, size / 1000.0 + 0.01))
             return (
                 offset,
                 offset,
@@ -1653,6 +1672,9 @@ def _add_sketch_dimension_impl(
             return f"Dimension_{int(time.time() * 1000) % 10000}"
 
         entity1_obj, _ = _sketch_reference(adapter, entity1)
+
+        if isinstance(value, str):
+            adapter._check_expression(value)
 
         if isinstance(entity1_obj, (tuple, list)) and (
             (dimension_type or "").strip().lower() in {"radial", "diameter"}
@@ -1673,13 +1695,19 @@ def _add_sketch_dimension_impl(
             display_along = _along_axis_dimension(
                 adapter, dim_type, (entity1, entity2 or ""), entity1_obj, entity2_obj
             )
-            _set_dimension_value(adapter, display_along, value / 1000.0)
+            _size_dimension(adapter, display_along, value, 0.001)
             return adapter._register_sketch_entity("Dimension", display_along)  # type: ignore[no-any-return]
         if dim_type in ELLIPSE_AXES:
             display_ellipse = _ellipse_axis_dimension(
                 adapter, entity1_obj, entity1, dim_type
             )
-            _set_dimension_value(adapter, display_ellipse, value / 2 / 1000.0)
+            # The dimension shows half the axis.
+            half = (
+                f"({value.strip().removeprefix('=')}) / 2"
+                if isinstance(value, str)
+                else value / 2
+            )
+            _size_dimension(adapter, display_ellipse, half, 0.001)
             return adapter._register_sketch_entity("Dimension", display_ellipse)  # type: ignore[no-any-return]
         placement = None
         if dim_type == "angular" and entity2_obj is not None:
@@ -1801,11 +1829,8 @@ def _add_sketch_dimension_impl(
         if not display_dim:
             raise Exception("SolidWorks failed to create sketch dimension")
 
-        if dim_type == "angular":
-            value_si = value * _math_dim.pi / 180.0
-        else:
-            value_si = value / 1000.0
-        _set_dimension_value(adapter, display_dim, value_si)
+        unit = math.pi / 180.0 if dim_type == "angular" else 0.001
+        _size_dimension(adapter, display_dim, value, unit)
         return adapter._register_sketch_entity("Dimension", display_dim)  # type: ignore[no-any-return]
 
     return cast(
@@ -1858,6 +1883,16 @@ def _along_axis_dimension(
             f"SolidWorks made no {kind} dimension between '{ids[0]}' and '{ids[1]}'."
         )
     return display
+
+
+def _size_dimension(
+    adapter: Any, display_dim: Any, value: float | str, unit: float
+) -> None:
+    """Set a new dimension to a number of ``unit`` (in SI), or give it an equation."""
+    if isinstance(value, str):
+        adapter._drive_dimension(display_dim, value)
+    else:
+        _set_dimension_value(adapter, display_dim, value * unit)
 
 
 def _set_dimension_value(adapter: Any, display_dim: Any, value_si: float) -> None:

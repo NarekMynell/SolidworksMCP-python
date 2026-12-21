@@ -19,6 +19,10 @@ from ..adapters.base import (
     SolidWorksAdapter,
     SweepParameters,
 )
+from ..adapters.entity_ids import Pick
+from .dimension_values import DimensionValue
+from .document_target import DocumentInput
+from .entity_picks import id_field, pick, require_one_pick
 from .input_compat import CompatInput
 from .tool_boundary import (
     normalize_input,
@@ -189,7 +193,7 @@ class CreatePartInput(CompatInput):
             raise ValueError("name is required")
 
 
-class CreateExtrusionInput(CompatInput):
+class CreateExtrusionInput(CompatInput, DocumentInput):
     """Input schema for creating an extrusion feature.
 
     Attributes:
@@ -265,7 +269,7 @@ class CreateExtrusionInput(CompatInput):
             raise ValueError("thin_feature needs a positive thin_thickness (mm)")
 
 
-class CreateRevolveInput(CompatInput):
+class CreateRevolveInput(CompatInput, DocumentInput):
     """Input schema for creating a revolve feature.
 
     Attributes:
@@ -324,7 +328,7 @@ class CreateRevolveInput(CompatInput):
             raise ValueError("angle must be positive")
 
 
-class CreateSweepInput(BaseModel):
+class CreateSweepInput(DocumentInput):
     """Input schema for a sweep that adds material.
 
     Attributes:
@@ -356,7 +360,7 @@ class CreateSweepInput(BaseModel):
     merge_result: bool = Field(default=True, description="Merge with existing geometry")
 
 
-class CreateCutSweepInput(BaseModel):
+class CreateCutSweepInput(DocumentInput):
     """Input schema for a sweep that removes material.
 
     Attributes:
@@ -395,7 +399,7 @@ _HELIX_NEEDS: dict[str, tuple[str, str]] = {
 }
 
 
-class CreateHelixInput(CompatInput):
+class CreateHelixInput(CompatInput, DocumentInput):
     """Input schema for a helix or a flat spiral.
 
     Attributes:
@@ -464,7 +468,7 @@ class CreateHelixInput(CompatInput):
         return self
 
 
-class CreateLoftInput(BaseModel):
+class CreateLoftInput(DocumentInput):
     """Input schema for creating a loft feature.
 
     Attributes:
@@ -539,7 +543,7 @@ def _configurations_named(data: Any) -> list[str]:
     return []
 
 
-class SetDimensionInput(CompatInput):
+class SetDimensionInput(CompatInput, DocumentInput):
     """Input schema for setting a dimension value.
 
     Attributes:
@@ -555,12 +559,14 @@ class SetDimensionInput(CompatInput):
         description="Dimension name (e.g., 'D1@Sketch1', 'D1@Boss-Extrude1')",
     )
     dimension_name: str | None = Field(default=None, description="Dimension name alias")
-    value: float = Field(description="New dimension value in millimeters")
+    value: DimensionValue = Field(
+        description="New value in millimeters, or an equation: '=Width', '=Width / 2'"
+    )
     units: str | None = Field(default=None, description="Units alias")
     configurations: Literal["this", "all"] | list[str] = Field(
         default="this",
-        description="Where it applies: 'this' (the active configuration), 'all', "
-        "or a list of configuration names from `list_configurations`",
+        description="Where a number applies: 'this' (the active configuration), 'all', "
+        "or a list of names from `list_configurations`. Leave it out for an equation",
     )
 
     def model_post_init(self, __context: Any) -> None:
@@ -582,7 +588,44 @@ class SetDimensionInput(CompatInput):
         _check_configurations(self.configurations)
 
 
-class SetUnitsInput(CompatInput):
+async def _drive_dimension(
+    adapter: SolidWorksAdapter,
+    name: str,
+    expression: str,
+    configurations: str | list[str],
+) -> dict[str, Any]:
+    """Give a dimension an equation; ``set_dimension``'s reply.
+
+    Args:
+        adapter: The connected adapter.
+        name: The dimension, e.g. ``D1@Sketch1``.
+        expression: E.g. ``=Width / 2``.
+        configurations: Where it applies.
+
+    Returns:
+        dict[str, Any]: The old and new values, and the equation.
+    """
+    before = await adapter.get_dimension(name)
+    result = await adapter.set_equation(name, expression, configurations)
+    require_success(result, context="Failed to set dimension")
+    after = await adapter.get_dimension(name)
+    equation = result.data or {}
+    return {
+        "status": "success",
+        "message": f"Set dimension {name} = {equation.get('expression')}",
+        "dimension_update": {
+            "name": name,
+            "old_value": _result_value(before.data, "value"),
+            "new_value": _result_value(after.data, "value"),
+            "units": _result_value(after.data, "units"),
+            "expression": equation.get("expression"),
+            "configurations": equation.get("configurations", []),
+        },
+        "execution_time": result.execution_time,
+    }
+
+
+class SetUnitsInput(CompatInput, DocumentInput):
     """Input schema for setting the active document's unit system.
 
     Attributes:
@@ -597,7 +640,7 @@ class SetUnitsInput(CompatInput):
             raise ValueError("unit_system is required")
 
 
-class CloseModelInput(BaseModel):
+class CloseModelInput(DocumentInput):
     """Input schema for closing a model.
 
     Attributes:
@@ -607,7 +650,7 @@ class CloseModelInput(BaseModel):
     save: bool = Field(default=False, description="Save the model before closing")
 
 
-class CreateCutExtrudeInput(CompatInput):
+class CreateCutExtrudeInput(CompatInput, DocumentInput):
     """Input schema for creating a cut-extrude feature.
 
     Attributes:
@@ -663,7 +706,7 @@ class CreateCutExtrudeInput(CompatInput):
             raise ValueError("depth must be positive")
 
 
-class AddFilletInput(CompatInput):
+class AddFilletInput(CompatInput, DocumentInput):
     """Input schema for adding a fillet feature.
 
     Attributes:
@@ -675,7 +718,8 @@ class AddFilletInput(CompatInput):
     edge_names: list[str] = Field(
         default_factory=list,
         description=(
-            "Edges (or faces) to fillet. Accepts a topology name (e.g. "
+            "Edges (or faces) to fillet. Accepts an id from list_edges "
+            "('E7') or list_faces (every edge round it), a topology name (e.g. "
             "'Edge<1>'), a coordinate hint in metres ('x,y,z') to select the "
             "nearest edge, or 'face:x,y,z' to select a whole face — which "
             "fillets every edge bounding it in one call. Prefer 'face:' over "
@@ -697,7 +741,7 @@ class AddFilletInput(CompatInput):
             raise ValueError("radius must be positive")
 
 
-class AddChamferInput(CompatInput):
+class AddChamferInput(CompatInput, DocumentInput):
     """Input schema for adding a chamfer feature.
 
     Attributes:
@@ -727,7 +771,8 @@ class AddChamferInput(CompatInput):
     edge_names: list[str] = Field(
         default_factory=list,
         description=(
-            "Edges (or faces) to chamfer. Accepts a topology name (e.g. "
+            "Edges (or faces) to chamfer. Accepts an id from list_edges "
+            "('E7') or list_faces (every edge round it), a topology name (e.g. "
             "'Edge<1>'), a coordinate hint in metres ('x,y,z') to select the "
             "nearest edge, or 'face:x,y,z' to select a whole face — which "
             "chamfers every edge bounding it in one call. Prefer 'face:' over "
@@ -774,7 +819,7 @@ class CreateAssemblyInput(CompatInput):
     )
 
 
-class InsertComponentInput(CompatInput):
+class InsertComponentInput(CompatInput, DocumentInput):
     """Input schema for inserting a component into an assembly.
 
     Attributes:
@@ -817,7 +862,7 @@ class InsertComponentInput(CompatInput):
             raise ValueError("file_path is required")
 
 
-class DeleteFeatureInput(CompatInput):
+class DeleteFeatureInput(CompatInput, DocumentInput):
     """Input schema for deleting a feature.
 
     Attributes:
@@ -831,7 +876,7 @@ class DeleteFeatureInput(CompatInput):
     )
 
 
-class SuppressFeatureInput(CompatInput):
+class SuppressFeatureInput(CompatInput, DocumentInput):
     """Input schema for suppressing or unsuppressing a feature.
 
     Attributes:
@@ -857,7 +902,7 @@ class SuppressFeatureInput(CompatInput):
         _check_configurations(self.configurations)
 
 
-class RenameFeatureInput(CompatInput):
+class RenameFeatureInput(CompatInput, DocumentInput):
     """Input schema for renaming a feature.
 
     Attributes:
@@ -875,7 +920,7 @@ class RenameFeatureInput(CompatInput):
             raise ValueError("new_name is required")
 
 
-class SelectFeatureInput(CompatInput):
+class SelectFeatureInput(CompatInput, DocumentInput):
     """Input schema for selecting a named feature.
 
     Attributes:
@@ -898,7 +943,7 @@ class SelectFeatureInput(CompatInput):
             raise ValueError("feature_name is required")
 
 
-class SelectFaceEdgesInput(CompatInput):
+class SelectFaceEdgesInput(CompatInput, DocumentInput):
     """Input schema for multi-selecting every edge of one face.
 
     Attributes:
@@ -940,7 +985,7 @@ class SelectFaceEdgesInput(CompatInput):
             raise ValueError(problem)
 
 
-class RebuildModelInput(CompatInput):
+class RebuildModelInput(CompatInput, DocumentInput):
     """Input schema for forcing a model rebuild.
 
     Attributes:
@@ -954,7 +999,7 @@ class RebuildModelInput(CompatInput):
     )
 
 
-class UndoInput(CompatInput):
+class UndoInput(CompatInput, DocumentInput):
     """Input schema for undoing model operations.
 
     Attributes:
@@ -964,7 +1009,7 @@ class UndoInput(CompatInput):
     count: int = Field(default=1, ge=1, description="Number of operations to undo")
 
 
-class AddMateInput(CompatInput):
+class AddMateInput(CompatInput, DocumentInput):
     """Input schema for mating two assembly components.
 
     Attributes:
@@ -1046,7 +1091,7 @@ class AddMateInput(CompatInput):
                 raise ValueError(f"face_{side} must be [x, y, z] in millimetres")
 
 
-class SetComponentStateInput(CompatInput):
+class SetComponentStateInput(CompatInput, DocumentInput):
     """Input schema for fixing, floating and flexing a component.
 
     Attributes:
@@ -1105,12 +1150,13 @@ class SetComponentStateInput(CompatInput):
         return [n.strip() for n in given or [] if n and n.strip()]
 
 
-class CreateReferencePlaneInput(CompatInput):
+class CreateReferencePlaneInput(CompatInput, DocumentInput):
     """Input schema for creating a reference plane.
 
     Attributes:
         reference (str): Name of the reference plane.
         face_point (list[float] | None): A point on a flat face to use instead.
+        face_id (str | None): That face's id instead of a point.
         offset (float): Offset distance in millimetres.
         angle (float): Angle in degrees.
         axis (str | None): Axis to rotate about, for an angle.
@@ -1131,6 +1177,7 @@ class CreateReferencePlaneInput(CompatInput):
             "that face as the reference instead of a named plane"
         ),
     )
+    face_id: str | None = id_field("face")
     offset: float = Field(
         default=0.0,
         description=(
@@ -1154,15 +1201,18 @@ class CreateReferencePlaneInput(CompatInput):
     )
 
     def model_post_init(self, __context: Any) -> None:
-        if bool(self.reference.strip()) == (self.face_point is not None):
-            raise ValueError("give exactly one of reference or face_point")
+        require_one_pick(self, "face", optional=True)
+        if bool(self.reference.strip()) == (pick(self, "face") is not None):
+            raise ValueError(
+                "give exactly one of reference or face_point (or its face_id)"
+            )
         if self.face_point is not None and len(self.face_point) != 3:
             raise ValueError("face_point must be [x, y, z] in millimetres")
         if self.angle and not self.axis:
             raise ValueError("an angled plane needs axis, the axis to rotate about")
 
 
-class CreateAxisInput(CompatInput):
+class CreateAxisInput(CompatInput, DocumentInput):
     """Input schema for creating a reference axis.
 
     Attributes:
@@ -1179,7 +1229,7 @@ class CreateAxisInput(CompatInput):
             raise ValueError("reference is required")
 
 
-class CreateReferencePointInput(CompatInput):
+class CreateReferencePointInput(CompatInput, DocumentInput):
     """Input schema for creating a reference point.
 
     Attributes:
@@ -1218,7 +1268,7 @@ class CreateReferencePointInput(CompatInput):
             raise ValueError("mode must be 'along_curve' or 'face_center'")
 
 
-class MirrorFeatureInput(CompatInput):
+class MirrorFeatureInput(CompatInput, DocumentInput):
     """Input schema for mirroring solid bodies or features.
 
     Attributes:
@@ -1256,7 +1306,7 @@ class MirrorFeatureInput(CompatInput):
             raise ValueError("mirror_plane is required")
 
 
-class PatternCircularInput(CompatInput):
+class PatternCircularInput(CompatInput, DocumentInput):
     """Input schema for patterning features around an axis.
 
     Attributes:
@@ -1347,7 +1397,7 @@ def _point(value: list[float], name: str) -> list[float]:
     return value
 
 
-class PatternLinearInput(CompatInput):
+class PatternLinearInput(CompatInput, DocumentInput):
     """Input schema for repeating features along one or two directions.
 
     Attributes:
@@ -1401,7 +1451,7 @@ class PatternLinearInput(CompatInput):
                 )
 
 
-class CreateShellInput(CompatInput):
+class CreateShellInput(CompatInput, DocumentInput):
     """Input schema for hollowing a body.
 
     Attributes:
@@ -1423,7 +1473,7 @@ class CreateShellInput(CompatInput):
             _point(point, "each face point")
 
 
-class AddDraftInput(CompatInput):
+class AddDraftInput(CompatInput, DocumentInput):
     """Input schema for drafting faces.
 
     Attributes:
@@ -1451,7 +1501,7 @@ class AddDraftInput(CompatInput):
         _point(self.neutral_face, "neutral_face")
 
 
-class CreateBaseFlangeInput(CompatInput):
+class CreateBaseFlangeInput(CompatInput, DocumentInput):
     """Input schema for a sheet-metal base flange.
 
     Attributes:
@@ -1483,20 +1533,25 @@ class CreateBaseFlangeInput(CompatInput):
     )
 
 
-class AddEdgeFlangeInput(CompatInput):
+class AddEdgeFlangeInput(CompatInput, DocumentInput):
     """Input schema for an edge flange.
 
     Attributes:
-        edge_point (list[float]): ``[x, y, z]`` mm on the edge.
+        edge_point (list[float] | None): ``[x, y, z]`` mm on the edge.
+        edge_id (str | None): Its id instead.
         length (float): The flange's length from the edge, mm.
         angle (float): The flange's angle from the sheet, degrees.
         bend_radius (float | None): Inside bend radius, mm; the sheet's when omitted.
         flip (bool): Put the flange on the other side.
     """
 
-    edge_point: list[float] = Field(
-        min_length=3, max_length=3, description="[x, y, z] mm on the sheet's edge"
+    edge_point: list[float] | None = Field(
+        default=None,
+        min_length=3,
+        max_length=3,
+        description="[x, y, z] mm on the sheet's edge",
     )
+    edge_id: str | None = id_field("edge")
     length: float = Field(gt=0, description="The flange's length from the edge, mm")
     angle: float = Field(
         default=90.0, gt=0, lt=180, description="The flange's angle, degrees"
@@ -1508,8 +1563,12 @@ class AddEdgeFlangeInput(CompatInput):
     )
     flip: bool = Field(default=False, description="Put the flange on the other side")
 
+    def model_post_init(self, __context: Any) -> None:
+        """Require a point or an id."""
+        require_one_pick(self, "edge")
 
-class CreateSketchedBendInput(CompatInput):
+
+class CreateSketchedBendInput(CompatInput, DocumentInput):
     """Input schema for a sketched bend.
 
     Attributes:
@@ -1534,7 +1593,7 @@ class CreateSketchedBendInput(CompatInput):
     reverse: bool = Field(default=False, description="Bend the other way")
 
 
-class SetFlatPatternInput(CompatInput):
+class SetFlatPatternInput(CompatInput, DocumentInput):
     """Input schema for flattening or folding a sheet-metal part.
 
     Attributes:
@@ -1546,7 +1605,7 @@ class SetFlatPatternInput(CompatInput):
     )
 
 
-class CreateRibInput(CompatInput):
+class CreateRibInput(CompatInput, DocumentInput):
     """Input schema for a rib.
 
     Attributes:
@@ -1602,7 +1661,7 @@ class ListHoleSizesInput(CompatInput):
     )
 
 
-class CreateHoleInput(CompatInput):
+class CreateHoleInput(CompatInput, DocumentInput):
     """Input schema for a Hole Wizard hole.
 
     Attributes:
@@ -1614,10 +1673,17 @@ class CreateHoleInput(CompatInput):
         depth (float | None): Depth for a blind hole, mm.
         positions (list[list[float]] | None): More holes on the same face, mm.
         fastener (str | None): The hole type's name from `list_hole_sizes`.
+        face_id (str | None): Which face, when the point is on an edge.
     """
 
     face_point: list[float] = Field(
         description="[x, y, z] in mm on a flat face: the hole's centre"
+    )
+    face_id: str | None = Field(
+        default=None,
+        min_length=2,
+        description="The face's id from list_faces, only when `face_point` is on an "
+        "edge two faces share",
     )
     hole_type: HoleKind = Field(
         description="simple, counterbore, countersink or tapped"
@@ -1661,11 +1727,12 @@ class CreateHoleInput(CompatInput):
             raise ValueError("a blind hole needs depth")
 
 
-class AddCosmeticThreadInput(CompatInput):
+class AddCosmeticThreadInput(CompatInput, DocumentInput):
     """Input schema for a cosmetic thread.
 
     Attributes:
-        edge_point (list[float]): A point in mm on the circular edge.
+        edge_point (list[float] | None): A point in mm on the circular edge.
+        edge_id (str | None): Its id instead.
         size (str): The thread size, e.g. 'M10x1.5'.
         diameter (float | None): Major diameter, mm (read from a metric size).
         end_type (str): blind, up_to_next or through.
@@ -1673,9 +1740,11 @@ class AddCosmeticThreadInput(CompatInput):
         standard (str): iso or ansi_inch.
     """
 
-    edge_point: list[float] = Field(
-        description="[x, y, z] in mm on the circular edge where the thread starts"
+    edge_point: list[float] | None = Field(
+        default=None,
+        description="[x, y, z] in mm on the circular edge where the thread starts",
     )
+    edge_id: str | None = id_field("edge")
     size: str = Field(description="Thread size, e.g. 'M10x1.5' or '1/4-20'")
     diameter: float | None = Field(
         default=None,
@@ -1691,7 +1760,9 @@ class AddCosmeticThreadInput(CompatInput):
     )
 
     def model_post_init(self, __context: Any) -> None:
-        _point(self.edge_point, "edge_point")
+        require_one_pick(self, "edge")
+        if self.edge_point is not None:
+            _point(self.edge_point, "edge_point")
         if self.diameter is None:
             self.diameter = metric_diameter(self.size)
         if self.diameter is None:
@@ -1724,7 +1795,7 @@ async def register_modeling_tools(
                         print(f"Registered {tool_count} modeling tools")
                         ```
     """
-    mcp = with_tool_boundary(mcp)
+    mcp = with_tool_boundary(mcp, adapter)
     tool_count = 0
 
     @mcp.tool()
@@ -2084,23 +2155,31 @@ async def register_modeling_tools(
 
         Use it to resize an existing model; find the full name with
         `list_model_dimensions` and check the result with `rebuild_model` or
-        `verify_model`. The value is always millimetres. It changes the active
-        configuration only, unless `configurations` is "all" or a list of names.
+        `verify_model`. The value is millimetres, or `=Width` for a global variable
+        from `set_equation` to drive it from then on (`delete_equation` undoes that).
+        A number changes the active configuration only, unless `configurations` is
+        "all" or a list of names; an equation applies in every configuration.
         Needs: an open part or assembly. Changes: the dimension and the geometry it
         drives. Returns: `dimension_update` with `name`, `old_value`, `new_value`,
         `configurations` (the names it was set in) and `values` (mm in every
         configuration, read back).
 
         Args:
-            input_data: The change. `value` (mm) is required, with `name` (or
+            input_data: The change. `value` (mm, or `=` and an expression) is required, with `name` (or
                 `dimension_name`) such as "D1@Sketch1"; `units` is not used.
 
         Returns:
             dict[str, Any]: The old and new values.
         """
         input_data = normalize_input(input_data, SetDimensionInput)
+        name = cast(str, input_data.name)
+        if isinstance(input_data.value, str):
+            # SolidWorks adds a dimension's equation to every configuration.
+            given = "configurations" in input_data.model_fields_set
+            where_set = input_data.configurations if given else "all"
+            return await _drive_dimension(adapter, name, input_data.value, where_set)
         result = await adapter.set_dimension(
-            cast(str, input_data.name), input_data.value, input_data.configurations
+            name, input_data.value, input_data.configurations
         )
 
         require_success(result, context="Failed to set dimension")
@@ -2235,8 +2314,8 @@ async def register_modeling_tools(
     async def add_fillet(input_data: AddFilletInput) -> dict[str, Any]:
         """Round edges of the active part with a constant-radius fillet.
 
-        Name the edges as "Edge<1>", a point "x,y,z" (metres) or "face:x,y,z" for every
-        edge of a face; or leave `edge_names` empty to use the current selection (e.g.
+        Name the edges by id from `list_edges` ("E7"; a face's id does all its edges), a
+        point "x,y,z" (metres), "face:x,y,z" for every edge of a face, or "Edge<1>"; or leave `edge_names` empty to use the current selection (e.g.
         from `select_face_edges`). A fillet that leaves the volume unchanged is an
         error. Needs: an open part with a solid body. Changes: adds a Fillet feature.
         Returns: `fillet` with `name`, `radius` and `edges`.
@@ -2269,8 +2348,8 @@ async def register_modeling_tools(
     async def add_chamfer(input_data: AddChamferInput) -> dict[str, Any]:
         """Bevel edges of the active part with a chamfer: `distance` along one face at `angle` (45 by default).
 
-        Name the edges as "Edge<1>", a point "x,y,z" (metres) or "face:x,y,z" for every
-        edge of a face; or leave `edge_names` empty to use the current selection (e.g.
+        Name the edges by id from `list_edges` ("E7"; a face's id does all its edges), a
+        point "x,y,z" (metres), "face:x,y,z" for every edge of a face, or "Edge<1>"; or leave `edge_names` empty to use the current selection (e.g.
         from `select_face_edges`). At 45 degrees both legs equal `distance`; at another
         angle, `flip` swaps which face `distance` is measured on. Needs: an open part
         with a solid body. Changes: adds a Chamfer feature. Returns: `chamfer` with
@@ -2938,7 +3017,7 @@ async def register_modeling_tools(
         plane's name to `create_sketch`. Offset: `reference` and a non-zero `offset`
         (mm). Angle: `reference`, `angle` (degrees) and `axis`, an axis lying in the
         reference (make one with `create_axis`). Face: `face_point`, a point on a flat
-        face (sloped or not), with an `offset` or 0 for a plane on the face. Needs: an
+        face (sloped or not), or `face_id`, with an `offset` or 0 for a plane on the face. Needs: an
         open part. Changes: adds a plane feature. Returns: `plane` with `name` and the
         inputs used.
 
@@ -2956,7 +3035,7 @@ async def register_modeling_tools(
             input_data.angle,
             input_data.flip,
             input_data.axis,
-            input_data.face_point,
+            pick(input_data, "face"),
         )
         require_success(result, context="Failed to create reference plane")
         data = result.data if isinstance(result.data, dict) else {}
@@ -3301,7 +3380,7 @@ async def register_modeling_tools(
         """Add a flange to one edge of a sheet-metal part, at a length and angle.
 
         Pick the edge with a point on it in mm (`edge_point`), e.g. on the top
-        face's long edge. `length` is measured from that edge, so on a 2 mm sheet a
+        face's long edge, or its id (`edge_id`). `length` is measured from that edge, so on a 2 mm sheet a
         20 mm flange stands 22 mm above the bottom face. It fails when the volume
         doesn't change. Needs: a sheet-metal part (`create_base_flange` first).
         Changes: adds an Edge-Flange feature. Returns: `flange` with `name`,
@@ -3316,7 +3395,7 @@ async def register_modeling_tools(
         """
         input_data = normalize_input(input_data, AddEdgeFlangeInput)
         result = await adapter.add_edge_flange(
-            input_data.edge_point,
+            cast(Pick, pick(input_data, "edge")),
             input_data.length,
             input_data.angle,
             input_data.bend_radius,
@@ -3480,6 +3559,7 @@ async def register_modeling_tools(
             input_data.depth,
             input_data.positions,
             input_data.fastener,
+            input_data.face_id,
         )
         require_success(result, context="Failed to create hole")
         data = result.data if isinstance(result.data, dict) else {}
@@ -3498,8 +3578,8 @@ async def register_modeling_tools(
     async def add_cosmetic_thread(input_data: AddCosmeticThreadInput) -> dict[str, Any]:
         """Add a cosmetic thread to a hole or shaft, so drawings show the thread callout.
 
-        Pick the circular edge where the thread starts with a point on it (mm). The
-        thread is drawn, not modelled, so the volume must not change; it fails if it
+        Pick the circular edge where the thread starts with a point on it (mm)
+        or its id. The thread is drawn, not modelled, so the volume must not change; it fails if it
         does. Needs: an open part with a round edge at `edge_point`. Changes: adds a
         Cosmetic Thread feature. Returns: `thread` with `name`, `size`,
         `diameter_mm`, `end_type` and `depth_mm`.
@@ -3514,7 +3594,7 @@ async def register_modeling_tools(
         """
         input_data = normalize_input(input_data, AddCosmeticThreadInput)
         result = await adapter.add_cosmetic_thread(
-            input_data.edge_point,
+            cast(Pick, pick(input_data, "edge")),
             input_data.size,
             cast(float, input_data.diameter),
             input_data.end_type,

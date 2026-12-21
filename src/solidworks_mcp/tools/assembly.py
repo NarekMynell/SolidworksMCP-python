@@ -14,6 +14,7 @@ from fastmcp import FastMCP
 from pydantic import Field, model_validator
 
 from ..adapters.base import SolidWorksAdapter
+from .document_target import DocumentInput
 from .input_compat import CompatInput
 from .tool_boundary import (
     normalize_input,
@@ -46,7 +47,7 @@ class ExplodeStep(CompatInput):
     reverse: bool = Field(default=False, description="Move the other way")
 
 
-class CreateExplodedViewInput(CompatInput):
+class CreateExplodedViewInput(CompatInput, DocumentInput):
     """Input schema for exploding an assembly.
 
     Attributes:
@@ -61,7 +62,7 @@ class CreateExplodedViewInput(CompatInput):
     )
 
 
-class SetExplodedViewInput(CompatInput):
+class SetExplodedViewInput(CompatInput, DocumentInput):
     """Input schema for showing or collapsing the exploded view.
 
     Attributes:
@@ -71,7 +72,7 @@ class SetExplodedViewInput(CompatInput):
     exploded: bool = Field(description="true shows it exploded, false collapsed")
 
 
-class PatternComponentsInput(CompatInput):
+class PatternComponentsInput(CompatInput, DocumentInput):
     """Input schema for a component pattern.
 
     Attributes:
@@ -113,7 +114,7 @@ class PatternComponentsInput(CompatInput):
         return self
 
 
-class MirrorComponentsInput(CompatInput):
+class MirrorComponentsInput(CompatInput, DocumentInput):
     """Input schema for mirroring components.
 
     Attributes:
@@ -131,7 +132,7 @@ class MirrorComponentsInput(CompatInput):
     )
 
 
-class ReplaceComponentInput(CompatInput):
+class ReplaceComponentInput(CompatInput, DocumentInput):
     """Input schema for replacing a component.
 
     Attributes:
@@ -185,7 +186,7 @@ class ComponentItem(CompatInput):
     )
 
 
-class AddComponentsInput(CompatInput):
+class AddComponentsInput(CompatInput, DocumentInput):
     """Input schema for inserting many components in one call.
 
     Attributes:
@@ -206,7 +207,7 @@ class AddComponentsInput(CompatInput):
     )
 
 
-class SetComponentPositionInput(CompatInput):
+class SetComponentPositionInput(CompatInput, DocumentInput):
     """Input schema for moving or turning components.
 
     Attributes:
@@ -280,7 +281,7 @@ async def register_assembly_tools(
     Returns:
         int: How many tools were registered.
     """
-    mcp = with_tool_boundary(mcp)
+    mcp = with_tool_boundary(mcp, adapter)
 
     @mcp.tool()
     async def create_exploded_view(

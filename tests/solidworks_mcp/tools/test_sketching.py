@@ -588,6 +588,9 @@ class TestSketchingToolsBranchCoverage:
         stub.check_sketch_fully_defined = AsyncMock(
             return_value=Mock(is_success=True, data=None, execution_time=0.1)
         )
+        stub.list_sketch_entities = AsyncMock(
+            return_value=Mock(is_success=False, data=None)
+        )
         await register_sketching_tools(mcp_server, stub, mock_config)
         by_name = {t.name: t.fn for t in await mcp_server.list_tools()}
 
@@ -600,6 +603,36 @@ class TestSketchingToolsBranchCoverage:
         failure = await by_name["check_sketch_fully_defined"]()
         assert failure["status"] == "error"
         assert failure["error_type"] == "internal"
+
+    @pytest.mark.asyncio
+    async def test_check_sketch_fully_defined_names_a_fix(
+        self, mcp_server, mock_config
+    ):
+        """A sketch that reads back held by a Fix is not defined by design."""
+        stub = SimpleNamespace()
+        stub.check_sketch_fully_defined = AsyncMock(
+            return_value=Mock(
+                is_success=True,
+                data={"definition_state": "fully_defined"},
+                execution_time=0.1,
+            )
+        )
+        fix = {"type": "fix", "entities": ["Line_1"]}
+        stub.list_sketch_entities = AsyncMock(
+            return_value=Mock(
+                is_success=True,
+                data={"definition": "fully_defined", "relations": [fix]},
+            )
+        )
+        await register_sketching_tools(mcp_server, stub, mock_config)
+        by_name = {t.name: t.fn for t in await mcp_server.list_tools()}
+
+        reply = await by_name["check_sketch_fully_defined"]({"sketch_name": "S1"})
+
+        assert reply["sketch"]["fixed"] == ["Line_1"]
+        assert reply["sketch"]["defined_by_design"] is False
+        assert "definition" not in reply["sketch"]
+        stub.list_sketch_entities.assert_awaited_once_with("S1")
 
     @pytest.mark.asyncio
     async def test_sketch_tutorial_hole_add_circle_failure(
@@ -717,6 +750,10 @@ class _SketchAdapterStub:
     async def exit_sketch(self, define: bool = False):
         """Test helper for exit sketch."""
         return _ok({"definition": "fully defined"} if define else None)
+
+    async def sketch_fully_define(self):
+        """Nothing to add."""
+        return _ok({"after": "fully_defined"})
 
     async def add_arc(self, *_args):
         """Test helper for add arc."""
@@ -997,7 +1034,7 @@ async def test_add_ellipse_passes_its_angle_on(mcp_server, mock_config):
     turned = await tool(input_data={"major_axis": 13, "minor_axis": 2.6, "angle": 15})
     plain = await tool(input_data={"major_axis": 13, "minor_axis": 2.6})
 
-    assert adapter.add_ellipse.await_args_list[0].args == (0.0, 0.0, 13, 2.6, 15)
+    assert adapter.add_ellipse.await_args_list[0].args == (0.0, 0.0, 13, 2.6, 15, None)
     assert turned["ellipse"]["angle"] == 15
     assert plain["ellipse"]["angle"] == 0.0
 
@@ -1646,11 +1683,23 @@ async def test_a_construction_setting_that_fails_fails_the_drawing(
 
 
 class _DefiningStub:
-    """An adapter whose exit_sketch reports how defined the sketch closed."""
+    """An adapter whose exit_sketch reports how defined the sketch closed.
+
+    Upstream's definition from the origin runs first and leaves the sketch
+    sized but free, as SolidWorks 2025 does; nothing can be read back.
+    """
 
     def __init__(self, defined: dict | None) -> None:
         self.defined = defined
         self.asked: list[bool] = []
+
+    async def sketch_fully_define(
+        self, relations: bool = True, dimensions: bool = True
+    ):
+        return _ok({"after": "under_defined", "added": []})
+
+    async def list_sketch_entities(self, sketch_name: str | None = None):
+        return AdapterResult(status=AdapterResultStatus.ERROR, error="not readable")
 
     async def exit_sketch(self, define: bool = False):
         self.asked.append(define)
@@ -1659,28 +1708,41 @@ class _DefiningStub:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("defined", "state", "warning"),
+    ("defined", "state", "note", "warning"),
     [
         (
             {"definition": "fully defined", "anchor": "coincident"},
-            "fully defined",
+            "fully_defined",
+            None,
             None,
         ),
         (
             {"definition": "under defined"},
-            "under defined",
+            "under_defined",
             "The sketch is under defined",
+            None,
         ),
-        ({"define_error": "COM gone"}, None, "defining it failed (COM gone)"),
+        (
+            {"define_error": "COM gone"},
+            "under_defined",
+            "isn't fully defined",
+            "defining it failed (COM gone)",
+        ),
         (
             {"skipped": "3D sketch", "definition": "under defined"},
+            "under_defined",
             "under defined",
-            "under defined",
+            None,
         ),
     ],
 )
 async def test_exit_sketch_reports_how_defined_the_sketch_closed(
-    mcp_server, mock_config, defined: dict, state: str | None, warning: str | None
+    mcp_server,
+    mock_config,
+    defined: dict,
+    state: str,
+    note: str | None,
+    warning: str | None,
 ) -> None:
     stub = _DefiningStub(defined)
     await register_sketching_tools(mcp_server, stub, mock_config)
@@ -1688,7 +1750,12 @@ async def test_exit_sketch_reports_how_defined_the_sketch_closed(
     reply = await (await _tool(mcp_server, "exit_sketch"))()
 
     assert stub.asked == [True]
-    assert reply.get("definition") == state
+    assert reply["definition"] == state
+    assert reply.get("anchor") == defined.get("anchor")
+    if note:
+        assert note in reply["definition_note"]
+    else:
+        assert "definition_note" not in reply
     if warning:
         assert warning in reply["warning"]
     else:
@@ -1696,13 +1763,14 @@ async def test_exit_sketch_reports_how_defined_the_sketch_closed(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("off", [{"define": False}, {"fully_define": False}])
 async def test_exit_sketch_can_keep_the_sketch_as_drawn(
-    mcp_server, mock_config
+    mcp_server, mock_config, off: dict
 ) -> None:
     stub = _DefiningStub(None)
     await register_sketching_tools(mcp_server, stub, mock_config)
 
-    reply = await (await _tool(mcp_server, "exit_sketch"))(input_data={"define": False})
+    reply = await (await _tool(mcp_server, "exit_sketch"))(input_data=off)
 
     assert stub.asked == [False]
     assert "definition" not in reply

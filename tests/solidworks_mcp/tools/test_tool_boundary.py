@@ -10,6 +10,7 @@ from fastmcp import FastMCP
 from pydantic import BaseModel, ValidationError
 
 from solidworks_mcp.adapters.base import AdapterResult, AdapterResultStatus
+from solidworks_mcp.tools.document_target import DocumentInput
 from solidworks_mcp.tools.error_classifier import RPC_S_SERVER_UNAVAILABLE
 from solidworks_mcp.tools.modeling import CreateAssemblyInput
 from solidworks_mcp.tools.support_levels import Support, SupportLevel
@@ -223,6 +224,22 @@ def test_require_success_prefixes_context() -> None:
 
 
 @pytest.mark.asyncio
+async def test_an_input_the_adapter_refused_is_invalid_input_whatever_it_says() -> None:
+    @tool_boundary
+    async def tool() -> dict[str, Any]:
+        require_success(
+            AdapterResult(
+                status=AdapterResultStatus.ERROR,
+                error="[40, 8, 15] mm is not on F1",
+                refused=True,
+            )
+        )
+        raise AssertionError("not reached")
+
+    assert (await tool())["error_type"] == "invalid_input"
+
+
+@pytest.mark.asyncio
 async def test_unrecognised_adapter_failure_is_operation_failed() -> None:
     @tool_boundary
     async def tool() -> dict[str, Any]:
@@ -306,9 +323,9 @@ async def test_registrar_applies_the_title_hints_and_family_tag() -> None:
     (tool,) = await mcp.list_tools()
     assert tool.title == "Body"
     assert tool.annotations is not None
-    assert tool.annotations.readOnlyHint is True
-    assert tool.annotations.destructiveHint is False
-    assert tool.annotations.idempotentHint is True
+    assert tool.annotations.read_only_hint is True
+    assert tool.annotations.destructive_hint is False
+    assert tool.annotations.idempotent_hint is True
     assert tool.tags == {"test_tool_boundary", "level:stable", "needs:running"}
 
 
@@ -652,3 +669,148 @@ async def test_only_tools_that_need_solidworks_running_are_gated() -> None:
     assert gated.structured_content["error_type"] == "solidworks_instance_missing"
     assert free.structured_content == {"status": "success"}
     assert asked == ["asked"]
+
+
+# ---- expect_document (spec: tools/document-target) -------------------------
+
+
+class _Change(DocumentInput):
+    depth: float = 1.0
+
+
+def _documents(active: str, working: str) -> AsyncMock:
+    """An adapter whose open documents are Plate and Bracket."""
+    adapter = AsyncMock()
+    adapter.list_open_documents.return_value = AdapterResult(
+        status=AdapterResultStatus.SUCCESS,
+        data=[
+            {
+                "title": title,
+                "path": f"C:/p/{title}",
+                "is_active": title == active,
+                "is_working": title == working,
+            }
+            for title in ("Plate.SLDPRT", "Bracket.SLDPRT")
+        ],
+    )
+    return adapter
+
+
+def _recording() -> tuple[list[Any], Any]:
+    """A tool that records each call."""
+    calls: list[Any] = []
+
+    async def change(input_data: _Change) -> dict[str, Any]:
+        calls.append(input_data)
+        return {"status": "success"}
+
+    return calls, change
+
+
+@pytest.mark.asyncio
+async def test_a_call_for_the_active_document_runs() -> None:
+    calls, change = _recording()
+    adapter = _documents("Plate.SLDPRT", "Plate.SLDPRT")
+
+    result = await tool_boundary(change, adapter=adapter)(
+        {"expect_document": "C:/p/plate.sldprt"}
+    )
+
+    assert result == {"status": "success"}
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("active", "working"),
+    [("Bracket.SLDPRT", "Bracket.SLDPRT"), ("Bracket.SLDPRT", "Plate.SLDPRT")],
+)
+async def test_a_call_for_another_document_changes_nothing(
+    active: str, working: str
+) -> None:
+    calls, change = _recording()
+
+    result = await tool_boundary(change, adapter=_documents(active, working))(
+        {"expect_document": "Plate.SLDPRT"}
+    )
+
+    assert calls == []
+    assert result["error_type"] == "unexpected_document"
+    assert f"active document is '{active}'" in result["message"]
+    assert "activate_document" in result["hint"]
+
+
+@pytest.mark.asyncio
+async def test_no_expected_document_reads_nothing() -> None:
+    calls, change = _recording()
+    adapter = _documents("Bracket.SLDPRT", "Bracket.SLDPRT")
+
+    await tool_boundary(change, adapter=adapter)({"depth": 2})
+
+    assert len(calls) == 1
+    adapter.list_open_documents.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_free_dictionary_names_the_document_too() -> None:
+    seen: list[Any] = []
+
+    async def polygon(input_data: dict[str, Any]) -> dict[str, Any]:
+        seen.append(input_data)
+        return {"status": "success"}
+
+    adapter = _documents("Plate.SLDPRT", "Plate.SLDPRT")
+    wrapped = tool_boundary(polygon, adapter=adapter)
+
+    await wrapped({"sides": 6, "expect_document": "Plate.SLDPRT"})
+    refused = await wrapped({"sides": 6, "expect_document": "Bracket.SLDPRT"})
+
+    assert seen == [{"sides": 6}]
+    assert refused["error_type"] == "unexpected_document"
+
+
+@pytest.mark.asyncio
+async def test_without_an_adapter_the_document_cannot_be_checked() -> None:
+    calls, change = _recording()
+
+    result = await tool_boundary(change)({"expect_document": "Plate.SLDPRT"})
+
+    assert calls == []
+    assert result["error_type"] == "invalid_input"
+    assert "can't be checked" in result["message"]
+
+
+@pytest.mark.asyncio
+async def test_unreadable_documents_change_nothing() -> None:
+    calls, change = _recording()
+    adapter = AsyncMock()
+    adapter.list_open_documents.return_value = AdapterResult(
+        status=AdapterResultStatus.ERROR, error="Not connected to SolidWorks"
+    )
+
+    result = await tool_boundary(change, adapter=adapter)(
+        {"expect_document": "Plate.SLDPRT"}
+    )
+
+    assert calls == []
+    assert result["message"].startswith("Failed to check expect_document")
+
+
+@pytest.mark.asyncio
+async def test_the_registrar_gives_its_tools_the_adapter() -> None:
+    calls, change = _recording()
+    mcp = FastMCP("t")
+    registrar = ToolRegistrar(
+        mcp,
+        _documents("Bracket.SLDPRT", "Bracket.SLDPRT"),
+        hints=_TEST_HINTS,
+        levels=_TEST_LEVELS,
+    )
+
+    registrar.tool(name="body")(change)
+    tool = await mcp.get_tool("body")
+    result = await tool.fn({"expect_document": "Plate.SLDPRT"})
+
+    assert ToolRegistrar.of(registrar) is registrar
+    assert calls == []
+    assert result["error_type"] == "unexpected_document"

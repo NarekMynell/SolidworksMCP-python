@@ -25,7 +25,7 @@ def _ok(data: Any = None) -> SimpleNamespace:
 
 def _error(message: str) -> SimpleNamespace:
     return SimpleNamespace(
-        is_success=False, data=None, error=message, execution_time=0.1
+        is_success=False, data=None, error=message, execution_time=0.1, refused=False
     )
 
 

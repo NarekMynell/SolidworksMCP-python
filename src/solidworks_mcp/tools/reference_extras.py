@@ -18,6 +18,8 @@ from ..adapters.base import (
     SectionPropertiesParameters,
     SolidWorksAdapter,
 )
+from .document_target import DocumentInput
+from .entity_picks import dump_with_pick, id_field, require_one_pick
 from .input_compat import CompatInput
 from .tool_boundary import (
     normalize_input,
@@ -27,7 +29,7 @@ from .tool_boundary import (
 )
 
 
-class CoordinateSystemInput(CompatInput):
+class CoordinateSystemInput(CompatInput, DocumentInput):
     """Input schema for a coordinate system at a point.
 
     Attributes:
@@ -39,7 +41,7 @@ class CoordinateSystemInput(CompatInput):
     )
 
 
-class BoundingBoxInput(CompatInput):
+class BoundingBoxInput(CompatInput, DocumentInput):
     """Input schema for the bounding box.
 
     Attributes:
@@ -55,14 +57,21 @@ class SectionPropertiesInput(CompatInput):
     """Input schema for a face's section properties.
 
     Attributes:
-        face_point (list[float]): ``[x, y, z]`` mm on the face.
+        face_point (list[float] | None): ``[x, y, z]`` mm on the face.
+        face_id (str | None): Its id instead.
     """
 
-    face_point: list[float] = Field(
+    face_point: list[float] | None = Field(
+        default=None,
         min_length=3,
         max_length=3,
         description="[x, y, z] in mm, a point on a planar face",
     )
+    face_id: str | None = id_field("face")
+
+    def model_post_init(self, __context: Any) -> None:
+        """Require a point or an id."""
+        require_one_pick(self, "face")
 
 
 def _mm(values: Any) -> str:
@@ -83,7 +92,7 @@ async def register_reference_extras_tools(
     Returns:
         int: How many tools were registered.
     """
-    mcp = with_tool_boundary(mcp)
+    mcp = with_tool_boundary(mcp, adapter)
 
     @mcp.tool()
     async def create_coordinate_system(
@@ -189,7 +198,7 @@ async def register_reference_extras_tools(
     async def get_section_properties(
         input_data: SectionPropertiesInput,
     ) -> dict[str, Any]:
-        """Read the area, centroid and second moments of area of a planar face, picked by a point on it.
+        """Read the area, centroid and second moments of area of a planar face, picked by a point on it or its id.
 
         E.g. a beam's cross-section or a bracket's mounting face. Moments are
         about the face's centroid, in model axes. Fails when the point is on
@@ -199,7 +208,7 @@ async def register_reference_extras_tools(
         `principal_moments_mm4`.
 
         Args:
-            input_data: `face_point` in mm.
+            input_data: `face_point` in mm, or `face_id`.
 
         Returns:
             dict[str, Any]: The face's section properties.
@@ -211,7 +220,7 @@ async def register_reference_extras_tools(
             "Active adapter can't read section properties",
         )
         result = await adapter.get_section_properties(
-            SectionPropertiesParameters(**input_data.model_dump())
+            SectionPropertiesParameters(**dump_with_pick(input_data, "face"))
         )
         require_success(result, "Failed to read the section properties")
         data = result.data or {}

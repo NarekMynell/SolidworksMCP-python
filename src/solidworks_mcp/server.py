@@ -1,6 +1,6 @@
 """Main SolidWorks MCP Server implementation using FastMCP and PydanticAI.
 
-This server provides 194 tools for comprehensive SolidWorks automation with configurable
+This server provides 197 tools for comprehensive SolidWorks automation with configurable
 deployment (local/remote) and security options.
 """
 
@@ -21,7 +21,6 @@ from fastmcp import FastMCP
 from fastmcp.server.providers.skills import SkillProvider
 from loguru import logger
 from pydantic import BaseModel
-from pydantic_ai import Agent
 
 from . import adapters, security, tools, utils
 from .adapters.base import AdapterResult
@@ -32,15 +31,11 @@ from .cache.response_cache import CachePolicy, ResponseCache
 from .config import DeploymentMode, SolidWorksMCPConfig, load_config
 from .exceptions import SolidWorksMCPError
 from .skills import SKILL_DIR, server_instructions
+from .tools import preflight
+from .tools.requirements import Requirement, requirement_of
+from .tools.tool_boundary import ToolOperationError
 from .tools.toolsets import apply_tool_visibility
 from .version import __version__
-
-AGENT_SYSTEM_PROMPT = (
-    "You are a SolidWorks automation expert. You have access to comprehensive "
-    "SolidWorks tools for CAD automation, modeling, drawing creation, analysis, "
-    "and file management. Always prioritize safety, accuracy, and user intent. "
-    "For complex operations, break them down into manageable steps."
-)
 
 
 class MCPServerState(BaseModel):
@@ -48,7 +43,6 @@ class MCPServerState(BaseModel):
 
     Attributes:
         adapter (Any | None): The adapter value.
-        agent (Any | None): The agent value.
         config (SolidWorksMCPConfig): The config value.
         is_connected (bool): The is connected value.
         startup_time (str | None): The startup time value.
@@ -57,7 +51,6 @@ class MCPServerState(BaseModel):
 
     config: SolidWorksMCPConfig
     adapter: Any | None = None
-    agent: Any | None = None
     is_connected: bool = False
     startup_time: str | None = None
     tool_count: int = 0
@@ -99,6 +92,8 @@ class SolidWorksMCPServer:
         self.mcp.add_provider(SkillProvider(SKILL_DIR))
         self.server: FastMCP | None = None
         self._setup_complete = False
+        # One connect at a time when connecting on demand (#313).
+        self._connecting = asyncio.Lock()
         self._db_logging_enabled = self._env_truthy(
             os.getenv("SOLIDWORKS_MCP_DB_LOGGING", "0")
         )
@@ -113,7 +108,6 @@ class SolidWorksMCPServer:
 
         # Runtime objects (not serializable)
         self.adapter: Any | None = None
-        self.agent: Any | None = None
         self._router: IntelligentRouter | None = None
 
     @staticmethod
@@ -332,37 +326,8 @@ class SolidWorksMCPServer:
         )
         self.server = self.mcp
 
-        # Setup PydanticAI agent after tools are registered so the agent can bind
-        # directly to the in-process FastMCP server without a transport hop.
-        await self._setup_agent()
-        self.state.agent = self.agent
-
         self._setup_complete = True
         logger.info(f"Server setup complete with {self.state.tool_count} tools")
-
-    async def _setup_agent(self) -> None:
-        """Setup PydanticAI agent for enhanced LLM integration.
-
-        Returns:
-            None: None.
-        """
-        if self.config.testing or self.config.mock_solidworks:
-            self.agent = None
-            return
-
-        if not os.getenv("OPENAI_API_KEY"):
-            logger.warning(
-                "Skipping PydanticAI agent setup because OPENAI_API_KEY is not configured"
-            )
-            self.agent = None
-            return
-
-        self.agent = Agent(
-            model="openai:gpt-4",
-            system_prompt=AGENT_SYSTEM_PROMPT,
-        )
-
-        logger.info("PydanticAI agent configured")
 
     async def _run_local_stdio(self) -> None:
         """Start local MCP stdio transport using the available FastMCP API.
@@ -411,16 +376,7 @@ class SolidWorksMCPServer:
             None: None.
         """
         await self.setup()
-
-        if self.adapter:
-            try:
-                await self.adapter.connect()
-                self.state.is_connected = True
-                logger.info("Connected to SolidWorks")
-            except Exception as e:
-                logger.warning(f"Could not connect to SolidWorks: {e}")
-                if not self.config.mock_solidworks:
-                    logger.warning("Continuing with mock adapter for testing")
+        await self.prepare_connection()
 
         # Record startup time
         from datetime import datetime
@@ -437,6 +393,60 @@ class SolidWorksMCPServer:
                 f"Starting in remote mode on {self.config.host}:{self.config.port}"
             )
             await self._start_http_server()
+
+    async def prepare_connection(self) -> None:
+        """Connect now, or at the first tool that needs SolidWorks (#313).
+
+        ``startup`` connects here; ``on_demand`` adds the check that connects
+        at the first tool needing a running SolidWorks.
+
+        Returns:
+            None: None.
+        """
+        if self.config.connect == "on_demand":
+            # #313: SolidWorks starts at the first tool that needs it.
+            preflight.add(self._connect_on_demand)
+            logger.info("Connecting to SolidWorks at the first tool that needs it")
+        elif self.adapter:
+            try:
+                await self.adapter.connect()
+                self.state.is_connected = True
+                logger.info("Connected to SolidWorks")
+            except Exception as e:
+                logger.warning(f"Could not connect to SolidWorks: {e}")
+                if not self.config.mock_solidworks:
+                    logger.warning("Continuing with mock adapter for testing")
+
+    async def _connect_on_demand(self, tool_name: str) -> None:
+        """Connect before the first tool that needs SolidWorks running.
+
+        Awaited by the tool boundary before every tool (``tools.preflight``).
+        Calls that arrive during a connect wait for it. A failed connect fails
+        the call as ``solidworks_unavailable``; the next call tries again.
+
+        Args:
+            tool_name: The tool about to run.
+
+        Raises:
+            ToolOperationError: SolidWorks couldn't be connected.
+        """
+        if self.state.is_connected or requirement_of(tool_name) is not (
+            Requirement.RUNNING
+        ):
+            return
+        async with self._connecting:
+            if self.state.is_connected or self.adapter is None:
+                return
+            logger.info(f"Connecting to SolidWorks for {tool_name}")
+            try:
+                await self.adapter.connect()
+            except Exception as exc:
+                raise ToolOperationError(
+                    f"SolidWorks is not running and couldn't be connected for "
+                    f"{tool_name}: {exc}"
+                ) from exc
+            self.state.is_connected = True
+            logger.info("Connected to SolidWorks")
 
     async def _start_http_server(self) -> None:
         """Start HTTP server for remote access.
@@ -457,6 +467,7 @@ class SolidWorksMCPServer:
             None: None.
         """
         logger.info("Stopping SolidWorks MCP Server...")
+        preflight.remove(self._connect_on_demand)
 
         if self.adapter:
             await self.adapter.disconnect()
@@ -694,6 +705,12 @@ def cli(
         help="The installed SolidWorks release to work with, e.g. 2026. "
         "Required for real SolidWorks; setup writes it.",
     ),
+    connect: str | None = typer.Option(
+        None,
+        "--connect",
+        help="When to connect to SolidWorks: startup (the default) or "
+        "on_demand (at the first tool that needs it running).",
+    ),
 ) -> None:
     """Start the SolidWorks MCP server on stdio.
 
@@ -710,6 +727,7 @@ def cli(
         debug: Log at DEBUG level.
         mock: Answer from the mock adapter, without SolidWorks.
         year: The SolidWorks release year, e.g. 2026.
+        connect: ``startup`` or ``on_demand``.
     """
     loaded_config = load_config(config)
 
@@ -726,6 +744,11 @@ def cli(
         loaded_config.mock_solidworks = True
     if year:
         loaded_config.solidworks_year = year
+    if connect:
+        try:
+            loaded_config.connect = SolidWorksMCPConfig.validate_connect(connect)
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc), param_hint="--connect") from exc
 
     asyncio.run(_run_with_config(loaded_config))
 

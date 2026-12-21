@@ -1,6 +1,6 @@
 site_name: SolidWorks MCP Server
 site_url: https://andrewbartels1.com/SolidworksMCP-python
-site_description: Python MCP server for SolidWorks automation with 194 tools
+site_description: Python MCP server for SolidWorks automation with 218 tools
 strict: true
 
 # Repository
@@ -36,7 +36,6 @@ nav:
       - "Smart Dimensions, Reference Points, Save Bodies & Centre Marks": getting-started/tutorials/wave3-reference-geometry-and-drawings.md
       - VS Code MCP Setup: getting-started/vscode-mcp-setup.md
       - Claude Code MCP Setup: getting-started/claude-code-setup.md
-      - Local LLM (Ollama / Gemma): getting-started/local-llm.md
   - MCP Server Guide:
       - Architecture: user-guide/architecture.md
       - Tools Overview: user-guide/tools-overview.md
@@ -54,11 +53,16 @@ nav:
       - Drawing Sheets: user-guide/tool-catalog/drawing-sheets.md
       - Threads: user-guide/tool-catalog/threads.md
       - Appearance: user-guide/tool-catalog/appearance.md
+      - Cuts, Domes and Deleted Faces: user-guide/tool-catalog/solid-edits.md
+      - Model Views: user-guide/tool-catalog/model-views.md
+      - Feature Tree: user-guide/tool-catalog/tree-edits.md
+      - Faces and Edges: user-guide/tool-catalog/topology.md
       - Reference Extras: user-guide/tool-catalog/reference-extras.md
       - Assembly: user-guide/tool-catalog/assembly.md
       - Weldments: user-guide/tool-catalog/weldments.md
       - Feature Tree: user-guide/tool-catalog/feature-tree.md
       - Sketching: user-guide/tool-catalog/sketching.md
+      - Sketch Reading and Curves: user-guide/tool-catalog/sketch-extras.md
       - Drawing: user-guide/tool-catalog/drawing.md
       - Drawing Analysis: user-guide/tool-catalog/drawing-analysis.md
       - Drawing Automation: user-guide/tool-catalog/drawing-automation.md
@@ -75,9 +79,7 @@ nav:
   - Agents and Skills:
       - Agents and Prompt Testing: agents/agents-and-testing.md
       - Family-Gated Tool Routing: agents/family-gated-tool-routing.md
-      - PydanticAI and Schemas: agents/pydantic-ai-and-schemas.md
       - Agent Memory and Recovery: agents/agent-memory-and-recovery.md
-      - Agent UI Workflows: agents/agent-ui-workflows.md
       - Logging and Agent Invocation: agents/logging-and-agent-invocation.md
       - Reverse-Engineering Workflow: agents/reverse-engineering-workflow.md
       - Sample Models Guide: agents/sample-models-guide.md

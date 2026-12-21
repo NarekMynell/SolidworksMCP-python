@@ -120,6 +120,7 @@ def classifier() -> ErrorClassifier:
         ("No thread size 'M7x1.0' in the profile; nearest: M6x1.0", "invalid_input"),
         ("No edge at [1, 2, 3] mm; give a point on the circular edge", "invalid_input"),
         ("The edge at [1] mm is not a circle; a thread starts", "invalid_input"),
+        ("SolidWorks can't start a thread at E1: it stores that rim", "invalid_input"),
         (
             "The edge is 6 mm across but M10x1.5 external wants a rod of about",
             "invalid_input",
@@ -329,3 +330,14 @@ def test_wrong_thread_is_its_own_category() -> None:
 
     assert found.error_type == "com_wrong_thread"
     assert "restart the MCP server" in found.hint
+
+
+def test_a_feature_tree_refusal_points_at_the_features_not_the_views() -> None:
+    found = ErrorClassifier().classify(
+        "Error in move_feature: No feature to edit named 'Nope'. The part's "
+        "features: Sketch1, Boss-Extrude1."
+    )
+
+    assert found.error_type == "invalid_input"
+    assert "list_features" in found.hint
+    assert "get_model_view" not in found.hint

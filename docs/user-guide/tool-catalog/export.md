@@ -4,7 +4,12 @@ Convert SolidWorks models to industry-standard interchange and manufacturing for
 
 > **Prerequisite:** An active document or a valid file path to an existing model.
 
-**Total tools in this category: 7**
+> **Was the file written?** Every reply also carries `written_this_run`, true only
+> when the file was written during this call, and `size_bytes`. A file left at the
+> path by an earlier run gives `false` and a `warning` naming it, even though
+> SolidWorks reported success.
+
+**Total tools in this category: 8**
 
 ---
 
@@ -206,6 +211,7 @@ Save a picture of the active model in a standard view, as PNG or JPG, at a chose
 | `height` | `int` | — | `1080` | Image height in pixels |
 | `resolution` | `str?` | — | `None` | Resolution alias |
 | `view_orientation` | `str` | — | `isometric` | View orientation (front, top, right, isometric, current) |
+| `keep_zoom` | `bool` | — | `false` | Keep the zoom instead of fitting the whole model |
 | `orientation` | `str?` | — | `None` | Alternative orientation field |
 
 **Sample call:**

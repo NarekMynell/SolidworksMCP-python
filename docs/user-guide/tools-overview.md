@@ -1,6 +1,6 @@
 # Tools Overview
 
-The SolidWorks MCP Server provides 194 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
+The SolidWorks MCP Server provides 218 specialized tools for CAD automation. This page is a navigation map: each card links to the family's catalog page, which lists every tool with its inputs and a sample call.
 
 ## Read this first
 
@@ -95,13 +95,21 @@ These read SolidWorks' installed files and never start it
 
     [**4 tools available** :octicons-arrow-right-24:](tool-catalog/reference-extras.md)
 
+- :material-vector-square:{ .lg .middle } **Face and Edge Tools**
+
+    ---
+
+    Faces and edges by what they are, each with an id other tools take instead of a point.
+
+    [**5 tools available** :octicons-arrow-right-24:](tool-catalog/topology.md)
+
 - :material-cogs:{ .lg .middle } **Assembly Tools**
 
     ---
 
     Exploded views, component patterns and mirrors, and replacing a component with another file.
 
-    [**5 tools available** :octicons-arrow-right-24:](tool-catalog/assembly.md)
+    [**7 tools available** :octicons-arrow-right-24:](tool-catalog/assembly.md)
 
 - :material-pencil:{ .lg .middle } **Sketching Tools**
 
@@ -115,9 +123,9 @@ These read SolidWorks' installed files and never start it
 
     ---
 
-    Drawings from a model: standard, section, detail and exploded views, dimensions, notes, balloons, centre marks, the sheet format and title block, and a drawing check.
+    Drawings from a model: standard, section, detail and exploded views, dimensions, notes, balloons, centre marks, the sheet format and title block, a drawing check, and a read-back of what a sheet says.
 
-    [**14 tools available** :octicons-arrow-right-24:](tool-catalog/drawing.md)
+    [**15 tools available** :octicons-arrow-right-24:](tool-catalog/drawing.md)
 
 - :material-file-multiple:{ .lg .middle } **Drawing Sheet Tools**
 
@@ -155,9 +163,9 @@ These read SolidWorks' installed files and never start it
 
     ---
 
-    Check a build against expected values, mass properties and interference.
+    Check a build against expected values, mass properties, interference and design rules.
 
-    [**4 tools available** :octicons-arrow-right-24:](tool-catalog/analysis.md)
+    [**5 tools available** :octicons-arrow-right-24:](tool-catalog/analysis.md)
 
 - :material-export:{ .lg .middle } **Export Tools**
 
@@ -233,7 +241,7 @@ These read SolidWorks' installed files and never start it
 
 </div>
 
-**Total: 194 Tools**
+**Total: 218 Tools**
 
 ## Deprecated tools
 

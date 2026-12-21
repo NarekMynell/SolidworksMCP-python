@@ -19,12 +19,14 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, cast
 
 from .. import sw_type_info
 from ..base import AdapterResult, AdapterResultStatus
+from ..entity_ids import Pick
 from .com_utils import as_list, double_array
+from .face_picks import find_flat_face, select_face
 from .features import (
     _PICK_TOLERANCE_M,
     _BodyEntityPicker,
@@ -264,11 +266,6 @@ def _sketch_points(adapter: Any, sketch: Any) -> list[list[float]]:
     ]
 
 
-#: How far from the point asked for SolidWorks may put a Hole Wizard hole.
-#: ``HoleWizard5`` places the hole where ``SelectByID2`` picked the face, and
-#: that pick goes through the screen: the point lands up to about a pixel of
-#: the view away (0.55 mm on a 300 mm plate, seen live), more when zoomed out.
-_PICK_SEARCH_M = 0.05
 #: The most a hole may be from its point once it has been moved there.
 _PLACED_TOLERANCE_M = 1e-6
 
@@ -278,21 +275,26 @@ def _position_sketch(
 ) -> tuple[Any, Any, Any, float]:
     """The hole's position sketch, and the point SolidWorks put the hole on.
 
+    It is the sketch with a point at ``first_m``; or, when SolidWorks started
+    the hole elsewhere on the face, the one on the face's plane with a single
+    point (the hole's profile sketch has many). A face picked through the
+    screen put it up to about a pixel of the view away (0.55 mm on a 300 mm
+    plate, seen live); one selected without a view pick, anywhere (#290).
+
     Args:
         adapter: The connected adapter.
         feature: The new Hole Wizard feature.
         first_m: The first hole's point, metres, model space.
 
     Returns:
-        ``(sketch_feature, sketch, point, distance_m)``: the sketch point
-        nearest ``first_m`` and how far from it SolidWorks put the hole.
+        ``(sketch_feature, sketch, point, distance_m)``: the point the hole is
+        on and how far from ``first_m`` SolidWorks put it.
 
     Raises:
-        LookupError: When no sub-feature sketch has a point within
-            :data:`_PICK_SEARCH_M` of ``first_m``.
+        LookupError: When no sub-feature sketch is either.
     """
     hole = sw_type_info.flagged(feature, "IFeature")
-    best: tuple[Any, Any, Any, float] | None = None
+    elsewhere: tuple[Any, Any, Any, float] | None = None
     sub = adapter._attempt(lambda: hole.GetFirstSubFeature(), default=None)
     while sub is not None:
         sub = sw_type_info.flagged(sub, "IFeature")
@@ -304,16 +306,19 @@ def _position_sketch(
             )
             if sketch is not None:
                 at = _to_sketch(adapter, sketch, first_m)
-                for point in _sketch_point_objects(adapter, sketch):
-                    gap = math.dist(
-                        at, [float(point.X), float(point.Y), float(point.Z)]
-                    )
-                    if best is None or gap < best[3]:
-                        best = (sub, sketch, point, gap)
+                points = _sketch_point_objects(adapter, sketch)
+                gaps = [
+                    math.dist(at, [float(p.X), float(p.Y), float(p.Z)]) for p in points
+                ]
+                for point, gap in zip(points, gaps, strict=True):
+                    if gap <= _PICK_TOLERANCE_M:
+                        return sub, sketch, point, gap
+                if len(points) == 1 and abs(at[2]) <= _PICK_TOLERANCE_M:
+                    elsewhere = elsewhere or (sub, sketch, points[0], gaps[0])
         sub = adapter._attempt(lambda s=sub: s.GetNextSubFeature(), default=None)
-    if best is None or best[3] > _PICK_SEARCH_M:
+    if elsewhere is None:
         raise LookupError("The hole's position sketch couldn't be found.")
-    return best
+    return elsewhere
 
 
 def _place_holes(
@@ -325,15 +330,14 @@ def _place_holes(
 ) -> int:
     """Put the holes exactly on their points: the first moved, the rest added.
 
-    ``HoleWizard5`` puts the first hole where SolidWorks picked the face, up
-    to about a pixel of the view from ``first_mm``. The hole's position
-    sketch is opened, that point moved exactly onto ``first_mm``
-    (``ISketchPoint::SetCoords``), a point added for each of
-    ``positions_mm`` (as clicking on the Hole Wizard's Positions tab does),
-    and the sketch closed, which rebuilds the hole at every point. The points
-    are read back, so a hole that isn't where it was asked for is an error.
-    With the hole already exactly there and nothing to add, the sketch isn't
-    opened (2.2.0).
+    ``HoleWizard5`` puts the first hole where the face was picked, not
+    exactly at ``first_mm``. The hole's position sketch is opened, that point
+    moved exactly onto ``first_mm`` (``ISketchPoint::SetCoords``), a point
+    added for each of ``positions_mm`` (as clicking on the Hole Wizard's
+    Positions tab does), and the sketch closed, which rebuilds the hole at
+    every point. The points are read back, so a hole that isn't where it was
+    asked for is an error. With the hole already exactly there and nothing to
+    add, the sketch isn't opened (2.2.0).
 
     Args:
         adapter: The connected adapter.
@@ -423,12 +427,17 @@ class _Picks:
         self._first = True
         self._rebuild = rebuild
 
-    def pick(self, point: list[float], kind: str, mark: int) -> None:
+    def pick(self, point: Pick, kind: str, mark: int) -> None:
         """Select the ``kind`` ("FACE" or "EDGE") at ``point`` under ``mark``.
 
         Raises:
+            InputRefused: When ``point`` is an id that names nothing.
             LookupError: When nothing of that kind lies at the point.
         """
+        if isinstance(point, str):
+            self._adapter.select_by_id(point, kind.lower(), not self._first, mark)
+            self._first = False
+            return
         x, y, z = (_mm(v) for v in point)
         selected = _select_edge_by_coord(
             self._adapter,
@@ -871,16 +880,17 @@ class SolidWorksPartFeaturesMixin:
         depth: float | None = None,
         positions: list[list[float]] | None = None,
         fastener: str | None = None,
+        face_id: str | None = None,
     ) -> AdapterResult[dict[str, Any]]:
         """Hole Wizard holes at points on a flat face (``HoleWizard5``).
 
-        The face is selected at ``face_point`` with ``SelectByID2``, and
-        SolidWorks places the hole at that selection point, which goes through
-        the screen and can be a fraction of a millimetre off; the hole's
-        position sketch point is then moved exactly onto ``face_point``, and
-        each point of ``positions`` added to that sketch, so one feature holds
-        every hole (:func:`_place_holes`). Dimensions not given are -1, which
-        leaves them to the standard's table for the size. A simple hole that
+        The face is the one ``face_point`` lies on, whatever the view (#290).
+        SolidWorks puts the hole where the pick landed, which can be a
+        fraction of a millimetre off, so the hole's position sketch point is
+        then moved exactly onto ``face_point``, and each point of
+        ``positions`` added to that sketch, so one feature holds every hole
+        (:func:`_place_holes`). Dimensions not given are -1, which leaves them
+        to the standard's table for the size. A simple hole that
         SolidWorks won't make through all is made blind through the part
         (:func:`_through_depth_m`).
 
@@ -895,10 +905,11 @@ class SolidWorksPartFeaturesMixin:
             positions: Further ``[x, y, z]`` mm points on the same face.
             fastener: The hole type's name from ``list_hole_sizes``; the
                 default for the kind and size when ``None``.
+            face_id: The face's id, when the point is on an edge two share.
 
         Returns:
-            The hole's name, inputs, ``fastener``, ``hole_count``,
-            ``end_condition_used`` and volume change. A size the library
+            The hole's name, inputs, ``face_normal``, ``fastener``,
+            ``hole_count``, ``end_condition_used`` and volume change. A size the library
             lacks is refused before any COM call, with the nearest sizes.
             When adding the positions fails, the hole is removed again and
             the error says why.
@@ -914,18 +925,12 @@ class SolidWorksPartFeaturesMixin:
         def build() -> dict[str, Any]:
             model = adapter.currentModel
             model.ClearSelection2(True)
-            adapter._attempt(lambda: model.ForceRebuild3(True), default=None)
-            x, y, z = (_mm(v) for v in face_point)
+            face, normal = find_flat_face(adapter, face_point, face_id)
             manager = sw_type_info.flagged(model.FeatureManager, "IFeatureManager")
 
             def make(end: str, depth_m: float) -> Any:
                 model.ClearSelection2(True)
-                if not model.Extension.SelectByID2(
-                    "", "FACE", x, y, z, False, 0, _null_callout(), 0
-                ):
-                    raise LookupError(
-                        f"No face at {list(face_point)} mm to put the hole on."
-                    )
+                select_face(adapter, face, face_point)
                 return manager.HoleWizard5(
                     HOLE_TYPES[hole_type],  # GenericHoleType
                     HOLE_STANDARDS[standard],  # StandardIndex
@@ -995,6 +1000,7 @@ class SolidWorksPartFeaturesMixin:
                 "end_condition_used": end_used,
                 "depth_mm": depth if end_used == end_condition else blind_depth * 1000,
                 "at_mm": list(face_point),
+                "face_normal": normal,
                 "positions_mm": extra,
             }
             if warnings:
@@ -1008,12 +1014,13 @@ class SolidWorksPartFeaturesMixin:
             return AdapterResult(
                 status=AdapterResultStatus.ERROR,
                 error=f"{result.error} The hole {orphan} was removed again.",
+                refused=result.refused,
             )
         return result
 
     async def add_cosmetic_thread(
         self,
-        edge_point: list[float],
+        edge_point: Pick,
         size: str,
         diameter: float,
         end_type: str = "blind",
@@ -1023,7 +1030,7 @@ class SolidWorksPartFeaturesMixin:
         """A cosmetic thread on a circular edge (``InsertCosmeticThread3``).
 
         Args:
-            edge_point: A point (mm) on the circular edge.
+            edge_point: A point (mm) on the circular edge, or its id.
             size: The thread size, e.g. ``M10x1.5``.
             diameter: The major diameter, mm.
             end_type: A key of :data:`THREAD_END_TYPES`.
@@ -1085,8 +1092,8 @@ class SolidWorksPartFeaturesMixin:
 
     async def sketch_convert_entities(
         self,
-        edge_points: list[list[float]] | None = None,
-        face_point: list[float] | None = None,
+        edge_points: Sequence[Pick] | None = None,
+        face_point: Pick | None = None,
         construction: bool = False,
     ) -> AdapterResult[dict[str, Any]]:
         """Copy model edges, or a face's outline, into the open sketch.
@@ -1096,8 +1103,8 @@ class SolidWorksPartFeaturesMixin:
         other sketch tools accept.
 
         Args:
-            edge_points: A point (mm) on each edge to copy.
-            face_point: A point (mm) on a face whose outline to copy.
+            edge_points: A point (mm) on each edge to copy, or its id.
+            face_point: A point (mm) on a face whose outline to copy, or its id.
             construction: Make the copies construction geometry.
 
         Returns:

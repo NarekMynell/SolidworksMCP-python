@@ -17,6 +17,8 @@ from ..base import (
     RevolveParameters,
     SolidWorksFeature,
 )
+from ..entity_ids import Pick, id_kind, pick_name, pick_reply
+from ..sketch_rules import LINE
 from .com_utils import as_list
 from .com_utils import attempt as _attempt
 from .com_utils import flag as _flag
@@ -195,7 +197,7 @@ class SolidWorksFeaturesMixin:
         angle: float = 0.0,
         flip: bool = False,
         axis: str | None = None,
-        face_point: list[float] | None = None,
+        face_point: Pick | None = None,
     ) -> AdapterResult[dict[str, Any]]:
         return _create_reference_plane_impl(
             self, reference, offset, angle, flip, axis, face_point
@@ -720,24 +722,44 @@ def _select_revolve_inputs(adapter: Any, params: RevolveParameters) -> str | Non
     sketch_name = getattr(params, "sketch_name", None)
     axis = getattr(params, "axis_entity", None)
     if not axis:
-        return _feature_sketch(adapter, sketch_name, purpose="revolve")
+        found = _feature_sketch(adapter, sketch_name, purpose="revolve")
+        if found:
+            # A selected sketch needs its axis selected too (pitfall 46); one
+            # that can't be read is left to SolidWorks.
+            adapter._attempt(lambda: _select_centreline(adapter, found))
+        return found
     sketch = _resolve_profile_sketch(adapter, sketch_name, purpose="revolve")
-    if axis:
-        selected = _select_sketch_axis(adapter, axis, sketch) or adapter._attempt(
-            lambda: adapter.currentModel.Extension.SelectByID2(
-                axis, "AXIS", 0.0, 0.0, 0.0, True, 4, _null_callout(), 0
-            ),
-            default=False,
+    selected = _select_sketch_axis(adapter, axis, sketch) or adapter._attempt(
+        lambda: adapter.currentModel.Extension.SelectByID2(
+            axis, "AXIS", 0.0, 0.0, 0.0, True, 4, _null_callout(), 0
+        ),
+        default=False,
+    )
+    if not selected:
+        raise Exception(
+            f"Axis '{axis}' is neither a sketch line's id (from "
+            "add_centerline or add_line) nor a reference axis in the model. "
+            "Give the id add_centerline returned, create an axis with "
+            "create_axis, or leave axis_entity out to use the sketch's "
+            "centreline."
         )
-        if not selected:
-            raise Exception(
-                f"Axis '{axis}' is neither a sketch line's id (from "
-                "add_centerline or add_line) nor a reference axis in the model. "
-                "Give the id add_centerline returned, create an axis with "
-                "create_axis, or leave axis_entity out to use the sketch's "
-                "centreline."
-            )
     return sketch
+
+
+def _select_centreline(adapter: Any, sketch: str) -> None:
+    """Select a closed sketch's construction line as the axis, if it has just one."""
+    feature = sw_type_info.flagged(
+        adapter.currentModel.FeatureByName(sketch), "IFeature"
+    )
+    profile = sw_type_info.flagged(feature.GetSpecificFeature2(), "ISketch")
+    lines = [
+        segment
+        for raw in as_list(profile.GetSketchSegments())
+        if (segment := sw_type_info.flagged(raw, "ISketchSegment")).GetType() == LINE
+        and segment.ConstructionGeometry
+    ]
+    if len(lines) == 1:
+        _select_closed_line(adapter, lines[0], sketch)
 
 
 # Added in 2.2.0: a sketch line's id as the revolve axis.
@@ -770,6 +792,11 @@ def _select_sketch_axis(adapter: Any, axis: str, sketch: str) -> bool:
     segment = closed.get(axis) if closed_name == sketch else None
     if segment is None or isinstance(segment, (list, tuple)):
         return False
+    return _select_closed_line(adapter, segment, sketch)
+
+
+def _select_closed_line(adapter: Any, segment: Any, sketch: str) -> bool:
+    """Append a closed sketch's line to the selection, as the revolve axis."""
     line = sw_type_info.flagged(segment, "ISketchSegment")
     name = adapter._attempt(lambda: line.GetName(), default=None)
     if not name:
@@ -1112,6 +1139,28 @@ def _tree_features(adapter: Any) -> list[tuple[str, str]]:
     return found
 
 
+def _select_loft_inputs(
+    adapter: Any, profiles: list[str], guide_curves: list[str]
+) -> None:
+    """Select a loft's profiles, in order, and its guide curves.
+
+    Raises:
+        Exception: One can't be selected.
+    """
+    adapter._attempt(lambda: adapter.currentModel.ClearSelection2(True), default=None)
+
+    # Profiles under mark 1, in order. First replaces the selection set,
+    # the rest append so SW sees them as an ordered profile group.
+    for index, profile in enumerate(profiles):
+        if not _select_named_feature(adapter, profile, 1, append=index > 0):
+            raise Exception(f"Failed to select loft profile sketch: {profile}")
+
+    # Optional guide curves under mark 2 (a sketch or a reference curve).
+    for guide in guide_curves:
+        if not _select_named_feature(adapter, guide, 2, append=True):
+            raise Exception(f"Failed to select loft guide curve: {guide}")
+
+
 def _create_loft_impl(
     adapter: Any, params: LoftParameters
 ) -> AdapterResult[SolidWorksFeature]:
@@ -1174,20 +1223,7 @@ def _create_loft_impl(
         """
         guide_curves = list(getattr(params, "guide_curves", None) or [])
 
-        adapter._attempt(
-            lambda: adapter.currentModel.ClearSelection2(True), default=None
-        )
-
-        # Profiles under mark 1, in order. First replaces the selection set,
-        # the rest append so SW sees them as an ordered profile group.
-        for index, profile in enumerate(profiles):
-            if not _select_named_feature(adapter, profile, 1, append=index > 0):
-                raise Exception(f"Failed to select loft profile sketch: {profile}")
-
-        # Optional guide curves under mark 2 (a sketch or a reference curve).
-        for guide in guide_curves:
-            if not _select_named_feature(adapter, guide, 2, append=True):
-                raise Exception(f"Failed to select loft guide curve: {guide}")
+        _select_loft_inputs(adapter, profiles, guide_curves)
 
         # swTangencyType_e: 0 = none, 1 = tangent to profile normal.
         def _tangency(value: str | None) -> int:
@@ -1838,19 +1874,33 @@ class _BodyEntityPicker:
         """Return ``(entity, distance_m)`` for the closest entity, or ``None``."""
         best: tuple[Any, float] | None = None
         for entity in self.entities(getter):
-            _flag(self._adapter, entity, "GetClosestPointOn")
-            closest = _attempt(
-                self._adapter, lambda e=entity: list(e.GetClosestPointOn(*point))
-            )
-            if not closest or len(closest) < 3:
-                continue
-            distance = math.dist([float(c) for c in closest[:3]], point)
-            if best is None or distance < best[1]:
+            distance = self.distance(entity, point)
+            if distance is not None and (best is None or distance < best[1]):
                 best = (entity, distance)
         return best
 
-    def select(self, entity: Any, append: bool, mark: int = 0) -> bool:
-        """Select ``entity`` with ``IEntity.Select4`` under ``mark``."""
+    def distance(self, entity: Any, point: tuple[float, float, float]) -> float | None:
+        """Metres from ``point`` to an edge or face, or None when unreadable."""
+        _flag(self._adapter, entity, "GetClosestPointOn")
+        closest = _attempt(
+            self._adapter, lambda: list(entity.GetClosestPointOn(*point))
+        )
+        if not closest or len(closest) < 3:
+            return None
+        return math.dist([float(c) for c in closest[:3]], point)
+
+    def select(
+        self,
+        entity: Any,
+        append: bool,
+        mark: int = 0,
+        point: list[float] | None = None,
+    ) -> bool:
+        """Select ``entity`` with ``IEntity.Select4`` under ``mark``.
+
+        ``point`` (metres) is where the pick landed, for a feature that is
+        placed there.
+        """
         model = self._adapter.currentModel
         sel_mgr = _attempt(self._adapter, lambda: model.SelectionManager)
         _flag(self._adapter, sel_mgr, "CreateSelectData")
@@ -1859,10 +1909,16 @@ class _BodyEntityPicker:
             return False
         if mark:
             _attempt(self._adapter, lambda: setattr(select_data, "Mark", mark))
+        if point is not None:
+            select_data.X, select_data.Y, select_data.Z = point
         _flag(self._adapter, entity, "Select4")
-        return bool(
+        selected = bool(
             _attempt(self._adapter, lambda: entity.Select4(append, select_data), False)
         )
+        if selected and point is not None:
+            _flag(self._adapter, sel_mgr, "SetSelectionPoint2")
+            _attempt(self._adapter, lambda: sel_mgr.SetSelectionPoint2(1, -1, *point))
+        return selected
 
 
 def _select_by_view_pick(
@@ -1984,6 +2040,22 @@ def _select_edge_by_coord(
     return picker.select(entity, append, mark)
 
 
+def _select_edges_by_id(
+    adapter: Any, entity_id: str, append: bool, picker: _BodyEntityPicker
+) -> bool:
+    """Select the edge an id names, or every edge of the face it names.
+
+    Returns:
+        bool: True when all were selected.
+
+    Raises:
+        InputRefused: The id can't be resolved.
+    """
+    entity = adapter.entity_by_id(entity_id)
+    edges = [entity] if id_kind(entity_id) == "edge" else as_list(entity.GetEdges())
+    return all(picker.select(e, append or i > 0) for i, e in enumerate(edges))
+
+
 def _select_face_edges_by_coord(
     adapter: Any,
     x: float,
@@ -2095,7 +2167,9 @@ def _add_fillet_impl(
             for idx, edge_name in enumerate(edge_names):
                 sel_name, ex, ey, ez, entity_type = _parse_edge_spec(edge_name)
                 append = idx > 0  # first edge starts fresh, subsequent ones append
-                if sel_name == "" and entity_type == "FACE":
+                if id_kind(edge_name):
+                    selected = _select_edges_by_id(adapter, edge_name, append, picker)
+                elif sel_name == "" and entity_type == "FACE":
                     # A selected face makes FeatureFillet3 build nothing, so
                     # select the edges bounding it instead.
                     selected = _select_face_edges_by_coord(
@@ -2255,7 +2329,11 @@ def _add_chamfer_impl(
             for idx, edge_name in enumerate(edge_names):
                 sel_name, cx, cy, cz, entity_type = _parse_edge_spec(edge_name)
                 append = idx > 0
-                if sel_name == "":
+                if id_kind(edge_name):
+                    selected = _select_edges_by_id(
+                        adapter, edge_name, append, _BodyEntityPicker(adapter)
+                    )
+                elif sel_name == "":
                     selected = _select_edge_by_coord(
                         adapter,
                         cx,
@@ -2947,7 +3025,7 @@ def _select_reference_entity(
     return False
 
 
-def _select_face_at_point(adapter: Any, point_mm: list[float], mark: int) -> bool:
+def _select_face_at_point(adapter: Any, point_mm: Pick, mark: int) -> bool:
     """Select the planar face of the active part at ``point_mm`` under ``mark``.
 
     The face is found as ``select_face_edges`` finds it (the face whose
@@ -2956,7 +3034,7 @@ def _select_face_at_point(adapter: Any, point_mm: list[float], mark: int) -> boo
 
     Args:
         adapter: A connected adapter with a part open.
-        point_mm: ``[x, y, z]`` on the face, in millimetres.
+        point_mm: ``[x, y, z]`` on the face, in millimetres, or the face's id.
         mark: Selection mark for this reference.
 
     Returns:
@@ -2968,10 +3046,14 @@ def _select_face_at_point(adapter: Any, point_mm: list[float], mark: int) -> boo
     from .face_selection import FaceEdgeSelector
 
     selector = FaceEdgeSelector(adapter)
-    face = selector.face_at_point(selector.faces(), point_mm)
+    face = (
+        selector.face_by_id(point_mm)
+        if isinstance(point_mm, str)
+        else selector.face_at_point(selector.faces(), point_mm)
+    )
     if not face.is_planar:
         raise LookupError(
-            f"The face at {list(point_mm)} mm is not flat; a plane or a sketch needs a flat face."
+            f"The face at {pick_name(point_mm)} is not flat; a plane or a sketch needs a flat face."
         )
     sel_mgr = adapter.currentModel.SelectionManager
     _flag(adapter, sel_mgr, "CreateSelectData")
@@ -2988,7 +3070,7 @@ def reference_plane_refusal(
     offset: float,
     angle: float,
     axis: str | None,
-    face_point: list[float] | None,
+    face_point: Pick | None,
 ) -> str | None:
     """Why a reference-plane request can't be made, or None when it can.
 
@@ -3029,7 +3111,7 @@ def _create_reference_plane_impl(
     angle: float,
     flip: bool,
     axis: str | None = None,
-    face_point: list[float] | None = None,
+    face_point: Pick | None = None,
 ) -> AdapterResult[dict[str, Any]]:
     """Create a reference plane offset from, angled to, or on a plane or face.
 
@@ -3080,7 +3162,7 @@ def _create_reference_plane_impl(
         return AdapterResult(status=AdapterResultStatus.ERROR, error=refusal)
 
     described = (
-        f"the face at {list(face_point)} mm" if face_point is not None else reference
+        f"the face at {pick_name(face_point)}" if face_point is not None else reference
     )
 
     def _plane_operation() -> dict[str, Any]:
@@ -3146,7 +3228,7 @@ def _create_reference_plane_impl(
         return {
             "name": str(name),
             "reference": reference if face_point is None else None,
-            "face_point": list(face_point) if face_point is not None else None,
+            **pick_reply("face", face_point),
             "offset": offset or None,
             "angle": angle or None,
             "axis": axis if angle else None,

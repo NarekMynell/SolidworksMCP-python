@@ -156,6 +156,7 @@ async def test_a_model_without_a_body_says_so_as_export_glb_does(
             data=None,
             error="bracket.SLDPRT shows no solid body, so no file was written",
             execution_time=0.1,
+            refused=False,
         )
 
     adapter.export_web_model = export_web_model  # type: ignore[method-assign]

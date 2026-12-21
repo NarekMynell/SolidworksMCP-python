@@ -57,7 +57,6 @@ class FakeAdapter(SolidWorksPartFeaturesMixin):
         self.currentModel.FeatureByPositionReverse.return_value = SimpleNamespace(
             Name="Shell1"
         )
-        self.currentModel.Extension.SelectByID2.return_value = True
         self._volumes = iter(volumes)
         self.deleted: list[str] = []
         self.segments: list[Any] = []
@@ -124,6 +123,11 @@ def picks(
         seen.append((name, mark, append))
         return not name.startswith("missing")
 
+    def flat_face(adapter, point, face_id):  # type: ignore[no-untyped-def]
+        return f"face at {point} {face_id}", [0.0, 0.0, 1.0]
+
+    monkeypatch.setattr(pf, "find_flat_face", flat_face)
+    monkeypatch.setattr(pf, "select_face", lambda _, *face: seen.append(face))
     monkeypatch.setattr(pf, "_select_edge_by_coord", select_by_coord)
     monkeypatch.setattr(pf, "_select_named_feature", select_named)
     monkeypatch.setattr(pf, "_BodyEntityPicker", lambda adapter: None)
@@ -297,7 +301,7 @@ async def test_hole_wizard_arguments(picks: list[Any]) -> None:
     adapter = FakeAdapter([1000.0, 900.0])
 
     result = await adapter.create_hole(
-        [10, 0, 20], "counterbore", "iso", "M6", "blind", 8
+        [10, 0, 20], "counterbore", "iso", "M6", "blind", 8, face_id="F3"
     )
 
     args = adapter.manager.HoleWizard5.call_args.args
@@ -314,9 +318,9 @@ async def test_hole_wizard_arguments(picks: list[Any]) -> None:
     )
     assert args[8:20] == (-1.0,) * 12
     assert args[20:] == ("", False, True, True, True, True, False)
-    select = adapter.currentModel.Extension.SelectByID2.call_args.args
-    assert select[:7] == ("", "FACE", 0.01, 0.0, 0.02, False, 0)
+    assert picks == [("face at [10, 0, 20] F3", [10, 0, 20])]
     assert result.data["at_mm"] == [10, 0, 20]
+    assert result.data["face_normal"] == [0.0, 0.0, 1.0]
 
 
 @pytest.mark.asyncio
@@ -330,15 +334,11 @@ async def test_hole_through_all_leaves_the_depth_to_the_table(picks: list[Any]) 
 
 
 @pytest.mark.asyncio
-async def test_hole_with_no_face_or_no_feature(picks: list[Any]) -> None:
-    no_face = FakeAdapter([1000.0])
-    no_face.currentModel.Extension.SelectByID2.return_value = False
+async def test_hole_with_no_feature(picks: list[Any]) -> None:
     no_hole = FakeAdapter([1000.0], feature=None)
 
-    missed = await no_face.create_hole([0, 0, 20], "simple", "iso", "M6")
     refused = await no_hole.create_hole([0, 0, 20], "counterbore", "iso", "M8")
 
-    assert missed.error == "No face at [0, 0, 20] mm to put the hole on."
     assert 'HoleWizard5 made no hole (counterbore, iso, "Cap (4762)" M8)' in (
         refused.error or ""
     )
@@ -862,7 +862,7 @@ async def test_a_hole_whose_sketch_cannot_be_read_is_kept_with_a_warning(
         ([[10, 0, 25]], [[0.0, 0.0, 0.0]], True, False, "is 5.000 mm off the face"),
         (
             [[10, 0, 20]],
-            [[0.2, 0.0, 0.0]],
+            [[0.05, 0.0, 0.0], [0.06, 0.0, 0.0]],
             True,
             False,
             "position sketch couldn't be found",
@@ -933,6 +933,23 @@ async def test_a_hole_off_its_point_is_moved_onto_it(
     adapter.currentModel.EditSketch.assert_called_once()
     adapter.currentModel.SketchManager.InsertSketch.assert_called_once_with(True)
     adapter.currentModel.SketchManager.CreatePoint.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_hole_started_elsewhere_on_the_face_is_moved(
+    picks: list[Any], sketch_space: None
+) -> None:
+    """The face is selected without a view pick, so SolidWorks may start the
+    hole anywhere on it (#290)."""
+    point = _MovablePoint(0.015, -0.01)
+    sketch = _PositionSketch([])
+    sketch.points = [point]
+    adapter = FakeAdapter([1000.0, 900.0], feature=_hole_with_sketch(sketch))
+
+    result = await adapter.create_hole([0, 0, 20], "simple", "iso", "Ø6.0")
+
+    assert result.data["hole_count"] == 1
+    assert point.set_to == (0.0, 0.0, 0.0)
 
 
 @pytest.mark.asyncio
@@ -1136,3 +1153,14 @@ async def test_a_feature_moving_the_volume_the_right_way_is_kept(
 
     assert result.is_success, result.error
     assert result.data["volume_change"] == -120.0
+
+
+def test_a_pick_by_id() -> None:
+    """Ids are selected under the mark, the first replacing the selection."""
+    calls: list[Any] = []
+    picks = pf._Picks(SimpleNamespace(select_by_id=lambda *a: calls.append(a)))
+
+    picks.pick("E1", "EDGE", 4)
+    picks.pick("F2", "FACE", 1)
+
+    assert calls == [("E1", "edge", False, 4), ("F2", "face", True, 1)]

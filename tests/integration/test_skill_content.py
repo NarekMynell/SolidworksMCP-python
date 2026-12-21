@@ -30,14 +30,17 @@ _LIMITS_FILE = "references/errors-and-limits.md"
 _NAME = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`")
 #: Response keys the skill quotes; they are not input fields or tools.
 _RESPONSE_KEYS = {
+    "written_this_run",
     "area_m2",
     "area_mm2",
     "bodies_after",
     "center_mm",
     "center_of_mass_mm",
+    "defined_by_design",
     "direction_flipped",
     "distance_m",
     "error_type",
+    "fixed",
     "length_m",
     "length_mm",
     "lines_up_with",

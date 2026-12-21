@@ -273,9 +273,8 @@ To turn a feature off without deleting it, `suppress_feature`. After
 
 1. `set_equation` with a global variable: `name` `Width`, `expression`
    `60mm` (give units; a bare number is in the document's units).
-2. `list_model_dimensions` for the full name of each dimension to drive,
-   then `set_equation` with `name` `D1@Sketch1` and `expression`
-   `"Width" / 2` (names inside an expression go in double quotes).
+2. Give a dimension `=Width / 2` as its `value`: `add_sketch_dimension` for a
+   new one, `set_dimension` for one `list_model_dimensions` names.
 3. Change `Width` with `set_equation` again: the model is solved and
    rebuilt, and every dimension that uses it follows. `verify_model` then.
 
@@ -328,7 +327,9 @@ Step by step instead:
 2. `insert_model_dimensions`, then `arrange_dimensions` (it reports any
    overlap it couldn't clear; `set_sheet_scale` gives more room).
 3. `auto_center_marks`, `add_note`, and for an assembly `insert_bom_table`.
-4. `check_drawing`, then fix what it finds.
+4. `check_drawing`, then fix what it finds. To review what the sheet
+   says (each dimension's value and tolerance, the notes, the BOM's
+   cells), `get_drawing_contents` returns that and the same findings.
 5. `save_file` with a `.slddrw` path, and `export_pdf`.
 
 Finishing a drawing: `create_section_view` (a line across a view, in sheet

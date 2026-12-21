@@ -16,6 +16,7 @@ from fastmcp import FastMCP
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..adapters.base import SolidWorksAdapter
+from .document_target import DocumentInput
 from .input_compat import CompatInput
 from .tool_boundary import (
     normalize_input,
@@ -45,7 +46,7 @@ class FolderSpec(BaseModel):
     )
 
 
-class SetFeatureFoldersInput(CompatInput):
+class SetFeatureFoldersInput(CompatInput, DocumentInput):
     """Input schema for renaming features and folding them into folders.
 
     Attributes:

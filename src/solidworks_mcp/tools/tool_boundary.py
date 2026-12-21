@@ -31,11 +31,14 @@ from loguru import logger
 from pydantic import BaseModel, ValidationError
 
 from ..adapters.base import AdapterResult
+from . import call_log, preflight
+from .document_target import expected_document, refusal
 from .error_classifier import (
     INTERNAL,
     INVALID_INPUT,
     NOT_SUPPORTED,
     NOT_SUPPORTED_HINT,
+    OPERATION_FAILED,
     Classification,
     ErrorClassifier,
 )
@@ -66,6 +69,8 @@ class ToolOperationError(Exception):
         execution_time: The adapter's timing for the failed call, if any.
         data: Diagnostic data that explains the failure (e.g. rebuild errors),
             returned to the caller under ``data``.
+        refused: The adapter refused an input, so an unrecognised message is
+            ``invalid_input``.
     """
 
     def __init__(
@@ -73,8 +78,10 @@ class ToolOperationError(Exception):
         message: str,
         execution_time: float | None = None,
         data: Any = None,
+        refused: bool = False,
     ) -> None:
         super().__init__(message)
+        self.refused = refused
         self.execution_time = execution_time
         self.data = data
 
@@ -164,6 +171,7 @@ def require_success[TResult](
             f"{context}: {message}" if context else message,
             result.execution_time,
             result.data if with_data else None,
+            result.refused,
         )
     return result
 
@@ -217,10 +225,37 @@ def model_parameters(fn: Callable[..., Any]) -> dict[str, type[BaseModel]]:
     return models
 
 
+async def check_document(adapter: Any, expected: str) -> None:
+    """Refuse a call meant for another document (spec: tools/document-target).
+
+    Args:
+        adapter: The active adapter, or None when the tool was registered
+            without one.
+        expected: The call's ``expect_document``.
+
+    Raises:
+        InvalidInputError: There is no adapter to check with.
+        ToolOperationError: SolidWorks' active document or the server's
+            working document isn't ``expected``.
+    """
+    if adapter is None:
+        raise InvalidInputError(
+            "expect_document can't be checked: this tool has no SolidWorks to ask"
+        )
+    documents = require_success(
+        await adapter.list_open_documents(),
+        context="Failed to check expect_document",
+    ).data
+    message = refusal(expected, documents or [])
+    if message is not None:
+        raise ToolOperationError(message, refused=True)
+
+
 def tool_boundary(
     fn: Callable[..., Awaitable[dict[str, Any]]],
     classifier: ErrorClassifier = _CLASSIFIER,
     warning: str | None = None,
+    adapter: Any = None,
     gate: Gate | None = None,
 ) -> Callable[..., Awaitable[dict[str, Any]]]:
     """Wrap an async tool so every failure becomes an error payload.
@@ -234,6 +269,8 @@ def tool_boundary(
         warning: Added as ``warning`` to every successful result (a beta or
             experimental tool's level), after any warning of the tool's own;
             errors carry a ``hint`` instead.
+        adapter: Checks a call's ``expect_document`` before the tool runs
+            (:func:`check_document`).
         gate: Asked once the input is read, before the tool runs: a message
             it returns is the tool's error, and the tool doesn't run.
 
@@ -265,6 +302,11 @@ def tool_boundary(
 
     @functools.wraps(fn)
     async def wrapper(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        reply = await bounded(*args, **kwargs)
+        call_log.notify(tool_name, reply)
+        return reply
+
+    async def bounded(*args: Any, **kwargs: Any) -> dict[str, Any]:
         started = time.perf_counter()
 
         def elapsed() -> float:
@@ -272,9 +314,13 @@ def tool_boundary(
 
         try:
             bound = with_models(args, kwargs)
+            await preflight.run(tool_name)
             problem = await gate() if gate is not None else None
             if isinstance(problem, str) and problem:
                 return error_payload(problem, classifier.classify(problem), elapsed())
+            expected = expected_document(bound.arguments)
+            if expected is not None:
+                await check_document(adapter, expected)
             result = await fn(*bound.args, **bound.kwargs)
         except InvalidInputError as exc:
             return error_payload(
@@ -299,9 +345,9 @@ def tool_boundary(
             # Adapter guards (wrong document type, no active model) reject a
             # call before timing it; fall back to the tool's own wall time.
             timing = exc.execution_time if exc.execution_time is not None else elapsed()
-            return error_payload(
-                message, classifier.classify(message), timing, exc.data
-            )
+            fallback = INVALID_INPUT if exc.refused else OPERATION_FAILED
+            kind = classifier.classify(message, fallback=fallback)
+            return error_payload(message, kind, timing, exc.data)
         except Exception as exc:
             logger.exception("Tool {} raised", tool_name)
             message = f"{tool_name} failed: {type(exc).__name__}: {exc}"
@@ -352,6 +398,7 @@ class ToolRegistrar:
     def __init__(
         self,
         mcp: Any,
+        adapter: Any = None,
         classifier: ErrorClassifier = _CLASSIFIER,
         hints: Mapping[str, ToolHints] = TOOL_HINTS,
         levels: Mapping[str, Support] = SUPPORT_LEVELS,
@@ -359,6 +406,7 @@ class ToolRegistrar:
         gate: Gate | None = None,
     ) -> None:
         self._mcp = mcp
+        self._adapter = adapter
         self._classifier = classifier
         self._hints = hints
         self._levels = levels
@@ -432,17 +480,23 @@ class ToolRegistrar:
             fn,
             self._classifier,
             self._support(name).warning(),
+            self._adapter,
             self._gate if running else None,
         )
 
     @classmethod
-    def of(cls, mcp: Any) -> ToolRegistrar:
+    def of(cls, mcp: Any, adapter: Any = None) -> ToolRegistrar:
         """Wrap ``mcp`` unless it already is a registrar (idempotent).
 
-        Every ``register_<area>_tools`` starts with ``mcp = ToolRegistrar.of(mcp)``
-        so its tools get the boundary however the module is registered.
+        Every ``register_<area>_tools`` starts with
+        ``mcp = with_tool_boundary(mcp, adapter)`` so its tools get the
+        boundary however the module is registered.
+
+        Args:
+            mcp: The FastMCP server, or a registrar.
+            adapter: Checks ``expect_document``; a registrar keeps its own.
         """
-        return mcp if isinstance(mcp, cls) else cls(mcp)
+        return mcp if isinstance(mcp, cls) else cls(mcp, adapter)
 
     def tool(self, *args: Any, **kwargs: Any) -> Any:
         """Same contract as ``FastMCP.tool``, with the boundary and hints applied."""
@@ -464,10 +518,14 @@ class ToolRegistrar:
         return getattr(self._mcp, name)
 
 
-def with_tool_boundary[TServer](mcp: TServer) -> TServer:
+def with_tool_boundary[TServer](mcp: TServer, adapter: Any = None) -> TServer:
     """Return ``mcp`` wrapped in a :class:`ToolRegistrar` (typed as ``mcp``).
 
     The registrar duck-types the FastMCP surface the tool modules use
     (``tool()`` plus attribute forwarding), so modules keep their annotations.
+
+    Args:
+        mcp: The FastMCP server, or a registrar.
+        adapter: The adapter the tools use; it checks ``expect_document``.
     """
-    return cast(TServer, ToolRegistrar.of(mcp))
+    return cast(TServer, ToolRegistrar.of(mcp, adapter))

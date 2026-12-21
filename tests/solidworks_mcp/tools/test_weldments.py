@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,8 @@ from solidworks_mcp.tools.weldments import (
     CreateStructuralMembersInput,
     CreateTrimExtendInput,
     CreateVentHolesInput,
+    ExportPlateDxfsInput,
+    plate_listing,
     register_weldment_tools,
 )
 
@@ -673,33 +676,57 @@ async def test_plates_with_holes_then_their_dxfs(
 
 @pytest.mark.asyncio
 async def test_the_plate_export_warns_of_what_it_left(
-    mcp_server, mock_adapter, monkeypatch
+    mcp_server, mock_adapter, monkeypatch, tmp_path
 ) -> None:
     tools = await _tools(mcp_server, mock_adapter)
+    listing = tmp_path / "plates.csv"
 
     async def leftovers(_params: dict[str, Any]) -> AdapterResult[dict[str, Any]]:
+        listing.write_text("part,file\n", encoding="utf-8")
         return AdapterResult(
             status=AdapterResultStatus.SUCCESS,
             data={
                 "files": [],
                 "skipped": [{"item": "Cut-List-Item9", "reason": "not a flat plate"}],
-                "csv": "C:/dxf/plates.csv",
+                "csv": str(listing),
                 "removed": [],
-                "kept_stale": ["C:/dxf/PL-1_t6.35_x2.dxf"],
+                "kept_stale": [str(tmp_path / "PL-1_t6.35_x2.dxf")],
                 "listing_was": "frame.SLDPRT",
             },
         )
 
     monkeypatch.setattr(mock_adapter, "export_plate_dxfs", leftovers)
-    reply = await tools["export_plate_dxfs"]({"output_dir": "C:/dxf"})
+    reply = await tools["export_plate_dxfs"]({"output_dir": str(tmp_path)})
     assert reply["status"] == "success", reply
     assert reply["message"] == "Wrote 0 plate DXF(s), 0 plate(s) to cut"
+    assert reply["written_this_run"] is True
     assert reply["warning"] == (
         "1 cut-list item(s) not exported; see skipped for why; "
         "1 DXF(s) of the last export could not be removed (open in another "
         "program?); see kept_stale; the list named frame.SLDPRT's plates and now "
         "names this part's; their DXFs are left: give each part its own prefix"
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [
+        (
+            {"output_dir": "C:/dxf", "prefix": "J1_"},
+            os.path.join("C:/dxf", "J1_plates.csv"),
+        ),
+        (
+            ExportPlateDxfsInput(output_dir="C:/dxf"),
+            os.path.join("C:/dxf", "plates.csv"),
+        ),
+        ({"prefix": "J1_"}, None),
+    ],
+)
+async def test_the_plate_list_is_the_file_written_this_run_is_about(
+    given: Any, expected: str | None
+) -> None:
+    assert await plate_listing(given) == expected
 
 
 @pytest.mark.asyncio

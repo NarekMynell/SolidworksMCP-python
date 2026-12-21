@@ -120,8 +120,7 @@ function dev-help {
     Write-Host "Available Commands:" -ForegroundColor Green
     Write-Host ""
     Write-Host "  dev-install         Install/sync dependencies via uv (creates/repairs .venv)"
-    Write-Host "  dev-install-ui      Install/repair UI extras in .venv only"
-    Write-Host "  dev-test            Run test suite with coverage (excludes solidworks_only, smoke, slow)"
+    Write-Host "  dev-test            Run test suite with coverage (excludes solidworks_only, slow)"
     Write-Host "  dev-test-full       Run full suite including real SolidWorks integration tests"
     Write-Host "  dev-test-combined   Mock (parallel) + real-SW (serial, drain+idle between each test), merged into one true coverage report"
     Write-Host "  dev-lint            Format + lint code (ruff format + ruff check)"
@@ -129,7 +128,6 @@ function dev-help {
     Write-Host "  dev-format          Format code only (ruff format)"
     Write-Host "  dev-build           Build package for distribution"
     Write-Host "  dev-run             Start the MCP server"
-    Write-Host "  dev-ui              Start the FastAPI UI backend"
     Write-Host "  dev-docs-build      Build documentation once (mkdocs build --clean)"
     Write-Host "  dev-docs-strict     Build documentation in strict mode"
     Write-Host "  dev-llms            Rebuild docs/llms.txt from the docs, then check it and every project link"
@@ -156,25 +154,11 @@ function dev-install {
     if (-not $ready) { return }
 
     $venvPy = Get-VenvPython
-    & $uvCmd pip install --python $venvPy -e ".[dev,test,docs,ui,rag]"
+    & $uvCmd pip install --python $venvPy -e ".[dev,test,docs,rag]"
     if ($LASTEXITCODE -eq 0) {
         Write-Host "Installation complete!" -ForegroundColor Green
     } else {
         Write-Host "Installation failed." -ForegroundColor Red
-    }
-}
-
-function dev-install-ui {
-    Write-Host "Installing/repairing UI extras in .venv..." -ForegroundColor Cyan
-    $ready = Ensure-Venv
-    if (-not $ready) { return }
-
-    $venvPy = Get-VenvPython
-    & $venvPy -m pip install "fastapi>=0.115.0" "uvicorn>=0.24.0" -q
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host "UI extras installed." -ForegroundColor Green
-    } else {
-        Write-Host "Failed to install UI extras." -ForegroundColor Red
     }
 }
 
@@ -192,7 +176,7 @@ function dev-test {
     # the OOM ceiling.
     Invoke-Pytest @(
         "tests/",
-        "-m", "not solidworks_only and not smoke and not slow",
+        "-m", "not solidworks_only and not slow",
         "-n", "8",
         "--cov=src/solidworks_mcp",
         "--cov-report=term-missing",
@@ -253,7 +237,7 @@ function dev-test-combined {
     # lines neither suite reaches.
     #
     # The real-SolidWorks phase is ONE serial pytest session (-n 1) with a
-    # few seconds' idle between each test (SW_TEST_PACE_SECONDS, default 4).
+    # few seconds' idle between each test (SW_TEST_PACE_SECONDS, default 8).
     # It drains open documents + idles between each test - the recovery the
     # per-batch drain gave, without the per-batch subprocess churn.
     Write-Host "Running combined coverage: mock suite (parallel) + real SolidWorks suite (serial, paced), one appended report..." -ForegroundColor Cyan
@@ -287,11 +271,11 @@ function dev-test-combined {
         Write-Host "  WARNING: no .coverage.combined after Phase 1 - the mock half will be missing from the report." -ForegroundColor Yellow
     }
 
-    #   SW_TEST_PACE_SECONDS  idle seconds after each real test (default 4)
+    #   SW_TEST_PACE_SECONDS  idle seconds after each real test (default 8)
     #   SW_TEST_HEADLESS=1    hide the SW window for the real suite - ~40%
     #                        faster, but its sketch COM goes flaky hidden
     #                        (a couple of wave3 tests will flake); off by default
-    $pace = if ($env:SW_TEST_PACE_SECONDS) { $env:SW_TEST_PACE_SECONDS } else { "4" }
+    $pace = if ($env:SW_TEST_PACE_SECONDS) { $env:SW_TEST_PACE_SECONDS } else { "8" }
 
     # A SOLIDWORKS_MCP_HEADLESS left in the shell from an earlier experiment
     # would silently flake the run - decide it explicitly from SW_TEST_HEADLESS.
@@ -380,16 +364,6 @@ function dev-build {
 function dev-run {
     Write-Host "Starting MCP server..." -ForegroundColor Cyan
     Invoke-Venv @("-m", "solidworks_mcp.server")
-}
-
-function dev-ui {
-    # The prefab-based frontend dashboard was removed (dead code for a UI
-    # approach superseded by SolidWorks-as-Code). This starts just the
-    # FastAPI backend (solidworks_mcp.ui.server:app) - still real,
-    # independent infrastructure other things build on.
-    Write-Host "Starting UI backend (FastAPI)..." -ForegroundColor Cyan
-    & (Join-Path $PSScriptRoot "scripts
-un-ui.ps1")
 }
 
 function dev-docs {

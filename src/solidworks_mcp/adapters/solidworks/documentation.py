@@ -20,6 +20,7 @@ from defusedxml import DefusedXmlException
 from ...exceptions import InputRefused
 from ..base import AdapterResult, AdapterResultStatus
 from . import dimension_layout as _layout
+from . import sw_folders as _sw_folders
 from .feature_walk import walk_feature_tree
 from .features import _null_callout, _parse_edge_spec, _select_edge_by_coord
 from .io import (
@@ -693,9 +694,7 @@ class SolidWorksDocumentationMixin:
             name, library = _read_material(part, configuration)
             app = getattr(self, "swApp", None)
             entry = (
-                _material_entry(
-                    _library_files(self._material_folders(app)), name, library
-                )
+                _material_entry(_library_files(self._material_folders()), name, library)
                 if name and app is not None
                 else None
             )
@@ -729,7 +728,7 @@ class SolidWorksDocumentationMixin:
             LookupError: When no library holds the name.
         """
         app = getattr(self, "swApp", None)
-        folders = self._material_folders(app) if app is not None else []
+        folders = self._material_folders() if app is not None else []
         entry = _material_entry(_library_files(folders), name, database)
         if entry is None:
             raise LookupError(
@@ -822,7 +821,7 @@ class SolidWorksDocumentationMixin:
             return _DEFAULT_MATERIAL_DATABASE
         entry = self._attempt(
             lambda: _material_entry(
-                _library_files(self._material_folders(app)),
+                _library_files(self._material_folders()),
                 name,
                 _DEFAULT_MATERIAL_DATABASE,
             ),
@@ -848,7 +847,7 @@ class SolidWorksDocumentationMixin:
         if app is None or not needle:
             return []
         found: list[dict[str, str]] = []
-        for path in _library_files(self._material_folders(app)):
+        for path in _library_files(self._material_folders()):
             found.extend(
                 m for m in _parse_material_library(path) if needle in m["name"].lower()
             )
@@ -857,39 +856,27 @@ class SolidWorksDocumentationMixin:
         )
         return [f"{m['name']} ({m['database']})" for m in found[:limit]]
 
-    def _material_folders(self, app: Any) -> list[str]:
+    def _material_folders(self) -> list[str]:
         """The material library folders SolidWorks reads, in its order.
 
         ``swFileLocationsMaterialDatabases`` lists only the folders the user
         added: "" on a fresh SW 2025 install, just "Custom Materials" on SW
-        2026 (both measured live). SolidWorks always shows its built-in
-        ``sldmaterials`` library under ``<install>/lang/<language>`` as well,
-        so that is added.
-
-        Args:
-            app: The connected ``ISldWorks``.
+        2026 (both measured live), and the 2026 folder still on SW 2027.
+        Those that exist come first, then this install's own Custom
+        Materials and built-in ``sldmaterials`` library (see
+        :mod:`.sw_folders`).
 
         Returns:
-            list[str]: Folder paths, which may not all exist.
+            list[str]: The folders that exist, each once.
         """
-        configured = str(
-            self._attempt(
-                lambda: app.GetUserPreferenceStringValue(_SW_PREF_MATERIAL_DATABASES),
-                default="",
-            )
-            or ""
+        return _sw_folders.search_folders(
+            self,
+            _SW_PREF_MATERIAL_DATABASES,
+            [
+                *_sw_folders.data_defaults(self, "Custom Materials"),
+                *_sw_folders.install_defaults(self, "lang", "{lang}", "sldmaterials"),
+            ],
         )
-        exe_dir = str(self._attempt(lambda: app.GetExecutablePath(), default="") or "")
-        language = str(
-            self._attempt(lambda: app.GetCurrentLanguage(), default="") or "english"
-        )
-        if exe_dir.lower().endswith(".exe"):
-            exe_dir = os.path.dirname(exe_dir)
-        built_in = os.path.join(exe_dir, "lang", language, "sldmaterials")
-        folder_list = [f.strip() for f in configured.split(";") if f.strip()]
-        if os.path.normcase(built_in) not in map(os.path.normcase, folder_list):
-            folder_list.append(built_in)
-        return folder_list
 
     async def list_available_materials(
         self, search: str | None = None
@@ -919,7 +906,7 @@ class SolidWorksDocumentationMixin:
         searched: dict[str, Any] = {}
 
         def _list() -> list[dict[str, str]]:
-            folder_list = self._material_folders(app)
+            folder_list = self._material_folders()
             folders = ";".join(folder_list)
             materials: list[dict[str, str]] = []
             for path in _library_files(folder_list):

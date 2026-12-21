@@ -188,6 +188,7 @@ SUPPORT_LEVELS: dict[str, Support] = {
     "check_interference": _STABLE,
     "get_mass_properties": _STABLE,
     "verify_model": _STABLE,
+    "check_design_rules": Support(SupportLevel.BETA, "new: waiting for its live demo."),
     # automation
     "generate_vba_code": _STABLE,
     # docs_discovery
@@ -376,6 +377,72 @@ SUPPORT_LEVELS: dict[str, Support] = {
     "set_appearance": Support(
         SupportLevel.BETA,
         "new: checked on SolidWorks by a scratch run, not yet by a live demo.",
+    ),
+    # Queue items 46, 47, 49 and 52: passed the live demos 2026-12-05; beta for a release.
+    "add_dome": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "add_equation_curve": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "add_parabola": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "create_cut_loft": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "create_cut_revolve": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "create_feature_folder": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "delete_faces": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "get_model_view": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "list_sketch_entities": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "move_feature": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    # Queue item 64: beta until the live demo.
+    "get_drawing_contents": Support(
+        SupportLevel.BETA, "new: waiting for its live demo."
+    ),
+    "set_display_state": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "set_model_section": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "set_model_view": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "set_rollback_bar": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "sketch_fully_define": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    # Queue item 45: passed the live demos 2026-12-03; beta for a release.
+    "list_edges": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "list_faces": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "list_ray_hits": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "set_point_marks": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
+    ),
+    "set_selection": Support(
+        SupportLevel.BETA, "new: passed its live demo, not yet in wide use."
     ),
     # Queue item 43: beta until the threads live demo.
     "create_thread": Support(

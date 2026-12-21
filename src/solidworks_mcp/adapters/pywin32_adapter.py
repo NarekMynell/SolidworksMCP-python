@@ -28,27 +28,38 @@ from .base import (
     AdapterResultStatus,
     SolidWorksAdapter,
 )
+from .entity_ids import EntityIdRegistry
 from .solidworks import (
     SolidWorksAppearanceMixin,
     SolidWorksAssemblyMixin,
     SolidWorksBodiesMixin,
     SolidWorksConfigurationsMixin,
+    SolidWorksDesignMeasureMixin,
     SolidWorksDocumentationMixin,
     SolidWorksDrawingPackMixin,
+    SolidWorksDrawingReviewMixin,
     SolidWorksDrawingSheetsMixin,
     SolidWorksDrawingStandardMixin,
+    SolidWorksEntityIdsMixin,
     SolidWorksEquationsMixin,
     SolidWorksFeaturesMixin,
     SolidWorksFeatureTreeMixin,
     SolidWorksIOMixin,
+    SolidWorksModelViewsMixin,
     SolidWorksPartFeaturesMixin,
+    SolidWorksPointMarksMixin,
     SolidWorksReferenceExtrasMixin,
     SolidWorksSelectionMixin,
     SolidWorksSheetMetalMixin,
+    SolidWorksSketchCurvesMixin,
+    SolidWorksSketchInspectionMixin,
     SolidWorksSketchMixin,
+    SolidWorksSolidEditsMixin,
     SolidWorksSweptMixin,
     SolidWorksTemplatesMixin,
     SolidWorksThreadsMixin,
+    SolidWorksTopologyMixin,
+    SolidWorksTreeEditsMixin,
     SolidWorksWebModelMixin,
     SolidWorksWeldmentCutsMixin,
     SolidWorksWeldmentPatternsMixin,
@@ -79,6 +90,7 @@ from .solidworks.user_settings import (
     process_alive,
     process_started,
 )
+from .view_rules import STANDARD_VIEWS
 
 try:
     import pythoncom
@@ -630,6 +642,7 @@ class _ComSessionCoordinator:
             ``CoUninitialize``.
         """
         try:
+            self._adapter.point_marks = []  # released before COM is
             self._adapter.currentModel = None
             self._adapter.currentSketch = None
             self._adapter.currentSketchManager = None
@@ -1854,6 +1867,10 @@ class PyWin32Adapter(
     SolidWorksDrawingSheetsMixin,
     SolidWorksThreadsMixin,
     SolidWorksAppearanceMixin,
+    SolidWorksEntityIdsMixin,
+    SolidWorksTopologyMixin,
+    SolidWorksDesignMeasureMixin,
+    SolidWorksPointMarksMixin,
     SolidWorksReferenceExtrasMixin,
     SolidWorksAssemblyMixin,
     SolidWorksBodiesMixin,
@@ -1867,12 +1884,18 @@ class PyWin32Adapter(
     SolidWorksWeldmentWeldsMixin,
     SolidWorksWeldmentsMixin,
     SolidWorksFeatureTreeMixin,
+    SolidWorksSolidEditsMixin,
+    SolidWorksTreeEditsMixin,
+    SolidWorksDrawingReviewMixin,
+    SolidWorksModelViewsMixin,
     SolidWorksSweptMixin,
     SolidWorksTemplatesMixin,
     SolidWorksDrawingPackMixin,
     SolidWorksDrawingStandardMixin,
     SolidWorksEquationsMixin,
     SolidWorksDocumentationMixin,
+    SolidWorksSketchCurvesMixin,
+    SolidWorksSketchInspectionMixin,
     SolidWorksSketchMixin,
     SolidWorksConfigurationsMixin,
     SolidWorksPartFeaturesMixin,
@@ -1956,6 +1979,10 @@ class PyWin32Adapter(
         # offset for polygon seeds.
         self._sketch_entity_centers: dict[str, tuple[float, float]] = {}
         self._sketch_entity_counter = 0
+        #: The face and edge ids issued (list_faces, list_edges).
+        self.entity_ids = EntityIdRegistry()
+        #: The marks set_point_marks shows.
+        self.point_marks = []
         self._com_initialized = False
         # Thread that initialised the COM apartment (see _handle_com_operation).
         self._com_thread_id: int | None = None
@@ -2327,6 +2354,9 @@ class PyWin32Adapter(
                         **operation_kwargs,
                     )
             finally:
+                # After the timing, so execution_time stays the call itself,
+                # and once the view is live again, so the marks are drawn.
+                self.refresh_point_marks()
                 # Before the options go back: SolidWorks finishes the call's
                 # idle-time work first (pitfall #26).
                 _settle_after(operation_name, self._sw_major)
@@ -2378,6 +2408,7 @@ class PyWin32Adapter(
                 status=AdapterResultStatus.ERROR,
                 error=f"Error in {operation_name}: {e}",
                 execution_time=execution_time,
+                refused=isinstance(e, InputRefused),
             )
 
     def _attempt(
@@ -2717,19 +2748,6 @@ class PyWin32Adapter(
         width = int(payload.get("width", 1280))
         height = int(payload.get("height", 720))
 
-        # Map orientation names to SolidWorks swStandardViews_e constants
-        _VIEW_CONSTANTS = {
-            "front": 1,  # swFrontView
-            "back": 2,  # swBackView
-            "left": 3,  # swLeftView
-            "right": 4,  # swRightView
-            "top": 5,  # swTopView
-            "bottom": 6,  # swBottomView
-            "isometric": 7,  # swIsometricView
-            "dimetric": 8,  # swDimetricView
-            "trimetric": 9,  # swTriMetricView
-        }
-
         def _screenshot_operation() -> dict:
             """Build internal screenshot operation.
 
@@ -2766,14 +2784,15 @@ class PyWin32Adapter(
             self._attempt(lambda: self.swApp.Frame.SetFocus())  # type: ignore[union-attr]
 
             # Set view orientation if requested
-            if orientation != "current" and orientation in _VIEW_CONSTANTS:
-                view_const = _VIEW_CONSTANTS[orientation]
+            if orientation in STANDARD_VIEWS:
+                view_const = STANDARD_VIEWS[orientation]
                 self._set_view_orientation(target_doc, orientation, view_const)
 
             hidden_before = self._hide_reference_types(target_doc)
             try:
                 # Zoom to fit so the model fills the viewport before capture
-                self._zoom_to_fit(target_doc)
+                if not payload.get("keep_zoom"):
+                    self._zoom_to_fit(target_doc)
 
                 # Remove any pre-existing file so SolidWorks never shows the
                 # "already exists — replace?" confirmation dialog.

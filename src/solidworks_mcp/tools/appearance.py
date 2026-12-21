@@ -15,6 +15,8 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..adapters.base import AppearanceParameters, AppearanceTarget, SolidWorksAdapter
+from .document_target import DocumentInput
+from .entity_picks import dump_with_pick, id_field, require_one_pick
 from .input_compat import CompatInput
 from .tool_boundary import (
     normalize_input,
@@ -31,6 +33,7 @@ class AppearanceTargetInput(CompatInput):
         feature (str | None): A feature by name.
         body (str | None): A body by name.
         face_point (list[float] | None): ``[x, y, z]`` mm on a face.
+        face_id (str | None): A face's id.
     """
 
     feature: str | None = Field(
@@ -48,9 +51,14 @@ class AppearanceTargetInput(CompatInput):
         description="[x, y, z] in mm, a point on the face; give one target, or "
         "none for the whole part",
     )
+    face_id: str | None = id_field("face")
+
+    def model_post_init(self, __context: Any) -> None:
+        """Refuse a point and an id together."""
+        require_one_pick(self, "face", optional=True)
 
 
-class SetAppearanceInput(AppearanceTargetInput):
+class SetAppearanceInput(AppearanceTargetInput, DocumentInput):
     """Input schema for setting or removing a colour.
 
     Attributes:
@@ -77,7 +85,7 @@ class SetAppearanceInput(AppearanceTargetInput):
 def _brief(data: dict[str, Any]) -> str:
     """'#1f77b4 on feature Boss-Extrude1'."""
     target = data.get("target", "part")
-    named = data.get(target) or data.get("face_point")
+    named = data.get(target) or data.get("face_point") or data.get("face_id")
     where = (
         f"{target} {named}" if named is not None and target != "part" else "the part"
     )
@@ -97,15 +105,15 @@ async def register_appearance_tools(
     Returns:
         int: How many tools were registered.
     """
-    mcp = with_tool_boundary(mcp)
+    mcp = with_tool_boundary(mcp, adapter)
 
     @mcp.tool()
     async def set_appearance(input_data: SetAppearanceInput) -> dict[str, Any]:
         """Colour the active part, one feature, one body or the face at a point, or remove a colour.
 
         Give `color` ([r, g, b] 0-255 or '#rrggbb') and at most one target:
-        `feature`, `body` (as `list_bodies` names it) or `face_point`; none
-        colours the whole part. A face's colour shows over its feature's, a
+        `feature`, `body` (as `list_bodies` names it), `face_point` or
+        `face_id` (from `list_faces`); none colours the whole part. A face's colour shows over its feature's, a
         feature's over its body's, a body's over the part's. `reset: true`
         removes a feature's, body's or face's own colour. Fails, changing
         nothing, for two targets, an unknown feature or body, or a point on no
@@ -125,7 +133,7 @@ async def register_appearance_tools(
             adapter, "set_appearance", "Active adapter can't set colours"
         )
         result = await adapter.set_appearance(
-            AppearanceParameters(**input_data.model_dump())
+            AppearanceParameters(**dump_with_pick(input_data, "face"))
         )
         require_success(result, "Failed to set the colour")
         data = result.data or {}
@@ -150,7 +158,7 @@ async def register_appearance_tools(
     ) -> dict[str, Any]:
         """Read the colour the active part, a feature, a body or the face at a point shows, and where it comes from.
 
-        Give at most one target (`feature`, `body` or `face_point`); none reads
+        Give at most one target (`feature`, `body`, `face_point` or `face_id`); none reads
         the part. Needs: an open part. Read-only. Returns: `appearance` with
         `target`, `color` ([r, g, b] 0-255), `hex`, `transparency` and
         `level`: the face, feature, body or part the colour comes from.
@@ -166,7 +174,7 @@ async def register_appearance_tools(
             adapter, "get_appearance", "Active adapter can't read colours"
         )
         result = await adapter.get_appearance(
-            AppearanceTarget(**input_data.model_dump())
+            AppearanceTarget(**dump_with_pick(input_data, "face"))
         )
         require_success(result, "Failed to read the colour")
         data = result.data or {}

@@ -8,11 +8,23 @@ import math
 from typing import Annotated, Any, Literal, TypeVar
 
 from fastmcp import FastMCP
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AliasChoices, BaseModel, Field, model_validator
 
 from ..adapters.base import SolidWorksAdapter
+from .dimension_values import DimensionValue
+from .document_target import DocumentInput
+from .entity_picks import id_field, pick, require_one_pick
 from .input_compat import CompatInput
+from .sketch_sizes import (
+    define_open_sketch,
+    fix_report,
+    read_fix_report,
+    require_variables,
+    size_circle,
+    size_rectangle,
+)
 from .tool_boundary import (
+    InvalidInputError,
     normalize_input,
     require_success,
     with_tool_boundary,
@@ -24,7 +36,7 @@ TInput = TypeVar("TInput", bound=BaseModel)
 # Input schemas using Python 3.14 built-in types
 
 
-class CreateSketchInput(CompatInput):
+class CreateSketchInput(CompatInput, DocumentInput):
     """Input schema for creating a sketch.
 
     Attributes:
@@ -50,6 +62,7 @@ class CreateSketchInput(CompatInput):
             "on that face and follows it when the model changes. Give this or plane"
         ),
     )
+    face_id: str | None = id_field("face")
     sketch_name: str | None = Field(
         default=None,
         description=(
@@ -69,14 +82,17 @@ class CreateSketchInput(CompatInput):
             ValueError: When both or neither are given, or ``face_point`` is not
                 three numbers.
         """
+        require_one_pick(self, "face", optional=True)
         has_plane = bool((self.plane or "").strip())
-        if has_plane == (self.face_point is not None):
-            raise ValueError("give exactly one of plane and face_point")
+        if has_plane == (pick(self, "face") is not None):
+            raise ValueError(
+                "give exactly one of plane and face_point (or its face_id)"
+            )
         if self.face_point is not None and len(self.face_point) != 3:
             raise ValueError("face_point must be [x, y, z] in millimetres")
 
 
-class AddLineInput(CompatInput):
+class AddLineInput(CompatInput, DocumentInput):
     """Input schema for adding a line to sketch.
 
     Attributes:
@@ -116,7 +132,7 @@ class AddLineInput(CompatInput):
         self.y2 = self.y2 if self.y2 is not None else self.end_y
 
 
-class AddCircleInput(CompatInput):
+class AddCircleInput(CompatInput, DocumentInput):
     """Input schema for adding a circle to sketch.
 
     Attributes:
@@ -124,11 +140,15 @@ class AddCircleInput(CompatInput):
         center_y (float): The center y value.
         construction (bool): The construction value.
         radius (float): The radius value.
+        diameter (float | str | None): A smart dimension to add.
     """
 
     center_x: float = Field(description="Circle center X coordinate in mm")
     center_y: float = Field(description="Circle center Y coordinate in mm")
     radius: float = Field(description="Circle radius in mm")
+    diameter: DimensionValue | None = Field(
+        default=None, description="Also dimension it: mm, or an equation ('=Bore')"
+    )
     construction: bool = Field(default=False, description="Construction geometry flag")
 
     def model_post_init(self, __context: Any) -> None:
@@ -147,7 +167,7 @@ class AddCircleInput(CompatInput):
             raise ValueError("radius must be positive")
 
 
-class AddRectangleInput(CompatInput):
+class AddRectangleInput(CompatInput, DocumentInput):
     """Input schema for adding a rectangle to sketch.
 
     Attributes:
@@ -161,6 +181,8 @@ class AddRectangleInput(CompatInput):
         x2 (float | None): The x2 value.
         y1 (float | None): The y1 value.
         y2 (float | None): The y2 value.
+        width (float | str | None): A smart dimension to add along x.
+        height (float | str | None): A smart dimension to add along y.
     """
 
     x1: float | None = Field(
@@ -174,6 +196,12 @@ class AddRectangleInput(CompatInput):
     )
     y2: float | None = Field(
         default=None, description="Opposite corner Y coordinate in mm"
+    )
+    width: DimensionValue | None = Field(
+        default=None, description="Also dimension it along x: mm, or '=Width'"
+    )
+    height: DimensionValue | None = Field(
+        default=None, description="Also dimension it along y: mm, or '=Height'"
     )
     corner1_x: float | None = Field(default=None, description="Corner 1 X alias")
     corner1_y: float | None = Field(default=None, description="Corner 1 Y alias")
@@ -210,7 +238,7 @@ class AddRectangleInput(CompatInput):
             raise ValueError("rectangle corners must differ")
 
 
-class AddArcInput(BaseModel):
+class AddArcInput(DocumentInput):
     """Input schema for adding an arc to sketch.
 
     Attributes:
@@ -262,7 +290,7 @@ class AddArcInput(BaseModel):
         return self
 
 
-class AddSplineInput(BaseModel):
+class AddSplineInput(DocumentInput):
     """Input schema for adding a spline to sketch.
 
     Attributes:
@@ -274,14 +302,14 @@ class AddSplineInput(BaseModel):
     )
 
 
-class AddDimensionInput(BaseModel):
+class AddDimensionInput(DocumentInput):
     """Input schema for adding a dimension to sketch.
 
     Attributes:
         dimension_type (str): The dimension type value.
         entity1 (str): The entity1 value.
         entity2 (str | None): The entity2 value.
-        value (float): The value value.
+        value (float | str): The size, or an equation such as ``=Width``.
     """
 
     entity1: str = Field(
@@ -299,10 +327,17 @@ class AddDimensionInput(BaseModel):
             "angular, radial, diameter, major_axis, minor_axis"
         ),
     )
-    value: float = Field(description="Dimension value in mm or degrees")
+    value: DimensionValue = Field(
+        description="Size in mm or degrees, or an equation: '=Width', '=Width / 2'"
+    )
 
 
-class AddRelationInput(BaseModel):
+def _sized(value: float | str) -> str:
+    """How a message says a dimension's size."""
+    return value.strip() if isinstance(value, str) else f"of {value}mm"
+
+
+class AddRelationInput(DocumentInput):
     """Input schema for adding a geometric relation.
 
     Attributes:
@@ -343,7 +378,7 @@ class AddRelationInput(BaseModel):
     )
 
 
-class AddSketchTextInput(CompatInput):
+class AddSketchTextInput(CompatInput, DocumentInput):
     """Input schema for adding text to the open sketch.
 
     Attributes:
@@ -372,7 +407,7 @@ class AddSketchTextInput(CompatInput):
     )
 
 
-class SetSketchTextInput(CompatInput):
+class SetSketchTextInput(CompatInput, DocumentInput):
     """Input schema for rewriting the text in a sketch.
 
     Attributes:
@@ -388,20 +423,20 @@ class SetSketchTextInput(CompatInput):
     )
 
 
-class ExitSketchInput(CompatInput):
-    """Input schema for closing the open sketch.
+class ExitSketchInput(CompatInput, DocumentInput):
+    """Input schema for closing a sketch.
 
     Attributes:
-        define (bool): Fully define the sketch before it closes.
+        fully_define (bool): Add what it lacks to be fully defined.
     """
 
-    define: bool = Field(
+    fully_define: bool = Field(
         default=True,
+        # ``define`` was this fork's name for it.
+        validation_alias=AliasChoices("fully_define", "define"),
         description=(
-            "Fully define the sketch before it closes, as a designer would: "
-            "SolidWorks' Fully Define Sketch adds the relations that already "
-            "hold and the sizes, then the point nearest the origin is tied to "
-            "it. false keeps the sketch as drawn."
+            "Add the dimensions and relations it lacks to be fully defined, and "
+            "tie what is still free to the origin; false keeps it as drawn"
         ),
     )
 
@@ -419,13 +454,15 @@ class CheckSketchDefinitionInput(CompatInput):
     )
 
 
-class SketchConvertEntitiesInput(CompatInput):
+class SketchConvertEntitiesInput(CompatInput, DocumentInput):
     """Input schema for copying model edges into the open sketch.
 
     Attributes:
         edge_points (list[list[float]]): A point in mm on each edge to copy.
         face_point (list[float] | None): A point in mm on a face whose outline
             to copy.
+        edge_ids (list[str]): Edges to copy, by id.
+        face_id (str | None): The face by id instead.
         construction (bool): Make the copies construction geometry.
     """
 
@@ -436,13 +473,18 @@ class SketchConvertEntitiesInput(CompatInput):
         default=None,
         description="[x, y, z] in mm on a face whose whole outline to copy",
     )
+    edge_ids: list[str] = Field(
+        default_factory=list, description="Edges to copy by id, from list_edges"
+    )
+    face_id: str | None = id_field("face")
     construction: bool = Field(
         default=False, description="Make the copies construction geometry"
     )
 
     def model_post_init(self, __context: Any) -> None:
-        if not self.edge_points and self.face_point is None:
-            raise ValueError("give edge_points or face_point")
+        require_one_pick(self, "face", optional=True)
+        if not (self.edge_points or self.edge_ids or pick(self, "face")):
+            raise ValueError("give edge_points or face_point, or their ids")
         for point in [
             *self.edge_points,
             *([self.face_point] if self.face_point else []),
@@ -455,7 +497,7 @@ class SketchConvertEntitiesInput(CompatInput):
 SketchPoint = Annotated[list[float], Field(min_length=2, max_length=2)]
 
 
-class AddSketchFilletInput(CompatInput):
+class AddSketchFilletInput(CompatInput, DocumentInput):
     """Input schema for rounding sketch corners.
 
     Attributes:
@@ -471,7 +513,7 @@ class AddSketchFilletInput(CompatInput):
     radius: float = Field(gt=0, description="Fillet radius in mm")
 
 
-class AddSketchChamferInput(CompatInput):
+class AddSketchChamferInput(CompatInput, DocumentInput):
     """Input schema for bevelling sketch corners.
 
     Attributes:
@@ -504,7 +546,7 @@ class AddSketchChamferInput(CompatInput):
         return self
 
 
-class AddSlotInput(CompatInput):
+class AddSlotInput(CompatInput, DocumentInput):
     """Input schema for drawing a slot.
 
     Attributes:
@@ -541,7 +583,7 @@ class AddSlotInput(CompatInput):
         return self
 
 
-class SketchPointInput(CompatInput):
+class SketchPointInput(CompatInput, DocumentInput):
     """Input schema for trimming or extending at a point.
 
     Attributes:
@@ -554,7 +596,7 @@ class SketchPointInput(CompatInput):
     )
 
 
-class SetConstructionGeometryInput(CompatInput):
+class SetConstructionGeometryInput(CompatInput, DocumentInput):
     """Input schema for making entities construction geometry.
 
     Attributes:
@@ -619,7 +661,7 @@ async def register_sketching_tools(
                         print(f"Registered {tool_count} sketching tools")
                         ```
     """
-    mcp = with_tool_boundary(mcp)
+    mcp = with_tool_boundary(mcp, adapter)
     tool_count = 0
     # SolidWorks won't rename a sketch while it is open for editing (it
     # accepts the name, but the tree keeps the old one), so the name
@@ -645,7 +687,7 @@ async def register_sketching_tools(
         Use it first in every feature: sketch, draw, `exit_sketch`, then
         `create_extrusion` or `create_cut_extrude`. Planes: Front, Top, Right (or XY,
         XZ, YZ), or a plane made by `create_reference_plane`. Or give `face_point`, a
-        point in mm on a flat face of the body: the sketch opens on that face and moves
+        point in mm on a flat face of the body, or its `face_id` from `list_faces`: the sketch opens on that face and moves
         with it when the model changes. Coordinates in the sketch are mm from the
         origin. Needs: an open part. Changes: adds a sketch and opens it for editing;
         give `sketch_name` and `exit_sketch` names it that when it closes it (SolidWorks
@@ -671,7 +713,10 @@ async def register_sketching_tools(
             if input_data.face_point is not None
             else None
         )
-        if face_point is None:
+        if input_data.face_id:
+            result = await adapter.create_sketch(None, input_data.face_id)
+            where = f"the face {input_data.face_id}"
+        elif face_point is None:
             result = await adapter.create_sketch(input_data.plane)
             where = f"{input_data.plane} plane"
         else:
@@ -687,6 +732,8 @@ async def register_sketching_tools(
         sketch: dict[str, Any] = {"name": sketch_name, "plane": input_data.plane}
         if face_point is not None:
             sketch["face_point"] = list(face_point)
+        if input_data.face_id:
+            sketch["face_id"] = input_data.face_id
         reply: dict[str, Any] = {
             "status": "success",
             "message": f"Created sketch '{sketch_name}' on {where}",
@@ -768,12 +815,14 @@ async def register_sketching_tools(
 
         Args:
             input_data: The circle. `center_x`, `center_y` and `radius` (mm) are
-                required; `construction` is off.
+                required; `construction` is off. `diameter` adds a smart dimension:
+                mm, or `=Bore` for a global variable.
 
         Returns:
             dict[str, Any]: The circle added.
         """
         input_data = normalize_input(input_data, AddCircleInput)
+        await require_variables(adapter, input_data.diameter)
         if hasattr(adapter, "add_sketch_circle"):
             result = await adapter.add_sketch_circle(
                 input_data.center_x,
@@ -793,15 +842,18 @@ async def register_sketching_tools(
             else result.data
         )
         await _honour_construction(circle_id, input_data.construction)
+        radius = input_data.radius
+        if input_data.diameter is not None:
+            radius = await size_circle(adapter, str(circle_id), input_data.diameter)
         return {
             "status": "success",
-            "message": f"Added circle at ({input_data.center_x}, {input_data.center_y}) with radius {input_data.radius}mm",
+            "message": f"Added circle at ({input_data.center_x}, {input_data.center_y}) with radius {radius}mm",
             "circle": {
                 "id": circle_id,
                 "center": {"x": input_data.center_x, "y": input_data.center_y},
-                "radius": input_data.radius,
+                "radius": radius,
                 "construction": input_data.construction,
-                "diameter": input_data.radius * 2,
+                "diameter": radius * 2,
             },
             "execution_time": result.execution_time,
         }
@@ -817,12 +869,14 @@ async def register_sketching_tools(
 
         Args:
             input_data: The rectangle. Give `x1`, `y1`, `x2`, `y2` (mm; or
-                `corner1_x` ... `corner2_y`); `construction` is off.
+                `corner1_x` ... `corner2_y`); `construction` is off. `width` and
+                `height` add smart dimensions: mm, or `=Width` for a global variable.
 
         Returns:
             dict[str, Any]: The rectangle added.
         """
         input_data = normalize_input(input_data, AddRectangleInput)
+        await require_variables(adapter, input_data.width, input_data.height)
         if input_data.from_center:
             result = await adapter.add_rectangle(
                 input_data.x1,  # type: ignore[arg-type]
@@ -859,6 +913,10 @@ async def register_sketching_tools(
         if input_data.from_center:
             # x1, y1 is the centre: the real corners mirror x2, y2 through it.
             rx1, ry1 = 2 * rx1 - rx2, 2 * ry1 - ry2
+        if input_data.width is not None or input_data.height is not None:
+            (rx1, ry1), (rx2, ry2) = await size_rectangle(
+                adapter, str(rect_id), input_data.width, input_data.height
+            )
         width = abs(rx2 - rx1)
         height = abs(ry2 - ry1)
 
@@ -879,52 +937,70 @@ async def register_sketching_tools(
         }
 
     @mcp.tool()
-    async def exit_sketch(input_data: ExitSketchInput | None = None) -> dict[str, Any]:
-        """Close the open sketch so a feature can use it, fully defined.
+    async def exit_sketch(
+        input_data: ExitSketchInput | None = None,
+    ) -> dict[str, Any]:
+        """Fully define the open sketch and close it, so a feature can use it.
 
         Call it after drawing and before `create_extrusion`, `create_revolve` or
-        `create_cut_extrude`; those use the sketch closed last. The sketch is fully
-        defined first (`define`, default true): the relations that already hold, its
-        sizes, and its point nearest the origin tied to the origin, so it can't be
-        dragged and a specialist can edit its dimensions. Needs: an open sketch.
+        `create_cut_extrude`; those use the sketch closed last. Add the dimensions that
+        matter first; it adds the rest, and ties the point nearest the origin to it
+        when nothing else holds the sketch in place. Needs: an open sketch.
         Changes: leaves sketch editing; the sketch stays in the feature tree, renamed
         to the `sketch_name` `create_sketch` was given. Returns: a message,
-        `definition` ("fully defined", or what it is), plus, after a `sketch_name`,
-        `sketch` with `name` (the name later tools take as `sketch_name`) and a
-        `warning` when the name couldn't be given or the sketch isn't fully defined.
+        `definition`, `dimensions_added`, `anchor` (how it was tied to the origin,
+        when it was), `fixed` (what a Fix relation holds), `defined_by_design`
+        (fully defined with nothing fixed) and, if it isn't fully defined or only a
+        Fix defines it, `definition_note`; plus, after a `sketch_name`, `sketch` with
+        `name` (the name in the feature tree, which later tools take as
+        `sketch_name`) and a `warning` when the name couldn't be given (another
+        feature has it) or defining it failed.
 
         Args:
-            input_data: Nothing is required; `define` false keeps the sketch as drawn.
+            input_data: Nothing is required; `fully_define` is on.
 
         Returns:
-            dict[str, Any]: The closed sketch.
+            dict[str, Any]: How the sketch was left.
         """
-        normalized = normalize_input(input_data or {}, ExitSketchInput)
-        result = await adapter.exit_sketch(normalized.define)
-
+        input_data = normalize_input(input_data or {}, ExitSketchInput)
+        defined = (
+            await define_open_sketch(adapter)
+            if input_data.fully_define
+            else await read_fix_report(adapter, None)
+        )
+        # SolidWorks 2025 takes no datum from outside the sketch, so Fully
+        # Define Sketch can leave it sized but free to slide: the adapter ties
+        # the point nearest the origin to it as the sketch closes.
+        result = await adapter.exit_sketch(input_data.fully_define)
         require_success(result, context="Failed to exit sketch")
+        closed = result.data if isinstance(result.data, dict) else {}
+        warnings: list[str] = []
+        if closed.get("define_error"):
+            warnings.append(
+                f"The sketch closed as drawn: defining it failed "
+                f"({closed['define_error']})."
+            )
+        if closed.get("anchor"):
+            defined["anchor"] = closed["anchor"]
+        if closed.get("definition"):
+            state = str(closed["definition"]).replace(" ", "_").replace("-", "_")
+            defined.pop("definition_note", None)
+            defined.update(
+                definition=state,
+                **fix_report(state, list(defined.get("fixed", []))),
+            )
+            if state != "fully_defined":
+                defined["definition_note"] = (
+                    f"The sketch is {closed['definition']}: open it again and add "
+                    "the relations or dimensions it lacks with "
+                    "add_sketch_constraint and add_sketch_dimension, or redraw it."
+                )
         reply: dict[str, Any] = {
             "status": "success",
             "message": "Exited sketch editing mode",
+            **defined,
             "execution_time": result.execution_time,
         }
-        defined = result.data if isinstance(result.data, dict) else None
-        warnings: list[str] = []
-        if defined:
-            state = defined.get("definition") or defined.get("skipped")
-            if state:
-                reply["definition"] = state
-            if defined.get("define_error"):
-                warnings.append(
-                    f"The sketch closed as drawn: defining it failed "
-                    f"({defined['define_error']})."
-                )
-            elif defined.get("definition") not in (None, "fully defined"):
-                warnings.append(
-                    f"The sketch is {defined['definition']}: add the missing "
-                    "relations or dimensions with add_sketch_constraint and "
-                    "add_sketch_dimension after reopening it, or redraw it."
-                )
         if names_on_exit:
             current, wanted = names_on_exit.popitem()
             renamed = await adapter.rename_feature(current, wanted)
@@ -949,8 +1025,9 @@ async def register_sketching_tools(
 
         Use it after adding relations and dimensions, to see if the sketch still has
         free geometry. Needs: an open part with the sketch. Read-only. Returns: `sketch`
-        with `sketch_name`, `is_fully_defined` (null when unknown), `definition_state`
-        and where the answer came from (`source`).
+        with `sketch_name`, `is_fully_defined` (null when unknown), `definition_state`,
+        where the answer came from (`source`) and, when the sketch can be read back,
+        `fixed` and `defined_by_design` (a Fix relation is not design intent).
 
         Args:
             input_data: Nothing is required: give `sketch_name`, or omit it for the
@@ -967,7 +1044,16 @@ async def register_sketching_tools(
 
         require_success(result, context="Failed to inspect sketch definition")
 
-        payload = result.data or {}
+        payload = {
+            **(result.data or {}),
+            **{
+                key: value
+                for key, value in (
+                    await read_fix_report(adapter, normalized.sketch_name)
+                ).items()
+                if key != "definition"
+            },
+        }
         state = payload.get("definition_state", "unknown")
         return {
             "status": "success",
@@ -1155,14 +1241,17 @@ async def register_sketching_tools(
     async def add_ellipse(input_data: dict[str, Any]) -> dict[str, Any]:
         """Draw an ellipse in the open sketch from its centre and axis lengths, in mm.
 
-        Use it for oval holes and bosses. Needs: an open sketch (`create_sketch`).
-        Changes: adds an ellipse. Returns: `ellipse` with `id`, `center`, `major_axis`,
-        `minor_axis` and `angle`.
+        Use it for oval holes and bosses, or with `start_angle` and `end_angle` for
+        part of an ellipse. Needs: an open sketch (`create_sketch`). Changes: adds an
+        ellipse. Returns: `ellipse` with `id`, `center`, `major_axis`, `minor_axis` and
+        `angle`.
 
         Args:
             input_data: A mapping: `center_x`, `center_y` (mm, default 0),
                 `major_axis` (default 20) and `minor_axis` (default 10), in mm, and
                 `angle`, the major axis's turn from +x in degrees (default 0).
+                `start_angle` and `end_angle`, together, draw only that part:
+                degrees anticlockwise from the major axis.
 
         Returns:
             dict[str, Any]: The ellipse added.
@@ -1173,8 +1262,15 @@ async def register_sketching_tools(
         minor_axis = input_data.get("minor_axis", 10.0)
         angle = input_data.get("angle", 0.0)
 
+        start, end = input_data.get("start_angle"), input_data.get("end_angle")
+        if (start is None) != (end is None) or (start is not None and start == end):
+            raise InvalidInputError(
+                "Give start_angle and end_angle together, and different, or neither."
+            )
+        arc = None if start is None or end is None else (float(start), float(end))
+
         result = await adapter.add_ellipse(
-            center_x, center_y, major_axis, minor_axis, angle
+            center_x, center_y, major_axis, minor_axis, angle, arc
         )
 
         require_success(result, context="Failed to add ellipse")
@@ -1188,6 +1284,7 @@ async def register_sketching_tools(
                 "major_axis": major_axis,
                 "minor_axis": minor_axis,
                 "angle": angle,
+                **({"start_angle": arc[0], "end_angle": arc[1]} if arc else {}),
             },
             "execution_time": result.execution_time,
         }
@@ -1267,9 +1364,12 @@ async def register_sketching_tools(
         """Add a geometric relation between sketch entities: horizontal, vertical, parallel, perpendicular, tangent, coincident, concentric, equal, symmetric, collinear, midpoint or fix.
 
         Use it to hold design intent, then check with `check_sketch_fully_defined`.
-        Entities are the `id`s the add_* tools returned, "origin" (the part origin),
-        or a point as "Line_1.start", ".end" or ".center": a corner coincident with
-        the origin, or the origin at a line's midpoint. Needs: an open sketch
+        Avoid `fix`: it pins an entity where it was drawn, so the sketch stops
+        following its dimensions and variables; give it a dimension
+        (`add_sketch_dimension`) instead. Entities are the `id`s the add_* tools
+        returned, "origin" (the part origin), or a point as "Line_1.start", ".end"
+        or ".center": a corner coincident with the origin, or the origin at a
+        line's midpoint. Needs: an open sketch
         (`create_sketch`). Changes: adds the relation. Returns: `constraint` with `id`,
         `type` and the entities.
 
@@ -1315,13 +1415,15 @@ async def register_sketching_tools(
         distance from the origin); two connected lines for angular, a circle or
         arc for radial or diameter, an
         ellipse for `major_axis` or `minor_axis` (`value` is the whole axis; the
-        dimension runs from the centre, so it shows half). No dialog opens. Needs: an open sketch (`create_sketch`). Changes: adds the dimension and
-        resizes the geometry to `value`. Returns: `dimension` with `id`, `type`, `value`
+        dimension runs from the centre, so it shows half). `value` can be `=Width`, a
+        global variable from `set_equation`: changing it later resizes the sketch. No
+        dialog opens. Needs: an open sketch (`create_sketch`). Changes: adds the
+        dimension and resizes the geometry to `value`. Returns: `dimension` with `id`, `type`, `value`
         and the entities.
 
         Args:
             input_data: The dimension. `entity1` and `value` (mm, or degrees for
-                angular) are required; `entity2` and `dimension_type` (linear) have
+                angular, or `=` and an expression) are required; `entity2` and `dimension_type` (linear) have
                 defaults.
 
         Returns:
@@ -1339,7 +1441,7 @@ async def register_sketching_tools(
         dimension_id = result.data
         return {
             "status": "success",
-            "message": f"Added {input_data.dimension_type} dimension of {input_data.value}mm to {input_data.entity1}",
+            "message": f"Added {input_data.dimension_type} dimension {_sized(input_data.value)} to {input_data.entity1}",
             "dimension": {
                 "id": dimension_id,
                 "type": input_data.dimension_type,
@@ -1512,7 +1614,7 @@ async def register_sketching_tools(
 
         Use it to sketch on an existing edge exactly, e.g. to cut a pocket that
         follows a face, instead of re-drawing it at guessed coordinates. Pick edges
-        or a face with a point on each (mm). Needs: an open sketch
+        or a face with a point on each (mm) or their ids. Needs: an open sketch
         (`create_sketch`) and a part with those edges. Changes: adds the copied
         entities, tied to the edges. Returns: `converted` with `entities` (ids for
         the other sketch tools), `count` and `construction`.
@@ -1526,8 +1628,8 @@ async def register_sketching_tools(
         """
         input_data = normalize_input(input_data, SketchConvertEntitiesInput)
         result = await adapter.sketch_convert_entities(
-            input_data.edge_points or None,
-            input_data.face_point,
+            [*input_data.edge_points, *input_data.edge_ids] or None,
+            pick(input_data, "face"),
             input_data.construction,
         )
         require_success(result, context="Failed to convert entities")

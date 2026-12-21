@@ -20,6 +20,7 @@ Open a new sketch on a plane or a flat face of the active part, ready for lines,
 |-----------|------|----------|---------|-------------|
 | `plane` | `str?` | one of | `None` | Sketch plane name (e.g., 'Top', 'Front', 'Right', 'XY', 'XZ', 'YZ', or a plane made by `create_reference_plane`) |
 | `face_point` | `list[float]?` | one of | `None` | `[x, y, z]` in mm on a flat face of the body; the sketch opens on that face and moves with it when the model changes |
+| `face_id` | `str` | one of |  | The face's id from list_faces, e.g. 'F3', instead of face_point |
 | `sketch_name` | `str?` | — | `None` | Name `exit_sketch` gives the sketch when it closes it |
 
 A `face_point` that is not on a flat face of the body (in the air, or on a
@@ -93,6 +94,7 @@ Draw a circle in the open sketch from its centre and radius, in mm.
 | `center_x` | `float` | ✅ | `` | Circle center X coordinate in mm |
 | `center_y` | `float` | ✅ | `` | Circle center Y coordinate in mm |
 | `radius` | `float` | ✅ | `` | Circle radius in mm |
+| `diameter` | `float \| str` | — | `None` | Also dimension it: mm, or an equation such as `=Bore` |
 | `construction` | `bool` | — | `False` | Construction geometry flag |
 
 **Sample call:**
@@ -121,6 +123,8 @@ Draw a closed, axis-aligned rectangle in the open sketch from two opposite corne
 | `y1` | `float?` | — | `None` | First corner Y coordinate in mm |
 | `x2` | `float?` | — | `None` | Opposite corner X coordinate in mm |
 | `y2` | `float?` | — | `None` | Opposite corner Y coordinate in mm |
+| `width` | `float \| str` | — | `None` | Also dimension it along x: mm, or an equation such as `=Width` |
+| `height` | `float \| str` | — | `None` | Also dimension it along y: mm, or an equation such as `=Height` |
 | `corner1_x` | `float?` | — | `None` | Corner 1 X alias |
 | `corner1_y` | `float?` | — | `None` | Corner 1 Y alias |
 | `corner2_x` | `float?` | — | `None` | Corner 2 X alias |
@@ -143,17 +147,19 @@ Draw a closed, axis-aligned rectangle in the open sketch from two opposite corne
 
 ### `exit_sketch`
 
-Close the open sketch so a feature can use it, fully defined.
+Fully define the open sketch and close it, so a feature can use it.
+
+Add the dimensions that matter first: it adds the dimensions and relations that are still missing. The reply's `definition` says how the sketch was left, `dimensions_added` lists what it added, `anchor` how it was tied to the origin, and `definition_note` says why a sketch isn't fully defined. `fixed` lists what a Fix relation holds, and `defined_by_design` is true only when dimensions and relations, not a Fix, define the whole sketch; a sketch held by a Fix gets a note saying what to replace.
 
 **Prerequisite:** Active sketch edit mode
 
-**SolidWorks automation note:** Before the sketch closes, `ISketchManager.FullyDefineSketch` adds the horizontal, vertical, coincident, concentric and tangent relations that already hold and the sizes (baseline dimensions); it takes no datum from outside the sketch (the origin given as datum, or selected with `swAutodimMarkOriginDatum`, still left it free to slide), so the point nearest the part origin is then tied to it: a coincident relation on it, a horizontal or vertical relation and one dimension on one of its axes, two dimensions elsewhere. Checked live on 2025 SP4: a rectangle and a circle, a centred rectangle, a circle on the origin, an L outline and a lone inclined line each closed fully defined in 0.3–0.6 s.
+**SolidWorks automation note:** `sketch_fully_define` runs first: `ISketchManager.FullyDefineSketch` with the origin selected as both datums. Then, as the sketch closes, a sketch still under defined is defined again and its point nearest the part origin tied to it (`sketch_define.define_sketch`): a coincident relation on it, a horizontal or vertical relation and one dimension on one of its axes, two dimensions elsewhere. SolidWorks 2025 SP4 took no datum from outside the sketch (the origin given as datum, or selected with `swAutodimMarkOriginDatum`, left it free to slide); there a rectangle and a circle, a centred rectangle, a circle on the origin, an L outline and a lone inclined line each closed fully defined in 0.3–0.6 s.
 
 **Parameters:**
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `define` | `bool` | — | `True` | Fully define the sketch before it closes; false keeps it as drawn |
+| `fully_define` | `bool` | — | `True` | Add the dimensions and relations it lacks to be fully defined, and tie what is still free to the origin; false keeps it as drawn (`define` is taken too) |
 
 **Sample call:**
 
@@ -286,7 +292,7 @@ Draw a regular polygon (e.g. a hexagon) in the open sketch from its centre, radi
 
 ### `add_ellipse`
 
-Draw an ellipse in the open sketch from its centre and axis lengths, in mm.
+Draw an ellipse in the open sketch from its centre and axis lengths, in mm. With `start_angle` and `end_angle`, draw only that part of it: degrees anticlockwise from the major axis.
 
 **Prerequisite:** Active sketch edit mode
 
@@ -494,6 +500,8 @@ Make sketch entities construction geometry, or normal again, by id.
 
 Add a geometric relation between sketch entities: horizontal, vertical, parallel, perpendicular, tangent, coincident, concentric, equal, symmetric, collinear or fix.
 
+Avoid `fix`: it pins an entity where it was drawn, so the sketch stops following its dimensions and variables. Give it a dimension with `add_sketch_dimension` instead.
+
 **Prerequisite:** Active sketch edit mode with named entities
 
 **SolidWorks automation note:** Implemented via `ISketchRelationManager.AddRelation(entities, swConstraintType_e)`. Entities must be IDs returned from a previous `add_line` / `add_circle` / `add_arc` call (e.g. `"Line_1"`).
@@ -581,6 +589,8 @@ Add a geometric relation between sketch entities: horizontal, vertical, parallel
 
 Add a driving dimension to sketch entities: linear, angular, radial or diameter.
 
+Give `value` a number, or a global variable from `set_equation` as you would type it in SolidWorks: `=Width` or `=Width / 2`. Changing the variable later resizes the sketch. A variable that doesn't exist is refused before anything is drawn.
+
 **Prerequisite:** Active sketch edit mode
 
 **SolidWorks automation note:** In real SolidWorks sessions, sketch dimension creation can open the interactive `Modify` approval dialog and block unattended runs. The implementation keeps the sketch-input preferences disabled for the full automation session and uses `AddRadialDimension2` or `AddDiameterDimension2` for radial and diameter dimensions so these calls stay non-interactive.
@@ -592,7 +602,7 @@ Add a driving dimension to sketch entities: linear, angular, radial or diameter.
 | `entity1` | `str` | ✅ | `` | First entity name or ID |
 | `entity2` | `str?` | — | `None` | Second entity name or ID (for distance dimensions) |
 | `dimension_type` | `str` | — | `linear` | Dimension type (linear, radial, angular, etc.) |
-| `value` | `float` | ✅ | `` | Dimension value in mm or degrees |
+| `value` | `float \| str` | ✅ | `` | Size in mm or degrees, or an equation such as `=Width / 2` |
 
 **Sample call:**
 
@@ -678,7 +688,9 @@ Copy model edges, or a face's whole outline, into the open sketch (Convert Entit
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `edge_points` | `list[list[float]]` | one of | `[]` | `[x, y, z]` mm on each model edge to copy |
+| `edge_ids` | `list[str]` | one of | `[]` | Edges to copy by id, from list_edges |
 | `face_point` | `list[float]` | one of | `None` | `[x, y, z]` mm on a face whose outline to copy |
+| `face_id` | `str` | one of |  | The face's id from list_faces, e.g. 'F3', instead of face_point |
 | `construction` | `bool` | — | `false` | Make the copies construction geometry |
 
 **Sample call:**
@@ -710,6 +722,8 @@ Demonstrate the sketch steps: draw a 5 mm circle at the origin on the Top plane 
 ### `check_sketch_fully_defined`
 
 Check whether a sketch is fully defined, under-defined or over-defined.
+
+When the sketch can be read back, the reply also has `fixed` and `defined_by_design`: a sketch held by a Fix relation is fully defined in SolidWorks but doesn't follow its dimensions.
 
 **Parameters:**
 

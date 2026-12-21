@@ -16,6 +16,8 @@ from fastmcp import FastMCP
 from pydantic import BaseModel, Field, field_validator
 
 from ..adapters.base import SolidWorksAdapter
+from .document_target import DocumentInput
+from .file_writes import given_path, writes_file
 from .input_compat import CompatInput
 from .tool_boundary import (
     ToolOperationError,
@@ -31,7 +33,7 @@ TInput = TypeVar("TInput", bound=BaseModel)
 # Input schemas using Python 3.14 built-in types
 
 
-class ExportFileInput(CompatInput):
+class ExportFileInput(CompatInput, DocumentInput):
     """Input schema for exporting files.
 
     Attributes:
@@ -65,7 +67,7 @@ IMAGE_VIEWS = (
 _VIEW_ALIASES = {"iso": "isometric"}
 
 
-class ExportImageInput(CompatInput):
+class ExportImageInput(CompatInput, DocumentInput):
     """Input schema for exporting images.
 
     Attributes:
@@ -74,6 +76,7 @@ class ExportImageInput(CompatInput):
         format_type (str): The format type value.
         height (int): The height value.
         image_format (str | None): The image format value.
+        keep_zoom (bool): Don't zoom to fit first.
         model_path (str | None): The model path value.
         orientation (str | None): The orientation value.
         output_path (str | None): The output path value.
@@ -104,6 +107,9 @@ class ExportImageInput(CompatInput):
     )
     orientation: str | None = Field(
         default=None, description="Alternative orientation field"
+    )
+    keep_zoom: bool = Field(
+        default=False, description="Keep the zoom instead of fitting the whole model"
     )
 
     @field_validator("view_orientation", "orientation")
@@ -140,7 +146,7 @@ class ExportImageInput(CompatInput):
             self.height = int(height)
 
 
-class ExportGlbInput(CompatInput):
+class ExportGlbInput(CompatInput, DocumentInput):
     """Input schema for ``export_glb``.
 
     Attributes:
@@ -412,10 +418,11 @@ async def register_export_tools(
                         print(f"Registered {tool_count} export tools")
                         ```
     """
-    mcp = with_tool_boundary(mcp)
+    mcp = with_tool_boundary(mcp, adapter)
     tool_count = 0
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_step(input_data: ExportFileInput) -> dict[str, Any]:
         """Write a STEP copy of the active document; it stays open on its own file.
 
@@ -424,6 +431,8 @@ async def register_export_tools(
         `file_path` in .step or .stp. Needs: an open, active part or assembly. Changes:
         writes the file, creating its folder and replacing a file already there; the
         open document is unchanged. Returns: `export` with `file_path` and `format`.
+        Every reply also says `written_this_run` (the file was written during this
+        call, not left from before) and `size_bytes`.
 
         Args:
             input_data: The export. `file_path` (ending in .step or .stp) is required;
@@ -461,6 +470,7 @@ async def register_export_tools(
         }
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_iges(input_data: ExportFileInput) -> dict[str, Any]:
         """Write a IGES copy of the active document; it stays open on its own file.
 
@@ -469,6 +479,8 @@ async def register_export_tools(
         Needs: an open, active part or assembly. Changes: writes the file, creating its
         folder and replacing a file already there; the open document is unchanged.
         Returns: `export` with `file_path` and `format`.
+        Every reply also says `written_this_run` (the file was written during this
+        call, not left from before) and `size_bytes`.
 
         Args:
             input_data: The export. `file_path` (ending in .igs or .iges) is required;
@@ -504,6 +516,7 @@ async def register_export_tools(
         }
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_stl(input_data: ExportFileInput) -> dict[str, Any]:
         """Write a STL copy of the active document; it stays open on its own file.
 
@@ -514,6 +527,8 @@ async def register_export_tools(
         there; the open document is unchanged. Returns: `export` with `file_path` and
         `format`, plus `warning` when SolidWorks wrote the file without its STL options
         (bodies not merged into one file).
+        Every reply also says `written_this_run` (the file was written during this
+        call, not left from before) and `size_bytes`.
 
         Args:
             input_data: The export. `file_path` (ending in .stl) is required;
@@ -555,6 +570,7 @@ async def register_export_tools(
         return reply
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_glb(input_data: ExportGlbInput) -> dict[str, Any]:
         """Write a GLB (binary glTF 2.0) copy of a part or assembly, for a 3D viewer.
 
@@ -568,6 +584,8 @@ async def register_export_tools(
         removed and the call fails. Returns: `export` with `file_path`, `format`,
         `size_bytes`, `glb_version` (2), `meshes`, `triangles`, `model` (the document
         exported) and `reactivated` (the document made active again, or null).
+        Every reply also says `written_this_run` (the file was written during this
+        call, not left from before) and `size_bytes`.
 
         Args:
             input_data: The export. `file_path` (absolute, ending in .glb) is
@@ -630,6 +648,7 @@ async def register_export_tools(
         return reply
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_web_model(input_data: ExportWebModelInput) -> dict[str, Any]:
         """Write a GLB of a part or assembly for the web: a node per solid body, and every flat plate exactly.
 
@@ -647,7 +666,8 @@ async def register_export_tools(
         folder made, a file there replaced). Returns: `export` with
         `file_path`, `size_bytes`, `nodes`, `meshes`, `triangles`, `plates`,
         `plate_pieces`, `members`, `member_pieces`, `skipped` (the first 20,
-        each with why), `skipped_count`, `seconds`, `model`, `reactivated`.
+        each with why), `skipped_count`, `seconds`, `model`, `reactivated`;
+        and `written_this_run` (written by this call, not left from before).
 
         Args:
             input_data: The export. `file_path` (absolute, ending in .glb) is
@@ -700,6 +720,7 @@ async def register_export_tools(
         return reply
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_pdf(input_data: ExportFileInput) -> dict[str, Any]:
         """Write a PDF copy of the active document; it stays open on its own file.
 
@@ -709,6 +730,8 @@ async def register_export_tools(
         gives a PDF of the view). Changes: writes the file, creating its folder and
         replacing a file already there; the open document is unchanged. Returns:
         `export` with `file_path` and `format`.
+        Every reply also says `written_this_run` (the file was written during this
+        call, not left from before) and `size_bytes`.
 
         Args:
             input_data: The export. `file_path` (ending in .pdf) is required;
@@ -745,6 +768,7 @@ async def register_export_tools(
         }
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_dwg(input_data: ExportFileInput) -> dict[str, Any]:
         """Write a DWG copy of the active document; it stays open on its own file.
 
@@ -753,6 +777,8 @@ async def register_export_tools(
         Changes: writes the file, creating its folder and replacing a file already
         there; the open document is unchanged. Returns: `export` with `file_path` and
         `format`.
+        Every reply also says `written_this_run` (the file was written during this
+        call, not left from before) and `size_bytes`.
 
         Args:
             input_data: The export. `file_path` (ending in .dwg) is required;
@@ -789,6 +815,7 @@ async def register_export_tools(
         }
 
     @mcp.tool()
+    @writes_file(given_path)
     async def export_image(input_data: ExportImageInput) -> dict[str, Any]:
         """Save a picture of the active model in a standard view, as PNG or JPG, at a chosen size.
 
@@ -798,11 +825,14 @@ async def register_export_tools(
         Changes: writes the image file, and turns the model to the view asked for.
         Returns: `data` with `file_path`, `format`, `dimensions` (the size written),
         `requested_dimensions` and `view`.
+        Every reply also says `written_this_run` (the file was written during this
+        call, not left from before) and `size_bytes`.
 
         Args:
             input_data: The image. `file_path` (or `output_path`) is needed; the
                 format follows its extension. `width`/`height` (or `resolution` as
                 "1920x1080") and `view_orientation` (isometric) have defaults.
+                `keep_zoom` with `current` keeps a close-up.
 
         Returns:
             dict[str, Any]: The image written.

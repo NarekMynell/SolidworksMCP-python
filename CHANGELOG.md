@@ -94,6 +94,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Upstream merged to #325** (andrewbartels1/SolidworksMCP-python, 48
+  commits after #291): faces and edges by id, sketches read back and fully
+  defined (`list_sketch_entities`, `sketch_fully_define`), more cuts and
+  domes, model views, feature tree edits, design rules, `expect_document`,
+  `written_this_run` on every export and save (`export_glb` and
+  `export_web_model` too), connecting on demand, the SolidWorks 2027
+  folders, FastMCP 4 and the MCP SDK 2 (pydantic-ai and the UI gone). Both
+  sides' work is kept. Where both changed one thing: `exit_sketch` runs
+  upstream's definition from the origin (`fully_define`; the fork's
+  `define` is still taken) and then, as the sketch closes, the fork's tie of
+  the point nearest the origin when the sketch is still free;
+  relations and dimensions keep the fork's references (`origin`,
+  `<id>.start/.end/.center`, through the selection), which
+  `list_sketch_entities` reads too; a Hole Wizard hole is found where
+  SolidWorks put it on its face (upstream's one-point position sketch, any
+  distance away) and moved onto its point and checked (the fork's); a tool
+  asks the fork's SolidWorks binding before upstream's `expect_document`.
+  218 tools; the tool counts in upstream's entries below are upstream's.
 - **Upstream merged to #291** (andrewbartels1/SolidworksMCP-python, 40
   commits after #283): modelled threads (`list_thread_sizes`,
   `create_thread`, with runouts and lead-ins), drawing sheets
@@ -179,6 +197,99 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   30 x 30 x 10 mm block (4480 bytes, 1 mesh, 12 triangles, 0.03 x 0.01 x
   0.03 m) and an assembly of two (7552 bytes, 2 meshes, 0.09 x 0.01 x
   0.03 m) (`docs/proofs/export-glb.json`).
+- **The selftest works on a Z-up template**: it reads which way its block was
+  extruded, reports it as `block: template_up_axis`, and checks every box, edge and
+  face point on the template's own axes. Before, a Z-up template failed the part and
+  assembly areas on a working setup.
+- **SolidWorks' own files are found when File Locations are stale**: sheet formats,
+  the BOM template, thread profiles, material libraries and document templates are
+  looked for in the configured folders that exist, then in the running release's own
+  folders (its version, install folder and language). An upgrade that left the
+  settings pointing at the old release's deleted folders no longer breaks drawings
+  or threads.
+
+- **Act on the document you meant** (#308): every tool that changes a document, or
+  writes a file from one, takes an optional `expect_document`, a saved path or a title.
+  If SolidWorks' active document or the server's working document is another one,
+  the call is refused with `unexpected_document` and nothing changes, so a switch
+  of windows mid-run can't redirect a change. `list_open_documents` marks the
+  server's working document with `is_working`.
+- **Exports and saves say whether they wrote the file** (#309): every `export_*` and
+  `save_*` reply carries `written_this_run` and `size_bytes`. The file is compared
+  before and after the call (modification time, size and SHA-256), so a file left at
+  the path by an earlier run is never reported as new: the reply says `false` and
+  warns, naming the file.
+- **Read a drawing back for review** (#310): `get_drawing_contents` returns, for each
+  view of the active sheet, its dimensions (value in mm or degrees, and the tolerance
+  with its lower and upper deviation), its notes' text and its tables' cells (BOM,
+  revision, hole and the rest) as displayed, beside `check_drawing`'s findings.
+- **The SolidWorks releases each tool was checked live on** (#312): each passing
+  live test records its release (`2026 SP4.0`) for every tool it called successfully,
+  in `src/solidworks_mcp/tools/live_checks.json`. The progress page shows them in a
+  "Checked live on" column, and the `selftest` summary names the tools it called that
+  haven't been checked on your release. The record starts with the selftest's tools
+  on 2026 SP4.0.
+- **Start SolidWorks only when a tool first needs it** (#313): `SOLIDWORKS_MCP_CONNECT=on_demand`
+  (or `--connect on_demand`) leaves SolidWorks closed when the server starts and connects
+  at the first tool that needs it. Lookups and code generation never start it. A failed
+  connection returns `solidworks_unavailable`, and the next call tries again. `startup`
+  stays the default.
+- **Check a part against design rules** (#311): `check_design_rules` measures the
+  active part and reports its thinnest wall, each hole's distance from the nearest
+  edge, its inside radii (a sharp inside corner is 0) and the draft on its side
+  walls. Three rule sets, `machined`, `sheet_metal` and `moulded`, give starting
+  limits that `limits` can replace one by one. Each finding names the faces and
+  edges by the ids `list_faces` and `list_edges` give. Read-only; starts at beta.
+- **A sketch held by a Fix relation isn't defined by design** (#305): `exit_sketch`,
+  `sketch_fully_define`, `list_sketch_entities` and `check_sketch_fully_defined`
+  report `fixed` (what a Fix holds) and `defined_by_design`. A sketch that only a Fix
+  defines still closes, with a note saying to replace each Fix with a dimension or a
+  relation. The automatic full definition never adds a Fix.
+- **Sketches are fully defined, and sized as they are drawn** (#302): `exit_sketch`
+  adds the dimensions and relations a sketch still lacks (`fully_define: false` turns
+  that off). `add_rectangle` takes `width` and `height`, and `add_circle` takes
+  `diameter`: a number or `=Width`, added as a smart dimension.
+- **Type `=Width` into a dimension** (#301): `add_sketch_dimension` and
+  `set_dimension` take a global variable or an expression as well as a number, so
+  changing the variable resizes the part. Variable names no longer need quotes, in
+  `set_equation` either.
+- **Refused inputs are always `invalid_input`**, whatever the message says, and no
+  longer count towards the circuit breaker: five mistyped points can't lock a tool.
+- **Feature tree edits** (queue item 49): `move_feature` changes the order, and puts
+  the feature back if the part no longer rebuilds; `set_rollback_bar` goes back to
+  an earlier step; `create_feature_folder` groups features. 196 tools in all. Beta for a
+  release; the live demos passed.
+- **Choose how the model is shown** (queue item 52): `set_model_view` turns it,
+  draws it shaded or as wireframe, zooms to faces and saves the view;
+  `set_display_state` switches display states; `set_model_section` cuts the
+  picture open at a plane; `get_model_view` reads all of it. `export_image` takes
+  `keep_zoom` for a close-up, and its dimetric and trimetric views are no longer
+  swapped. 193 tools in all. Beta for a release; the live demos passed. A colour
+  from `set_appearance` is the part's and shows in every display state.
+- **More cuts, domes and deleted faces** (queue item 47): `create_cut_revolve`
+  and `create_cut_loft` remove material; `add_dome` raises or sinks a face;
+  `delete_faces` removes a hole or fillet from a part with no features, and
+  closes the gap. Each is undone if the volume doesn't change the right way.
+  189 tools in all. Beta for a release; the live demos passed.
+- **Sketches read back** (queue item 46): `list_sketch_entities` lists a
+  sketch's entities, which of them can still move, and its relations and
+  dimensions. Each side of a rectangle gets its own id. `sketch_fully_define`
+  adds what is missing. `add_parabola` and `add_equation_curve` draw new
+  curves, `add_ellipse` can draw part of an ellipse, and
+  `add_sketch_constraint` takes `<id>.center`. 185 tools in all. Beta for a
+  release; the live demos passed.
+- **Faces and edges by id** (queue item 45): `list_faces` and `list_edges`
+  list a part's faces and edges with their type, size, position, role
+  (hole, boss, fillet) and convexity, each with an id (`F3`, `E7`).
+  `create_sketch`, `create_reference_plane`, `set_appearance`,
+  `get_appearance`, `get_section_properties`, `add_edge_flange`,
+  `add_cosmetic_thread`, `create_thread`, `sketch_convert_entities`,
+  `add_fillet` and `add_chamfer` take the id in place of a point. An id
+  survives later features and a Save As; one whose face was removed or
+  split is refused rather than pointed at another face. `list_ray_hits`
+  casts a ray through the part, and `set_selection` selects by id.
+  `set_point_marks` shows coloured marks on the part, so you can check
+  which face, edge or point the agent means. 181 tools in all. Beta for a release.
 - **Drawing sheets** (queue item 37, first part): `list_sheets` lists a
   drawing's sheets with each one's paper size, scale and projection and
   which is active; `add_sheet` adds one with a format (`a3 - iso`), paper
@@ -387,6 +498,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   none, it attaches or starts one as before (a hidden one COM started, such
   as a headless server's, is still taken). It used to take whichever
   registered COM's shared name first, and show it.
+- **FastMCP 4 and the MCP Python SDK 2** (#314): the server needs `fastmcp>=4.2.8,<5`
+  and `mcp>=2.3.0,<3`. Clients keep working: MCP 2.3 still speaks every earlier
+  protocol version. Both are now capped at the next major version, so pip installs
+  only versions the tests ran on. Upgrade in a fresh environment: `pip -U` across
+  FastMCP 4's package split can leave a broken install.
 - **`create_sweep`** takes `profile` (name the profile sketch instead of
   relying on the sketch closed last) and `circular_profile_diameter` (sweep
   a circle, such as a spring's wire, with no profile sketch);
@@ -580,6 +696,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Finding components flagged every component's whole interface**, so each
   mate, pattern or state call on a 50-part assembly spent seconds before
   doing anything; only the components asked for are flagged now.
+
+### Removed
+
+- **pydantic-ai, the FastAPI UI backend and the prompt smoke-test harness** (#314):
+  `solidworks_mcp.ui`, the `ui` extra, `dev-ui`, `agents.harness`, `agents.smoke_test`
+  and `agents.schemas`. Nothing in the MCP server used them; the server's unused
+  pydantic-ai agent is gone too.
+
+### Fixed
+
+- **A feature-tree edit naming a feature that isn't there** listed SolidWorks'
+  own folders and default planes (Comments, Favorites, Lights and Cameras ...)
+  and pointed at the saved views. It now lists only the part's own features,
+  those after the origin, and points at `list_features`.
+- **A hole's rim that SolidWorks doesn't store as a circle**:
+  `select_face_edges` left it out of the circular edges and now takes it.
+  SolidWorks can't start a thread from one, so `create_thread` still refuses
+  it, and now says to start from the other rim.
+- **`create_thread` by `edge_point`** picked its edge along the view direction,
+  so the same point could find no edge, or the rim at the hole's other end. It
+  now takes the edge through the point, however the part is turned.
+- **`create_hole`, `set_appearance`, `get_appearance` and
+  `get_section_properties`** picked their face along the view direction too
+  (#290). They now take the face the point is on. `create_hole` also takes a
+  `face_id`, for a point on an edge, and its reply gives `face_normal`.
 
 ## [2.2.0] - 2026-11-24
 

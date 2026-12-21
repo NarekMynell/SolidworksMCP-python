@@ -44,6 +44,8 @@ from ..adapters.solidworks.weldment_seams import (
     seam_properties,
     section_turns,
 )
+from .document_target import DocumentInput
+from .file_writes import writes_file
 from .input_compat import CompatInput
 from .tool_boundary import (
     InvalidInputError,
@@ -205,7 +207,7 @@ _SEAMS_HELP = (
 )
 
 
-class CreateStructuralMembersInput(CompatInput):
+class CreateStructuralMembersInput(CompatInput, DocumentInput):
     """Input schema for a structural member feature.
 
     Attributes:
@@ -337,7 +339,7 @@ class CreateStructuralMembersInput(CompatInput):
         return self
 
 
-class CreateTrimExtendInput(CompatInput):
+class CreateTrimExtendInput(CompatInput, DocumentInput):
     """Input schema for trimming or extending structural members.
 
     Attributes:
@@ -436,7 +438,7 @@ class CheckJointsInput(CompatInput):
     )
 
 
-class CreateEndCapsInput(CompatInput):
+class CreateEndCapsInput(CompatInput, DocumentInput):
     """Input schema for end caps on structural members.
 
     Attributes:
@@ -616,7 +618,7 @@ class PlateSpec(BaseModel):
         return self
 
 
-class CreatePlatesInput(CompatInput):
+class CreatePlatesInput(CompatInput, DocumentInput):
     """Input schema for plates in a weldment part.
 
     Attributes:
@@ -803,7 +805,7 @@ class CutSpec(BaseModel):
         return self
 
 
-class CreateCutsInput(CompatInput):
+class CreateCutsInput(CompatInput, DocumentInput):
     """Input schema for holes, copes and notches in weldment members.
 
     Attributes:
@@ -920,7 +922,7 @@ class PatternAround(BaseModel):
         return self
 
 
-class CreateWeldBeadsInput(CompatInput):
+class CreateWeldBeadsInput(CompatInput, DocumentInput):
     """Input schema for ``create_weld_beads``.
 
     Attributes:
@@ -974,7 +976,7 @@ class PatternMirror(BaseModel):
         return self
 
 
-class PatternMembersInput(CompatInput):
+class PatternMembersInput(CompatInput, DocumentInput):
     """Input schema for copying weldment bodies instead of drawing them again.
 
     Attributes:
@@ -1044,7 +1046,7 @@ class PatternMembersInput(CompatInput):
         return self
 
 
-class CreateVentHolesInput(CompatInput):
+class CreateVentHolesInput(CompatInput, DocumentInput):
     """Input schema for galvanizing vent and drain holes.
 
     Attributes:
@@ -1090,7 +1092,29 @@ class CreateVentHolesInput(CompatInput):
     )
 
 
-class ExportPlateDxfsInput(CompatInput):
+async def plate_listing(input_data: Any) -> str | None:
+    """The plates.csv ``export_plate_dxfs`` writes beside its DXFs: what its reply's
+    ``written_this_run`` is about (it is written on every export).
+
+    Args:
+        input_data: The tool's input, a model or a dictionary.
+
+    Returns:
+        str | None: ``<output_dir>/<prefix>plates.csv``, or None without a folder.
+    """
+
+    def given(name: str) -> Any:
+        if isinstance(input_data, dict):
+            return input_data.get(name)
+        return getattr(input_data, name, None)
+
+    folder = given("output_dir")
+    if not folder:
+        return None
+    return os.path.join(str(folder), f"{given('prefix') or ''}plates.csv")
+
+
+class ExportPlateDxfsInput(CompatInput, DocumentInput):
     """Input schema for the plates' DXFs.
 
     Attributes:
@@ -1107,7 +1131,7 @@ class ExportPlateDxfsInput(CompatInput):
     )
 
 
-class GetCutListInput(CompatInput):
+class GetCutListInput(CompatInput, DocumentInput):
     """Input schema for reading the cut list.
 
     Attributes:
@@ -2283,6 +2307,7 @@ async def register_weldment_tools(
         return reply
 
     @mcp.tool()
+    @writes_file(plate_listing)
     async def export_plate_dxfs(input_data: ExportPlateDxfsInput) -> dict[str, Any]:
         """Write a DXF of every distinct plate in the weldment for the laser or plasma table, with a plates.csv list.
 
@@ -2294,7 +2319,8 @@ async def register_weldment_tools(
         files; removes the DXFs this part's last export listed and this one
         didn't write. Returns: `files` (each `file`, `mark`, `description`,
         `thickness_mm`, `quantity`, `area_mm2`), `csv`, `skipped` (each `item`,
-        `reason`) and `removed`.
+        `reason`) and `removed`; and `written_this_run` and `size_bytes`, of
+        plates.csv.
 
         Args:
             input_data: `output_dir`, and optionally `prefix`.

@@ -77,8 +77,7 @@ async def test_a_face_reads_the_nearest_level() -> None:
 async def test_a_face_with_nothing_above_it_reads_nothing() -> None:
     model = Model()
     model.values = None
-    model.face = Face(None, None)
-    model.faces[(0.0, 0.01, 0.0)] = model.face
+    model.put_face(Face(None, None))
 
     result = await Harness(model).get_appearance(
         AppearanceTarget(face_point=[0, 10, 0])
@@ -160,15 +159,6 @@ async def test_no_document() -> None:
     get_result = await harness.get_appearance(AppearanceTarget())
 
     assert set_result.error == get_result.error == "No active model"
-
-
-def test_a_face_found_by_point_is_left_unselected() -> None:
-    model = Model()
-
-    face = Harness(model)._face_at([0, 10, 0])
-
-    assert face is model.face
-    assert model.selected is None
 
 
 def test_a_body_found_by_name_ignores_case() -> None:

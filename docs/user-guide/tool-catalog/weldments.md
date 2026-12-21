@@ -421,6 +421,8 @@ Cut the vent and drain holes hot-dip galvanizing needs in closed hollow members.
 ### `export_plate_dxfs`
 
 Write a DXF of every distinct plate in the weldment for the laser or plasma table, with a plates.csv list.
+Its reply also carries `written_this_run` and `size_bytes` of plates.csv, as the
+[exports](export.md) do.
 
 **Prerequisite:** An open weldment part, saved to disk
 

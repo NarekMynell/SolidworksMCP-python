@@ -7,7 +7,7 @@ operations fail repeatedly.
 import asyncio
 import json
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from enum import Enum
 from typing import Any, TypeVar, cast
 
@@ -23,15 +23,31 @@ from .base import (
     BoundingBoxParameters,
     CombineBodiesParameters,
     CoordinateSystemParameters,
+    CutLoftParameters,
+    CutRevolveParameters,
     DeleteBodiesParameters,
+    DeleteFacesParameters,
+    DomeParameters,
+    EquationCurveParameters,
     ExtrusionParameters,
+    FeatureFolderParameters,
     HelixParameters,
+    ListEdgesParameters,
+    ListFacesParameters,
     LoftParameters,
     MassProperties,
+    ModelSectionParameters,
+    ModelViewParameters,
     MoveCopyBodyParameters,
+    MoveFeatureParameters,
+    ParabolaParameters,
+    PointMarksParameters,
+    RayParameters,
     RevolveParameters,
+    RollbackParameters,
     ScaleBodyParameters,
     SectionPropertiesParameters,
+    SelectionParameters,
     SolidWorksAdapter,
     SolidWorksFeature,
     SolidWorksModel,
@@ -39,6 +55,7 @@ from .base import (
     SweepParameters,
     ThreadParameters,
 )
+from .entity_ids import Pick
 
 T = TypeVar("T")
 
@@ -298,7 +315,9 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
         try:
             result = await operation()
             latency_ms = (time.time() - t0) * 1000.0
-            if result.is_success or not error_results_are_failures:
+            # A refused input says nothing about SolidWorks's health.
+            healthy = result.refused or not error_results_are_failures
+            if result.is_success or healthy:
                 self._record_success(bucket)
             else:
                 self._record_failure(bucket)
@@ -562,7 +581,7 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
 
     async def add_edge_flange(
         self,
-        edge_point: list[float],
+        edge_point: Pick,
         length: float,
         angle: float = 90.0,
         bend_radius: float | None = None,
@@ -878,7 +897,7 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
         angle: float = 0.0,
         flip: bool = False,
         axis: str | None = None,
-        face_point: list[float] | None = None,
+        face_point: Pick | None = None,
     ) -> AdapterResult[dict[str, Any]]:
         """Create reference plane through circuit breaker."""
         return await self._execute_with_circuit_breaker(
@@ -1100,6 +1119,7 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
         depth: float | None = None,
         positions: list[list[float]] | None = None,
         fastener: str | None = None,
+        face_id: str | None = None,
     ) -> AdapterResult[dict[str, Any]]:
         """Add a Hole Wizard hole at a point on a flat face through circuit breaker."""
         return await self._execute_with_circuit_breaker(
@@ -1113,6 +1133,7 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
                 depth,
                 positions,
                 fastener,
+                face_id,
             ),
             input_dict={
                 "face_point": face_point,
@@ -1123,12 +1144,13 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
                 "depth": depth,
                 "positions": positions,
                 "fastener": fastener,
+                "face_id": face_id,
             },
         )
 
     async def add_cosmetic_thread(
         self,
-        edge_point: list[float],
+        edge_point: Pick,
         size: str,
         diameter: float,
         end_type: str = "blind",
@@ -1153,8 +1175,8 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
 
     async def sketch_convert_entities(
         self,
-        edge_points: list[list[float]] | None = None,
-        face_point: list[float] | None = None,
+        edge_points: Sequence[Pick] | None = None,
+        face_point: Pick | None = None,
         construction: bool = False,
     ) -> AdapterResult[dict[str, Any]]:
         """Copy model edges or a face outline into the open sketch through circuit breaker."""
@@ -1386,6 +1408,210 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
             input_dict=_to_input_dict(params),
         )
 
+    async def list_faces(
+        self, params: ListFacesParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """List the part's faces, each with an id and its geometry. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "list_faces",
+            lambda: self.adapter.list_faces(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def list_edges(
+        self, params: ListEdgesParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """List the part's edges, or one face's, each with an id. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "list_edges",
+            lambda: self.adapter.list_edges(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def list_sketch_entities(
+        self, sketch_name: str | None = None
+    ) -> AdapterResult[dict[str, Any]]:
+        """List the open sketch's entities and relations, or a named sketch's. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "list_sketch_entities",
+            lambda: self.adapter.list_sketch_entities(sketch_name),
+            input_dict={"sketch_name": sketch_name},
+        )
+
+    async def sketch_fully_define(
+        self, relations: bool = True, dimensions: bool = True
+    ) -> AdapterResult[dict[str, Any]]:
+        """Add what the open sketch lacks to be fully defined. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "sketch_fully_define",
+            lambda: self.adapter.sketch_fully_define(relations, dimensions),
+            input_dict={"relations": relations, "dimensions": dimensions},
+        )
+
+    async def add_parabola(
+        self, params: ParabolaParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Draw a parabola in the open sketch. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "add_parabola",
+            lambda: self.adapter.add_parabola(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def add_equation_curve(
+        self, params: EquationCurveParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Draw a curve in the open sketch from its equation. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "add_equation_curve",
+            lambda: self.adapter.add_equation_curve(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def create_cut_revolve(
+        self, params: CutRevolveParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Cut by turning a closed sketch about an axis. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "create_cut_revolve",
+            lambda: self.adapter.create_cut_revolve(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def create_cut_loft(
+        self, params: CutLoftParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Cut by lofting through closed sketches. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "create_cut_loft",
+            lambda: self.adapter.create_cut_loft(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def add_dome(self, params: DomeParameters) -> AdapterResult[dict[str, Any]]:
+        """Dome a face. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "add_dome",
+            lambda: self.adapter.add_dome(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def delete_faces(
+        self, params: DeleteFacesParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Delete faces and close the gap. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "delete_faces",
+            lambda: self.adapter.delete_faces(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def get_model_view(self) -> AdapterResult[dict[str, Any]]:
+        """How the model is shown now. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "get_model_view", lambda: self.adapter.get_model_view(), input_dict={}
+        )
+
+    async def set_model_view(
+        self, params: ModelViewParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Turn, draw, zoom or save the view. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "set_model_view",
+            lambda: self.adapter.set_model_view(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def set_display_state(
+        self, name: str, create: bool = False
+    ) -> AdapterResult[dict[str, Any]]:
+        """Switch to a display state. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "set_display_state",
+            lambda: self.adapter.set_display_state(name, create),
+            input_dict={"name": name, "create": create},
+        )
+
+    async def set_model_section(
+        self, params: ModelSectionParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Show the model cut open at a plane. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "set_model_section",
+            lambda: self.adapter.set_model_section(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def move_feature(
+        self, params: MoveFeatureParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Move a feature in the tree. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "move_feature",
+            lambda: self.adapter.move_feature(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def set_rollback_bar(
+        self, params: RollbackParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Move the rollback bar. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "set_rollback_bar",
+            lambda: self.adapter.set_rollback_bar(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def create_feature_folder(
+        self, params: FeatureFolderParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Put features into a folder. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "create_feature_folder",
+            lambda: self.adapter.create_feature_folder(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def measure_design(
+        self, direction: list[float] | None
+    ) -> AdapterResult[dict[str, Any]]:
+        """Measure the active part for the design rules. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "measure_design",
+            lambda: self.adapter.measure_design(direction),
+            input_dict={"direction": direction},
+        )
+
+    async def list_ray_hits(
+        self, params: RayParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """List where a ray meets the part, nearest first. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "list_ray_hits",
+            lambda: self.adapter.list_ray_hits(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def set_selection(
+        self, params: SelectionParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Select faces and edges by id, or clear the selection. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "set_selection",
+            lambda: self.adapter.set_selection(params),
+            input_dict=_to_input_dict(params),
+        )
+
+    async def set_point_marks(
+        self, params: PointMarksParameters
+    ) -> AdapterResult[dict[str, Any]]:
+        """Show coloured marks on the part, or clear them. Through the circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "set_point_marks",
+            lambda: self.adapter.set_point_marks(params),
+            input_dict=_to_input_dict(params),
+        )
+
     async def set_appearance(
         self, params: AppearanceParameters
     ) -> AdapterResult[dict[str, Any]]:
@@ -1490,7 +1716,7 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
     async def create_sketch(
         self,
         plane: str | None,
-        face_point: tuple[float, float, float] | None = None,
+        face_point: tuple[float, float, float] | str | None = None,
     ) -> AdapterResult[str]:
         """Create sketch through circuit breaker.
 
@@ -1677,12 +1903,13 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
         major_axis: float,
         minor_axis: float,
         angle: float = 0.0,
+        arc: tuple[float, float] | None = None,
     ) -> AdapterResult[str]:
         """Add ellipse through circuit breaker."""
         return await self._execute_with_circuit_breaker(
             "add_ellipse",
             lambda: self.adapter.add_ellipse(
-                center_x, center_y, major_axis, minor_axis, angle
+                center_x, center_y, major_axis, minor_axis, angle, arc
             ),
             input_dict={
                 "center_x": center_x,
@@ -1948,7 +2175,7 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
         entity1: str,
         entity2: str | None,
         dimension_type: str,
-        value: float,
+        value: float | str,
     ) -> AdapterResult[str]:
         """Add sketch dimension through circuit breaker."""
         return await self._execute_with_circuit_breaker(
@@ -2619,6 +2846,14 @@ class CircuitBreakerAdapter(SolidWorksAdapter):
         return await self._execute_with_circuit_breaker(
             "drawing_report",
             lambda: self.adapter.drawing_report(),
+            input_dict={},
+        )
+
+    async def read_drawing(self) -> AdapterResult[dict[str, Any]]:
+        """Read the active sheet's content through circuit breaker."""
+        return await self._execute_with_circuit_breaker(
+            "read_drawing",
+            lambda: self.adapter.read_drawing(),
             input_dict={},
         )
 
