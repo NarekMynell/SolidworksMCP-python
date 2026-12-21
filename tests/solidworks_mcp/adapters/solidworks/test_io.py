@@ -2017,13 +2017,14 @@ class TestPyWin32AdapterBranches:
             GetType=lambda: 99,
             GetActiveConfiguration=lambda: None,
             GetSaveFlag=lambda: True,
-            GetRebuildStatus=lambda: 0,
+            Extension=SimpleNamespace(NeedsRebuild2=1),
             FeatureManager=SimpleNamespace(GetFeatureCount=lambda include_hidden: 7),
         )
         info = await adapter.get_model_info()
         assert info.is_success
         assert info.data["type"] == "Unknown"
         assert info.data["configuration"] == "Default"
+        assert info.data["rebuild_status"] == 1  # IModelDocExtension::NeedsRebuild2
 
     @pytest.mark.asyncio
     async def test_save_export_close_and_dimension_error_paths(self, monkeypatch):
@@ -3183,7 +3184,6 @@ class TestPyWin32AdapterBranches:
             GetPathName=Mock(return_value="C:/parts/LiveActive.sldprt"),
             GetType=Mock(return_value=1),
             GetSaveFlag=Mock(return_value=False),
-            GetRebuildStatus=Mock(return_value=0),
             GetActiveConfiguration=None,
             FeatureManager=SimpleNamespace(GetFeatureCount=Mock(return_value=3)),
         )
@@ -3198,6 +3198,7 @@ class TestPyWin32AdapterBranches:
         assert result.is_success
         assert result.data["title"] == "LiveActive.sldprt"
         assert result.data["path"] == "C:/parts/LiveActive.sldprt"
+        assert result.data["rebuild_status"] is None  # no Extension to ask
         assert adapter.currentModel is active_doc
 
     @pytest.mark.asyncio

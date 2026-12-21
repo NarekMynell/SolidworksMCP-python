@@ -947,8 +947,8 @@ async def register_file_management_tools(
         `list_open_documents`; for custom properties, `get_custom_properties`. Needs: an
         open document. Read-only. Returns: `model_info` with `title`, `path`, `type`,
         `configuration`, `is_dirty`, `feature_count`, `rebuild_status` (0 rebuilt, 1
-        needs a rebuild), and the file's `size_bytes`, `created` and `modified` (Unix
-        timestamps; null for a document never saved).
+        needs a rebuild, 2 only frozen features do), and the file's `size_bytes`,
+        `created` and `modified` (Unix timestamps; null for a document never saved).
         """
         require_capability(
             adapter, "get_model_info", "Active adapter does not support get_model_info"

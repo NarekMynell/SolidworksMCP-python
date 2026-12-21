@@ -15,7 +15,8 @@ These tests target specific bugs that were diagnosed and fixed on 2026-04-24:
 
 3. **Dead code in get_model_info** — it called ``GetRebuildStatus()`` and
    ``GetActiveConfiguration().GetName()`` which don't exist in the SW 2025
-   type library. Fixed by replacing with ``IsTessellationValid()`` and
+   type library. ``rebuild_status`` now reads
+   ``IModelDocExtension::NeedsRebuild2`` (0, 1 or 2), and the configuration
    the ``IConfiguration.Name`` property.
 
 Gating, the ``connected_adapter`` fixture and scratch-doc cleanup are
@@ -234,7 +235,8 @@ async def test_get_model_info_fields_populate(connected_adapter) -> None:
 
     Regression: previously failed with ``TypeError: 'str' object is not
     callable`` on ``GetTitle()`` (pywin32 method-vs-property bug) and
-    ``AttributeError: <unknown>.GetRebuildStatus`` (dead API call).
+    ``AttributeError: <unknown>.GetRebuildStatus`` (dead API call); the reply
+    names the rebuild state ``rebuild_status`` (``swModelRebuildStatus_e``).
     """
     test_assy = _test_assembly_path()
     if not test_assy or not os.path.exists(test_assy):
@@ -254,7 +256,7 @@ async def test_get_model_info_fields_populate(connected_adapter) -> None:
     assert isinstance(info["is_dirty"], bool)
     assert isinstance(info["feature_count"], int)
     assert info["feature_count"] >= 0
-    assert isinstance(info["needs_rebuild"], bool)
+    assert info["rebuild_status"] in (0, 1, 2)
 
 
 async def test_com_calls_stay_on_the_connect_thread(connected_adapter) -> None:

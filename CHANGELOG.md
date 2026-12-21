@@ -125,6 +125,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`get_model_info`'s `rebuild_status` was always null on SolidWorks.** It
+  asked `IModelDoc2` for `GetRebuildStatus`, which no SolidWorks type
+  library has; it now reads `IModelDocExtension::NeedsRebuild2`
+  (`swModelRebuildStatus_e`: 0 rebuilt, 1 a feature needs a rebuild, 2 only
+  frozen ones do). Its live test asked for a `needs_rebuild` field no
+  version returns; it checks `rebuild_status`.
+
 - **A plate turned any way and its mirror image share one key.** The
   canonical pose squared a plate's mirror image up by the source's edge
   turns, not its own (an edge at 30° is at 150° mirrored), so a straight
