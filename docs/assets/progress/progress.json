@@ -853,7 +853,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Cut the vent and drain holes hot-dip galvanizing needs in closed hollow members (RHS, SHS).",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "create_weld_beads",
@@ -989,7 +991,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Write a DXF of every distinct plate in the part for the laser or plasma table, with a plates.csv list.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "export_step",
@@ -1761,7 +1765,9 @@
     "level": "stable",
     "reason": "",
     "summary": "Rename features and group them into feature-tree folders, so a CAD specialist can find their way in the model.",
-    "checked_on": []
+    "checked_on": [
+     "2025 SP4.0"
+    ]
    },
    {
     "name": "set_flat_pattern",

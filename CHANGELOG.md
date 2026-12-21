@@ -135,7 +135,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   slotted or rounded plate that is a straight prism was skipped ("its outline
   ... times its thickness is not its volume") and one that isn't (a bevel, a
   countersink) got a wrong outline. The middle is now the edge's own point
-  (`IEdge::Evaluate2`), right on all eight (pitfall #58).
+  (`IEdge::Evaluate2`), right on all eight (pitfall #58). Live: the slotted
+  lug reads 5178.10 mm² and a plate with R15 corners and a slotted hole
+  17892.70 mm², as drawn and as SolidWorks gives their faces' areas.
 - **A base flange drawn from an open profile had no bend lines**
   (`export_web_model`, `export_flat_pattern`, `export_plate_dxfs`): it files
   its bend as a `SketchBend` (`BaseBend1`), which the blank reader didn't
@@ -185,7 +187,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wrote one file before). Each file's entry also gives `item`, `body`,
   `bodies`, `source`, `size_mm`, `outline_mm`, `holes`, `holes_mm`,
   `bends`, `layers` and `approx`; `area_mm2` is the file's own area. The
-  export moved to `adapters/solidworks/plate_dxfs.py`.
+  export moved to `adapters/solidworks/plate_dxfs.py`. Live on SolidWorks
+  2025 SP4 in a hidden instance (`docs/proofs/export-plate-dxfs.json`, 139
+  checks): a frame of SHS members with four base plates (one
+  `BP-1_t15_x4.dxf`, 60979.47 mm² as SolidWorks gives the face), a tilted
+  gusset, a slotted lug, a plate with R15 corners and a slotted hole, a flat
+  sheet-metal plate and a bent angle (its blank 120.712 x 100 with its 100 mm
+  90° R2 bend, as its cut list gives them; the two items both described
+  "Sheet" give `Sheet_` and `Sheet-2_`), exported again (the same bytes,
+  nothing removed) and without bend lines (only the angle's file changed);
+  a sheet-metal bracket part (the same bytes as `export_flat_pattern`'s
+  file); a plate made by `create_plates`, then with a hole not saved (the
+  file has it, the part stays modified); a plain plate part
+  (`Boss-Extrude1_t8_x1.dxf`); twins whose cut list was left behind (T-1, the
+  twin cut since and a plate made since, each its own file, the part's list
+  as it was, and the warning); a part never saved refused, an assembly the
+  wrong document. Every DXF read by ezdxf as R12 with a clean audit, nothing
+  but closed cuts on layer 0, the outline last, its numbers as drawn, as the
+  reply says and as `export_web_model`'s manifest has the plate; every open
+  document as it was after each of the 10 exports (the person's selection
+  too) and no SolidWorks window at any of 20 checkpoints. The frame's 9
+  plates took 0.77-0.80 s (the old export 2.0 s for its 4 files), a flat
+  plate part 0.04-0.06 s, the bracket 0.34 s. `export_flat_pattern` (122 checks),
+  `export_web_model`'s sheet metal (54) and `export_web_model` (51; the bus
+  stop still 11 plates in 56 pieces, 11 members in 43) pass again on the
+  changed reader.
 - **`export_flat_pattern` writes the DXF itself, from the blank
   `export_web_model` reads.** It ran SolidWorks' `ExportToDWG2`, which left
   the part modified, refused a component that isn't the active document,

@@ -187,6 +187,9 @@
   "create_trim_extend": [
    "2025 SP4.0"
   ],
+  "create_vent_holes": [
+   "2025 SP4.0"
+  ],
   "exit_sketch": [
    "2027 SP0.0",
    "2026 SP4.0",
@@ -196,6 +199,9 @@
    "2025 SP4.0"
   ],
   "export_glb": [
+   "2025 SP4.0"
+  ],
+  "export_plate_dxfs": [
    "2025 SP4.0"
   ],
   "export_step": [
@@ -294,6 +300,9 @@
   ],
   "set_equation": [
    "2027 SP0.0"
+  ],
+  "set_feature_folders": [
+   "2025 SP4.0"
   ],
   "set_flat_pattern": [
    "2025 SP4.0"

@@ -1,0 +1,2212 @@
+{
+  "checked_at": "2026-12-21T18:55:05.512968+00:00",
+  "solidworks": "33.4.0",
+  "commit": "b799770d",
+  "hidden": true,
+  "pauses_s": {
+    "SOLIDWORKS_MCP_COM_SETTLE_SECONDS": "0",
+    "SOLIDWORKS_MCP_DOC_SETTLE_SECONDS": "0"
+  },
+  "windows_on_screen_at_exports": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "measured": {
+    "frame": {
+      "cut_list": [
+        {
+          "item": "TUBE, SQUARE 80.00 X 80.00 X 5.00<1>",
+          "bodies": [
+            "Columns[1]",
+            "Columns[2]",
+            "Columns[3]",
+            "Columns[4]",
+            "Beams[2]"
+          ]
+        },
+        {
+          "item": "TUBE, SQUARE 80.00 X 80.00 X 5.00<2>",
+          "bodies": [
+            "Beams[1]"
+          ]
+        },
+        {
+          "item": "TUBE, SQUARE 80.00 X 80.00 X 5.00<3>",
+          "bodies": [
+            "Beams[3]"
+          ]
+        },
+        {
+          "item": "TUBE, SQUARE 80.00 X 80.00 X 5.00<4>",
+          "bodies": [
+            "Beams[4]"
+          ]
+        },
+        {
+          "item": "PL15 250x250<1>",
+          "bodies": [
+            "BP-1 Base plate",
+            "BP-2 Base plate",
+            "BP-3 Base plate",
+            "BP-4 Base plate"
+          ]
+        },
+        {
+          "item": "PL10 200x120<1>",
+          "bodies": [
+            "GP-1 Gusset"
+          ]
+        },
+        {
+          "item": "Cut-List-Item7",
+          "bodies": [
+            "Boss-Extrude6"
+          ]
+        },
+        {
+          "item": "Cut-List-Item8",
+          "bodies": [
+            "Boss-Extrude7"
+          ]
+        },
+        {
+          "item": "Sheet<1>",
+          "bodies": [
+            "Base-Flange1"
+          ]
+        },
+        {
+          "item": "Sheet<2>",
+          "bodies": [
+            "Base-Flange2"
+          ]
+        }
+      ],
+      "automatic_update": true
+    },
+    "selected_before_the_first_export": true,
+    "single_cut_list": [
+      {
+        "item": "Cut-List-Item1",
+        "bodies": [
+          "SP-1 Base plate"
+        ]
+      }
+    ],
+    "twins_cut_list_left_behind": {
+      "items": [
+        {
+          "item": "Cut-List-Item1",
+          "bodies": [
+            "T-1 Twin",
+            "T-2 middle hole"
+          ]
+        }
+      ],
+      "bodies_in_no_item": [
+        "Boss-Extrude3"
+      ],
+      "automatic_update": false
+    }
+  },
+  "exports": [
+    {
+      "name": "a_frame",
+      "arguments": {},
+      "seconds": 0.799,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 6 plate DXF(s), 9 plate(s) to cut",
+      "warning": null,
+      "changes": [],
+      "files": [
+        {
+          "mark": "BP-1",
+          "description": "PL15 250x250",
+          "thickness_mm": 15.0,
+          "quantity": 4,
+          "area_mm2": 60979.47,
+          "item": "PL15 250x250<1>",
+          "body": "BP-1 Base plate",
+          "bodies": [
+            "BP-1 Base plate",
+            "BP-2 Base plate",
+            "BP-3 Base plate",
+            "BP-4 Base plate"
+          ],
+          "source": "face",
+          "size_mm": [
+            250.0,
+            250.0
+          ],
+          "outline_mm": 1000.0,
+          "holes": 4,
+          "holes_mm": 276.46,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 60979.5,
+          "name": "BP-1_t15_x4.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 1000.0,
+            "hole_lengths_mm": [
+              69.115,
+              69.115,
+              69.115,
+              69.115
+            ],
+            "holes_mm": 276.46,
+            "area_mm2": 60979.469,
+            "size_mm": [
+              250.0,
+              250.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1291,
+            "holes": 4
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 4,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "GP-1",
+          "description": "PL10 200x120",
+          "thickness_mm": 10.0,
+          "quantity": 1,
+          "area_mm2": 21292.12,
+          "item": "PL10 200x120<1>",
+          "body": "GP-1 Gusset",
+          "bodies": [
+            "GP-1 Gusset"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            120.0
+          ],
+          "outline_mm": 606.491,
+          "holes": 2,
+          "holes_mm": 87.965,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 21292.1,
+          "name": "GP-1_t10_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 606.491,
+            "hole_lengths_mm": [
+              43.982,
+              43.982
+            ],
+            "holes_mm": 87.965,
+            "area_mm2": 21292.124,
+            "size_mm": [
+              200.0,
+              120.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1174,
+            "holes": 2
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 2,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Cut-List-Item7",
+          "thickness_mm": 6.0,
+          "quantity": 1,
+          "area_mm2": 5178.1,
+          "item": "Cut-List-Item7",
+          "body": "Boss-Extrude6",
+          "bodies": [
+            "Boss-Extrude6"
+          ],
+          "source": "face",
+          "size_mm": [
+            140.0,
+            40.0
+          ],
+          "outline_mm": 325.664,
+          "holes": 1,
+          "holes_mm": 31.416,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 5178.1,
+          "name": "Cut-List-Item7_t6_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 325.664,
+            "hole_lengths_mm": [
+              31.416
+            ],
+            "holes_mm": 31.416,
+            "area_mm2": 5178.097,
+            "size_mm": [
+              140.0,
+              40.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1133,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 1,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Cut-List-Item8",
+          "thickness_mm": 4.0,
+          "quantity": 1,
+          "area_mm2": 17892.7,
+          "item": "Cut-List-Item8",
+          "body": "Boss-Extrude7",
+          "bodies": [
+            "Boss-Extrude7"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            100.0
+          ],
+          "outline_mm": 574.248,
+          "holes": 1,
+          "holes_mm": 222.832,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 17892.7,
+          "name": "Cut-List-Item8_t4_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 574.248,
+            "hole_lengths_mm": [
+              222.832
+            ],
+            "holes_mm": 222.832,
+            "area_mm2": 17892.699,
+            "size_mm": [
+              200.0,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1621,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "POLYLINE on 0": 2
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Sheet",
+          "thickness_mm": 2.0,
+          "quantity": 1,
+          "area_mm2": 5921.46,
+          "item": "Sheet<1>",
+          "body": "Base-Flange1",
+          "bodies": [
+            "Base-Flange1"
+          ],
+          "source": "flat_pattern",
+          "size_mm": [
+            100.0,
+            60.0
+          ],
+          "outline_mm": 320.0,
+          "holes": 1,
+          "holes_mm": 31.416,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "name": "Sheet_t2_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 320.0,
+            "hole_lengths_mm": [
+              31.416
+            ],
+            "holes_mm": 31.416,
+            "area_mm2": 5921.46,
+            "size_mm": [
+              100.0,
+              60.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1115,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 1,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Sheet",
+          "thickness_mm": 2.0,
+          "quantity": 1,
+          "area_mm2": 12071.24,
+          "item": "Sheet<2>",
+          "body": "Base-Flange2",
+          "bodies": [
+            "Base-Flange2"
+          ],
+          "source": "flat_pattern",
+          "size_mm": [
+            120.712,
+            100.0
+          ],
+          "outline_mm": 441.425,
+          "holes": 0,
+          "holes_mm": 0,
+          "bends": [
+            {
+              "length": 100.0,
+              "angle": 90.0,
+              "radius": 2.0,
+              "direction": "down"
+            }
+          ],
+          "layers": [
+            "0",
+            "BEND_DOWN",
+            "BEND_NOTES"
+          ],
+          "approx": false,
+          "name": "Sheet-2_t2_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0",
+              "BEND_DOWN",
+              "BEND_NOTES"
+            ],
+            "outline_mm": 441.425,
+            "hole_lengths_mm": [],
+            "holes_mm": 0,
+            "area_mm2": 12071.239,
+            "size_mm": [
+              120.712,
+              100.0
+            ],
+            "bends": [
+              {
+                "layer": "BEND_DOWN",
+                "length": 100.0,
+                "direction": "down",
+                "angle": 90.0,
+                "radius": 2.0
+              }
+            ],
+            "notes": [
+              "DOWN 90° R2"
+            ],
+            "other": [],
+            "bytes": 1698,
+            "holes": 0
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "POLYLINE on 0": 1,
+              "LINE on BEND_DOWN": 1,
+              "TEXT on BEND_NOTES": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": null
+    },
+    {
+      "name": "a_frame_again",
+      "arguments": {},
+      "seconds": 0.77,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 6 plate DXF(s), 9 plate(s) to cut",
+      "warning": null,
+      "changes": [],
+      "files": [
+        {
+          "mark": "BP-1",
+          "description": "PL15 250x250",
+          "thickness_mm": 15.0,
+          "quantity": 4,
+          "area_mm2": 60979.47,
+          "item": "PL15 250x250<1>",
+          "body": "BP-1 Base plate",
+          "bodies": [
+            "BP-1 Base plate",
+            "BP-2 Base plate",
+            "BP-3 Base plate",
+            "BP-4 Base plate"
+          ],
+          "source": "face",
+          "size_mm": [
+            250.0,
+            250.0
+          ],
+          "outline_mm": 1000.0,
+          "holes": 4,
+          "holes_mm": 276.46,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 60979.5,
+          "name": "BP-1_t15_x4.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 1000.0,
+            "hole_lengths_mm": [
+              69.115,
+              69.115,
+              69.115,
+              69.115
+            ],
+            "holes_mm": 276.46,
+            "area_mm2": 60979.469,
+            "size_mm": [
+              250.0,
+              250.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1291,
+            "holes": 4
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 4,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "GP-1",
+          "description": "PL10 200x120",
+          "thickness_mm": 10.0,
+          "quantity": 1,
+          "area_mm2": 21292.12,
+          "item": "PL10 200x120<1>",
+          "body": "GP-1 Gusset",
+          "bodies": [
+            "GP-1 Gusset"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            120.0
+          ],
+          "outline_mm": 606.491,
+          "holes": 2,
+          "holes_mm": 87.965,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 21292.1,
+          "name": "GP-1_t10_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 606.491,
+            "hole_lengths_mm": [
+              43.982,
+              43.982
+            ],
+            "holes_mm": 87.965,
+            "area_mm2": 21292.124,
+            "size_mm": [
+              200.0,
+              120.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1174,
+            "holes": 2
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 2,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Cut-List-Item7",
+          "thickness_mm": 6.0,
+          "quantity": 1,
+          "area_mm2": 5178.1,
+          "item": "Cut-List-Item7",
+          "body": "Boss-Extrude6",
+          "bodies": [
+            "Boss-Extrude6"
+          ],
+          "source": "face",
+          "size_mm": [
+            140.0,
+            40.0
+          ],
+          "outline_mm": 325.664,
+          "holes": 1,
+          "holes_mm": 31.416,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 5178.1,
+          "name": "Cut-List-Item7_t6_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 325.664,
+            "hole_lengths_mm": [
+              31.416
+            ],
+            "holes_mm": 31.416,
+            "area_mm2": 5178.097,
+            "size_mm": [
+              140.0,
+              40.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1133,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 1,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Cut-List-Item8",
+          "thickness_mm": 4.0,
+          "quantity": 1,
+          "area_mm2": 17892.7,
+          "item": "Cut-List-Item8",
+          "body": "Boss-Extrude7",
+          "bodies": [
+            "Boss-Extrude7"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            100.0
+          ],
+          "outline_mm": 574.248,
+          "holes": 1,
+          "holes_mm": 222.832,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 17892.7,
+          "name": "Cut-List-Item8_t4_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 574.248,
+            "hole_lengths_mm": [
+              222.832
+            ],
+            "holes_mm": 222.832,
+            "area_mm2": 17892.699,
+            "size_mm": [
+              200.0,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1621,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "POLYLINE on 0": 2
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Sheet",
+          "thickness_mm": 2.0,
+          "quantity": 1,
+          "area_mm2": 5921.46,
+          "item": "Sheet<1>",
+          "body": "Base-Flange1",
+          "bodies": [
+            "Base-Flange1"
+          ],
+          "source": "flat_pattern",
+          "size_mm": [
+            100.0,
+            60.0
+          ],
+          "outline_mm": 320.0,
+          "holes": 1,
+          "holes_mm": 31.416,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "name": "Sheet_t2_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 320.0,
+            "hole_lengths_mm": [
+              31.416
+            ],
+            "holes_mm": 31.416,
+            "area_mm2": 5921.46,
+            "size_mm": [
+              100.0,
+              60.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1115,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 1,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Sheet",
+          "thickness_mm": 2.0,
+          "quantity": 1,
+          "area_mm2": 12071.24,
+          "item": "Sheet<2>",
+          "body": "Base-Flange2",
+          "bodies": [
+            "Base-Flange2"
+          ],
+          "source": "flat_pattern",
+          "size_mm": [
+            120.712,
+            100.0
+          ],
+          "outline_mm": 441.425,
+          "holes": 0,
+          "holes_mm": 0,
+          "bends": [
+            {
+              "length": 100.0,
+              "angle": 90.0,
+              "radius": 2.0,
+              "direction": "down"
+            }
+          ],
+          "layers": [
+            "0",
+            "BEND_DOWN",
+            "BEND_NOTES"
+          ],
+          "approx": false,
+          "name": "Sheet-2_t2_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0",
+              "BEND_DOWN",
+              "BEND_NOTES"
+            ],
+            "outline_mm": 441.425,
+            "hole_lengths_mm": [],
+            "holes_mm": 0,
+            "area_mm2": 12071.239,
+            "size_mm": [
+              120.712,
+              100.0
+            ],
+            "bends": [
+              {
+                "layer": "BEND_DOWN",
+                "length": 100.0,
+                "direction": "down",
+                "angle": 90.0,
+                "radius": 2.0
+              }
+            ],
+            "notes": [
+              "DOWN 90° R2"
+            ],
+            "other": [],
+            "bytes": 1698,
+            "holes": 0
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "POLYLINE on 0": 1,
+              "LINE on BEND_DOWN": 1,
+              "TEXT on BEND_NOTES": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": null
+    },
+    {
+      "name": "a_frame_no_bend_lines",
+      "arguments": {
+        "bend_lines": false
+      },
+      "seconds": 0.78,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 6 plate DXF(s), 9 plate(s) to cut",
+      "warning": null,
+      "changes": [],
+      "files": [
+        {
+          "mark": "BP-1",
+          "description": "PL15 250x250",
+          "thickness_mm": 15.0,
+          "quantity": 4,
+          "area_mm2": 60979.47,
+          "item": "PL15 250x250<1>",
+          "body": "BP-1 Base plate",
+          "bodies": [
+            "BP-1 Base plate",
+            "BP-2 Base plate",
+            "BP-3 Base plate",
+            "BP-4 Base plate"
+          ],
+          "source": "face",
+          "size_mm": [
+            250.0,
+            250.0
+          ],
+          "outline_mm": 1000.0,
+          "holes": 4,
+          "holes_mm": 276.46,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 60979.5,
+          "name": "BP-1_t15_x4.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 1000.0,
+            "hole_lengths_mm": [
+              69.115,
+              69.115,
+              69.115,
+              69.115
+            ],
+            "holes_mm": 276.46,
+            "area_mm2": 60979.469,
+            "size_mm": [
+              250.0,
+              250.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1291,
+            "holes": 4
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 4,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "GP-1",
+          "description": "PL10 200x120",
+          "thickness_mm": 10.0,
+          "quantity": 1,
+          "area_mm2": 21292.12,
+          "item": "PL10 200x120<1>",
+          "body": "GP-1 Gusset",
+          "bodies": [
+            "GP-1 Gusset"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            120.0
+          ],
+          "outline_mm": 606.491,
+          "holes": 2,
+          "holes_mm": 87.965,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 21292.1,
+          "name": "GP-1_t10_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 606.491,
+            "hole_lengths_mm": [
+              43.982,
+              43.982
+            ],
+            "holes_mm": 87.965,
+            "area_mm2": 21292.124,
+            "size_mm": [
+              200.0,
+              120.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1174,
+            "holes": 2
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 2,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Cut-List-Item7",
+          "thickness_mm": 6.0,
+          "quantity": 1,
+          "area_mm2": 5178.1,
+          "item": "Cut-List-Item7",
+          "body": "Boss-Extrude6",
+          "bodies": [
+            "Boss-Extrude6"
+          ],
+          "source": "face",
+          "size_mm": [
+            140.0,
+            40.0
+          ],
+          "outline_mm": 325.664,
+          "holes": 1,
+          "holes_mm": 31.416,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 5178.1,
+          "name": "Cut-List-Item7_t6_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 325.664,
+            "hole_lengths_mm": [
+              31.416
+            ],
+            "holes_mm": 31.416,
+            "area_mm2": 5178.097,
+            "size_mm": [
+              140.0,
+              40.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1133,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 1,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Cut-List-Item8",
+          "thickness_mm": 4.0,
+          "quantity": 1,
+          "area_mm2": 17892.7,
+          "item": "Cut-List-Item8",
+          "body": "Boss-Extrude7",
+          "bodies": [
+            "Boss-Extrude7"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            100.0
+          ],
+          "outline_mm": 574.248,
+          "holes": 1,
+          "holes_mm": 222.832,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 17892.7,
+          "name": "Cut-List-Item8_t4_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 574.248,
+            "hole_lengths_mm": [
+              222.832
+            ],
+            "holes_mm": 222.832,
+            "area_mm2": 17892.699,
+            "size_mm": [
+              200.0,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1621,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "POLYLINE on 0": 2
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Sheet",
+          "thickness_mm": 2.0,
+          "quantity": 1,
+          "area_mm2": 5921.46,
+          "item": "Sheet<1>",
+          "body": "Base-Flange1",
+          "bodies": [
+            "Base-Flange1"
+          ],
+          "source": "flat_pattern",
+          "size_mm": [
+            100.0,
+            60.0
+          ],
+          "outline_mm": 320.0,
+          "holes": 1,
+          "holes_mm": 31.416,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "name": "Sheet_t2_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 320.0,
+            "hole_lengths_mm": [
+              31.416
+            ],
+            "holes_mm": 31.416,
+            "area_mm2": 5921.46,
+            "size_mm": [
+              100.0,
+              60.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1115,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 1,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Sheet",
+          "thickness_mm": 2.0,
+          "quantity": 1,
+          "area_mm2": 12071.24,
+          "item": "Sheet<2>",
+          "body": "Base-Flange2",
+          "bodies": [
+            "Base-Flange2"
+          ],
+          "source": "flat_pattern",
+          "size_mm": [
+            120.712,
+            100.0
+          ],
+          "outline_mm": 441.425,
+          "holes": 0,
+          "holes_mm": 0,
+          "bends": [
+            {
+              "length": 100.0,
+              "angle": 90.0,
+              "radius": 2.0,
+              "direction": "down"
+            }
+          ],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "name": "Sheet-2_t2_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 441.425,
+            "hole_lengths_mm": [],
+            "holes_mm": 0,
+            "area_mm2": 12071.239,
+            "size_mm": [
+              120.712,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1096,
+            "holes": 0
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "POLYLINE on 0": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": null
+    },
+    {
+      "name": "b_bracket",
+      "arguments": {},
+      "seconds": 0.344,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 1 plate DXF(s), 1 plate(s) to cut",
+      "warning": null,
+      "changes": [],
+      "files": [
+        {
+          "mark": "",
+          "description": "Sheet",
+          "thickness_mm": 2.0,
+          "quantity": 1,
+          "area_mm2": 7714.16,
+          "item": "Sheet<1>",
+          "body": "Cut-Extrude1",
+          "bodies": [
+            "Cut-Extrude1"
+          ],
+          "source": "flat_pattern",
+          "size_mm": [
+            100.0,
+            78.712
+          ],
+          "outline_mm": 357.425,
+          "holes": 2,
+          "holes_mm": 62.832,
+          "bends": [
+            {
+              "length": 100.0,
+              "angle": 90.0,
+              "radius": 2.0,
+              "direction": "down"
+            }
+          ],
+          "layers": [
+            "0",
+            "BEND_DOWN",
+            "BEND_NOTES"
+          ],
+          "approx": false,
+          "name": "Sheet_t2_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0",
+              "BEND_DOWN",
+              "BEND_NOTES"
+            ],
+            "outline_mm": 357.425,
+            "hole_lengths_mm": [
+              31.416,
+              31.416
+            ],
+            "holes_mm": 62.832,
+            "area_mm2": 7714.159,
+            "size_mm": [
+              100.0,
+              78.712
+            ],
+            "bends": [
+              {
+                "layer": "BEND_DOWN",
+                "length": 100.0,
+                "direction": "down",
+                "angle": 90.0,
+                "radius": 2.0
+              }
+            ],
+            "notes": [
+              "DOWN 90° R2"
+            ],
+            "other": [],
+            "bytes": 1804,
+            "holes": 2
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 2,
+              "POLYLINE on 0": 1,
+              "LINE on BEND_DOWN": 1,
+              "TEXT on BEND_NOTES": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": null
+    },
+    {
+      "name": "c_single",
+      "arguments": {},
+      "seconds": 0.054,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 1 plate DXF(s), 1 plate(s) to cut",
+      "warning": null,
+      "changes": [],
+      "files": [
+        {
+          "mark": "SP-1",
+          "description": "PL20 300x300",
+          "thickness_mm": 20.0,
+          "quantity": 1,
+          "area_mm2": 89491.06,
+          "item": "Cut-List-Item1",
+          "body": "SP-1 Base plate",
+          "bodies": [
+            "SP-1 Base plate"
+          ],
+          "source": "face",
+          "size_mm": [
+            300.0,
+            300.0
+          ],
+          "outline_mm": 1200.0,
+          "holes": 2,
+          "holes_mm": 113.097,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 89491.1,
+          "name": "SP-1_t20_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 1200.0,
+            "hole_lengths_mm": [
+              56.549,
+              56.549
+            ],
+            "holes_mm": 113.097,
+            "area_mm2": 89491.062,
+            "size_mm": [
+              300.0,
+              300.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1175,
+            "holes": 2
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 2,
+              "POLYLINE on 0": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": null
+    },
+    {
+      "name": "c_single_unsaved_hole",
+      "arguments": {},
+      "seconds": 0.055,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 1 plate DXF(s), 1 plate(s) to cut",
+      "warning": null,
+      "changes": [],
+      "files": [
+        {
+          "mark": "SP-1",
+          "description": "PL20 300x300",
+          "thickness_mm": 20.0,
+          "quantity": 1,
+          "area_mm2": 89236.59,
+          "item": "PL20 300x300<1>",
+          "body": "SP-1 third hole",
+          "bodies": [
+            "SP-1 third hole"
+          ],
+          "source": "face",
+          "size_mm": [
+            300.0,
+            300.0
+          ],
+          "outline_mm": 1200.0,
+          "holes": 3,
+          "holes_mm": 169.646,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 89236.6,
+          "name": "SP-1_t20_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 1200.0,
+            "hole_lengths_mm": [
+              56.549,
+              56.549,
+              56.549
+            ],
+            "holes_mm": 169.646,
+            "area_mm2": 89236.593,
+            "size_mm": [
+              300.0,
+              300.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1232,
+            "holes": 3
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 3,
+              "POLYLINE on 0": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": null
+    },
+    {
+      "name": "d_plain",
+      "arguments": {},
+      "seconds": 0.044,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 1 plate DXF(s), 1 plate(s) to cut",
+      "warning": null,
+      "changes": [],
+      "files": [
+        {
+          "mark": "",
+          "description": "Boss-Extrude1",
+          "thickness_mm": 8.0,
+          "quantity": 1,
+          "area_mm2": 14745.53,
+          "item": "Boss-Extrude1",
+          "body": "Boss-Extrude1",
+          "bodies": [
+            "Boss-Extrude1"
+          ],
+          "source": "face",
+          "size_mm": [
+            150.0,
+            100.0
+          ],
+          "outline_mm": 500.0,
+          "holes": 1,
+          "holes_mm": 56.549,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 14745.5,
+          "name": "Boss-Extrude1_t8_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 500.0,
+            "hole_lengths_mm": [
+              56.549
+            ],
+            "holes_mm": 56.549,
+            "area_mm2": 14745.531,
+            "size_mm": [
+              150.0,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1118,
+            "holes": 1
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 1,
+              "POLYLINE on 0": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": {
+        "why": "the part has no cut list",
+        "bodies": [
+          "Boss-Extrude1"
+        ],
+        "items": []
+      }
+    },
+    {
+      "name": "e_twins_cut_list_left_behind",
+      "arguments": {},
+      "seconds": 0.109,
+      "status": "success",
+      "error_type": null,
+      "message": "Wrote 3 plate DXF(s), 3 plate(s) to cut",
+      "warning": "the cut list isn't up to date (3 body(ies) in no item or in one whose bodies now differ): they were grouped by their shape; get_cut_list updates the list",
+      "changes": [],
+      "files": [
+        {
+          "mark": "T-1",
+          "description": "PL10 200x100",
+          "thickness_mm": 10.0,
+          "quantity": 1,
+          "area_mm2": 19692.12,
+          "item": "Cut-List-Item1",
+          "body": "T-1 Twin",
+          "bodies": [
+            "T-1 Twin"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            100.0
+          ],
+          "outline_mm": 600.0,
+          "holes": 2,
+          "holes_mm": 87.965,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 19692.1,
+          "name": "T-1_t10_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 600.0,
+            "hole_lengths_mm": [
+              43.982,
+              43.982
+            ],
+            "holes_mm": 87.965,
+            "area_mm2": 19692.124,
+            "size_mm": [
+              200.0,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1174,
+            "holes": 2
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 2,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "T-2 middle hole",
+          "thickness_mm": 10.0,
+          "quantity": 1,
+          "area_mm2": 19377.96,
+          "item": "T-2 middle hole",
+          "body": "T-2 middle hole",
+          "bodies": [
+            "T-2 middle hole"
+          ],
+          "source": "face",
+          "size_mm": [
+            200.0,
+            100.0
+          ],
+          "outline_mm": 600.0,
+          "holes": 3,
+          "holes_mm": 150.796,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 19378.0,
+          "name": "T-2_middle_hole_t10_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 600.0,
+            "hole_lengths_mm": [
+              43.982,
+              43.982,
+              62.832
+            ],
+            "holes_mm": 150.796,
+            "area_mm2": 19377.965,
+            "size_mm": [
+              200.0,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1231,
+            "holes": 3
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "CIRCLE on 0": 3,
+              "POLYLINE on 0": 1
+            }
+          }
+        },
+        {
+          "mark": "",
+          "description": "Boss-Extrude3",
+          "thickness_mm": 5.0,
+          "quantity": 1,
+          "area_mm2": 12000.0,
+          "item": "Boss-Extrude3",
+          "body": "Boss-Extrude3",
+          "bodies": [
+            "Boss-Extrude3"
+          ],
+          "source": "face",
+          "size_mm": [
+            120.0,
+            100.0
+          ],
+          "outline_mm": 440.0,
+          "holes": 0,
+          "holes_mm": 0,
+          "bends": [],
+          "layers": [
+            "0"
+          ],
+          "approx": false,
+          "face_area_mm2": 12000.0,
+          "name": "Boss-Extrude3_t5_x1.dxf",
+          "dxf": {
+            "version": "AC1009",
+            "audit": {
+              "errors": 0,
+              "fixes": 0
+            },
+            "layers": [
+              "0"
+            ],
+            "outline_mm": 440.0,
+            "hole_lengths_mm": [],
+            "holes_mm": 0,
+            "area_mm2": 12000.0,
+            "size_mm": [
+              120.0,
+              100.0
+            ],
+            "bends": [],
+            "notes": [],
+            "other": [],
+            "bytes": 1063,
+            "holes": 0
+          },
+          "raw": {
+            "version": "AC1009",
+            "insunits": null,
+            "entities": {
+              "POLYLINE on 0": 1
+            }
+          }
+        }
+      ],
+      "skipped": [],
+      "removed": [],
+      "grouped_by_shape": {
+        "why": "the cut list isn't up to date",
+        "bodies": [
+          "T-1 Twin",
+          "T-2 middle hole",
+          "Boss-Extrude3"
+        ],
+        "items": [
+          "Cut-List-Item1"
+        ]
+      }
+    },
+    {
+      "name": "f_never_saved",
+      "arguments": {},
+      "seconds": 0.013,
+      "status": "error",
+      "error_type": "invalid_input",
+      "message": "Failed to export the plates: Error in export_plate_dxfs: The part has never been saved; save it with save_file, then export its plates.",
+      "warning": null,
+      "changes": [],
+      "files": [],
+      "skipped": null,
+      "removed": [],
+      "grouped_by_shape": null
+    },
+    {
+      "name": "f_assembly",
+      "arguments": {},
+      "seconds": 0.001,
+      "status": "error",
+      "error_type": "wrong_document_type",
+      "message": "Failed to export the plates: export_plate_dxfs needs an open part (structural members live in a weldment part; create_part makes one)",
+      "warning": null,
+      "changes": [],
+      "files": [],
+      "skipped": null,
+      "removed": [],
+      "grouped_by_shape": null
+    }
+  ],
+  "seconds": {
+    "fastest": 0.044,
+    "slowest": 0.799,
+    "count": 8
+  },
+  "state_after": {
+    "documents": {
+      "pd_frame.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1994\\test_plate_dxfs_in_a_hidden_so0\\models\\pd_frame.SLDPRT",
+        "modified": false,
+        "update_stamp": 265,
+        "configuration": "Default<As Machined>",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern16",
+            true
+          ],
+          [
+            "Flat-Pattern17",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "BP-1 Base plate",
+            914692.037
+          ],
+          [
+            "BP-2 Base plate",
+            914692.037
+          ],
+          [
+            "BP-3 Base plate",
+            914692.037
+          ],
+          [
+            "BP-4 Base plate",
+            914692.037
+          ],
+          [
+            "Base-Flange1",
+            11842.92
+          ],
+          [
+            "Base-Flange2",
+            24142.478
+          ],
+          [
+            "Beams[1]",
+            5857327.352
+          ],
+          [
+            "Beams[2]",
+            4306858.347
+          ],
+          [
+            "Beams[3]",
+            5742477.796
+          ],
+          [
+            "Beams[4]",
+            4192008.791
+          ],
+          [
+            "Boss-Extrude6",
+            31068.583
+          ],
+          [
+            "Boss-Extrude7",
+            71570.796
+          ],
+          [
+            "Columns[1]",
+            4306858.347
+          ],
+          [
+            "Columns[2]",
+            4306858.347
+          ],
+          [
+            "Columns[3]",
+            4306858.347
+          ],
+          [
+            "Columns[4]",
+            4306858.347
+          ],
+          [
+            "GP-1 Gusset",
+            212921.239
+          ]
+        ]
+      },
+      "pd_bracket.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1994\\test_plate_dxfs_in_a_hidden_so0\\models\\pd_bracket.SLDPRT",
+        "modified": false,
+        "update_stamp": 173,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [
+          [
+            "Flat-Pattern1",
+            true
+          ]
+        ],
+        "bodies": [
+          [
+            "Cut-Extrude1",
+            15428.319
+          ]
+        ]
+      },
+      "pd_single.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1994\\test_plate_dxfs_in_a_hidden_so0\\models\\pd_single.SLDPRT",
+        "modified": true,
+        "update_stamp": 106,
+        "configuration": "Default<As Machined>",
+        "visible": false,
+        "flat_patterns": [],
+        "bodies": [
+          [
+            "SP-1 third hole",
+            1784731.86
+          ]
+        ]
+      },
+      "pd_plain.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1994\\test_plate_dxfs_in_a_hidden_so0\\models\\pd_plain.SLDPRT",
+        "modified": false,
+        "update_stamp": 106,
+        "configuration": "Default",
+        "visible": false,
+        "flat_patterns": [],
+        "bodies": [
+          [
+            "Boss-Extrude1",
+            117964.248
+          ]
+        ]
+      },
+      "pd_twins.SLDPRT": {
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1994\\test_plate_dxfs_in_a_hidden_so0\\models\\pd_twins.SLDPRT",
+        "modified": false,
+        "update_stamp": 116,
+        "configuration": "Default<As Machined>",
+        "visible": false,
+        "flat_patterns": [],
+        "bodies": [
+          [
+            "Boss-Extrude3",
+            60000.0
+          ],
+          [
+            "T-1 Twin",
+            196921.239
+          ],
+          [
+            "T-2 middle hole",
+            193779.647
+          ]
+        ]
+      },
+      "Part7": {
+        "path": "",
+        "modified": true,
+        "update_stamp": 104,
+        "configuration": "Default<As Machined>",
+        "visible": false,
+        "flat_patterns": [],
+        "bodies": [
+          [
+            "U-1 Plate",
+            64000.0
+          ]
+        ]
+      },
+      "Assem1": {
+        "path": "",
+        "modified": true,
+        "update_stamp": 103,
+        "configuration": "Default",
+        "visible": false
+      }
+    },
+    "active": "Assem1",
+    "parts_open_visibly": true,
+    "copies_in_temp": [],
+    "selection": []
+  },
+  "checks": {
+    "a_frame: every open document as it was (the active one, its selection), no copy left": true,
+    "a: succeeded, writing ['BP-1_t15_x4.dxf', 'Cut-List-Item7_t6_x1.dxf', 'Cut-List-Item8_t4_x1.dxf', 'GP-1_t10_x1.dxf', 'Sheet-2_t2_x1.dxf', 'Sheet_t2_x1.dxf']": true,
+    "a, BP-1_t15_x4.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a, BP-1_t15_x4.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a, BP-1_t15_x4.dxf: layers ['0']": true,
+    "a, BP-1_t15_x4.dxf: a note per bend line": true,
+    "a, BP-1_t15_x4.dxf: the reply's numbers are the file's": true,
+    "a, BP-1_t15_x4.dxf: BP-1 as drawn, [250.0, 250.0] mm, 4 hole(s), 15.0 mm thick, 4 to cut": true,
+    "a, GP-1_t10_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a, GP-1_t10_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a, GP-1_t10_x1.dxf: layers ['0']": true,
+    "a, GP-1_t10_x1.dxf: a note per bend line": true,
+    "a, GP-1_t10_x1.dxf: the reply's numbers are the file's": true,
+    "a, GP-1_t10_x1.dxf: GP-1 as drawn, [200.0, 120.0] mm, 2 hole(s), 10.0 mm thick, 1 to cut": true,
+    "a, Cut-List-Item7_t6_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a, Cut-List-Item7_t6_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a, Cut-List-Item7_t6_x1.dxf: layers ['0']": true,
+    "a, Cut-List-Item7_t6_x1.dxf: a note per bend line": true,
+    "a, Cut-List-Item7_t6_x1.dxf: the reply's numbers are the file's": true,
+    "a, Cut-List-Item7_t6_x1.dxf: lug as drawn, [140.0, 40.0] mm, 1 hole(s), 6.0 mm thick, 1 to cut": true,
+    "a, Cut-List-Item8_t4_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a, Cut-List-Item8_t4_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a, Cut-List-Item8_t4_x1.dxf: layers ['0']": true,
+    "a, Cut-List-Item8_t4_x1.dxf: a note per bend line": true,
+    "a, Cut-List-Item8_t4_x1.dxf: the reply's numbers are the file's": true,
+    "a, Cut-List-Item8_t4_x1.dxf: rounded as drawn, [200.0, 100.0] mm, 1 hole(s), 4.0 mm thick, 1 to cut": true,
+    "a, Sheet_t2_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a, Sheet_t2_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a, Sheet_t2_x1.dxf: layers ['0']": true,
+    "a, Sheet_t2_x1.dxf: a note per bend line": true,
+    "a, Sheet_t2_x1.dxf: the reply's numbers are the file's": true,
+    "a, Sheet_t2_x1.dxf: sheet as drawn, [100.0, 60.0] mm, 1 hole(s), 2.0 mm thick, 1 to cut": true,
+    "a, Sheet-2_t2_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "a, Sheet-2_t2_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "a, Sheet-2_t2_x1.dxf: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "a, Sheet-2_t2_x1.dxf: a note per bend line": true,
+    "a, Sheet-2_t2_x1.dxf: the reply's numbers are the file's": true,
+    "a: the lug's file is named by its cut-list item": true,
+    "a: the two sheet-metal items, both described Sheet, get Sheet_ and Sheet-2_": true,
+    "a, angle: one bend, 100 mm, 90°, R2, from its flat pattern": true,
+    "a, angle: outline 441.425 mm, the cut list's 441.42": true,
+    "a, angle: 0 holes, 0.000 mm, the cut list's 0 and 0": true,
+    "a, angle: area 12071.239 mm², the cut list's 12071.24": true,
+    "a, angle: 1 bend line(s), the cut list's 1": true,
+    "a, angle: box [120.712, 100.0], the cut list's [120.71, 100.0]": true,
+    "a, angle: thickness 2.0, the cut list's 2": true,
+    "a, angle: the manifest's outline, vertex by vertex": true,
+    "a, angle: the manifest's holes": true,
+    "a, angle: the manifest's bends [{'length': 100.0, 'angle': 90.0, 'radius': 2.0}]": true,
+    "a, BP-1_t15_x4.dxf: the manifest's outline, vertex by vertex": true,
+    "a, BP-1_t15_x4.dxf: the manifest's holes": true,
+    "a, BP-1_t15_x4.dxf: the manifest's bends []": true,
+    "a, BP-1_t15_x4.dxf: area 60979.47 mm², SolidWorks' face 60979.47": true,
+    "a, GP-1_t10_x1.dxf: the manifest's outline, vertex by vertex": true,
+    "a, GP-1_t10_x1.dxf: the manifest's holes": true,
+    "a, GP-1_t10_x1.dxf: the manifest's bends []": true,
+    "a, GP-1_t10_x1.dxf: area 21292.12 mm², SolidWorks' face 21292.12": true,
+    "a, Cut-List-Item7_t6_x1.dxf: the manifest's outline, vertex by vertex": true,
+    "a, Cut-List-Item7_t6_x1.dxf: the manifest's holes": true,
+    "a, Cut-List-Item7_t6_x1.dxf: the manifest's bends []": true,
+    "a, Cut-List-Item7_t6_x1.dxf: area 5178.10 mm², SolidWorks' face 5178.10": true,
+    "a, Cut-List-Item8_t4_x1.dxf: the manifest's outline, vertex by vertex": true,
+    "a, Cut-List-Item8_t4_x1.dxf: the manifest's holes": true,
+    "a, Cut-List-Item8_t4_x1.dxf: the manifest's bends []": true,
+    "a, Cut-List-Item8_t4_x1.dxf: area 17892.70 mm², SolidWorks' face 17892.70": true,
+    "a, Sheet_t2_x1.dxf: the manifest's outline, vertex by vertex": true,
+    "a, Sheet_t2_x1.dxf: the manifest's holes": true,
+    "a, Sheet_t2_x1.dxf: the manifest's bends []": true,
+    "a, sheet: outline 320.000 mm, the cut list's 320": true,
+    "a, sheet: 1 holes, 31.416 mm, the cut list's 1 and 31.42": true,
+    "a, sheet: area 5921.460 mm², the cut list's 5921.46": true,
+    "a, sheet: 0 bend line(s), the cut list's 0": true,
+    "a, sheet: box [100.0, 60.0], the cut list's [100.0, 60.0]": true,
+    "a, sheet: thickness 2.0, the cut list's 2": true,
+    "a: no file left to remove, the members not exported": true,
+    "a: plates.csv lists every file with its mark, thickness and quantity": true,
+    "a_frame_again: every open document as it was (the active one, its selection), no copy left": true,
+    "a, again: the same files, the same bytes, nothing removed": true,
+    "a_frame_no_bend_lines: every open document as it was (the active one, its selection), no copy left": true,
+    "a, no bend lines: only layer 0 in every file, the cuts the same": true,
+    "b_bracket: every open document as it was (the active one, its selection), no copy left": true,
+    "b: one file, the bracket's blank with its bend": true,
+    "b, Sheet_t2_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "b, Sheet_t2_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "b, Sheet_t2_x1.dxf: layers ['0', 'BEND_DOWN', 'BEND_NOTES']": true,
+    "b, Sheet_t2_x1.dxf: a note per bend line": true,
+    "b, Sheet_t2_x1.dxf: the reply's numbers are the file's": true,
+    "b, Sheet_t2_x1.dxf: outline 357.425 mm, the cut list's 357.42": true,
+    "b, Sheet_t2_x1.dxf: 2 holes, 62.832 mm, the cut list's 2 and 62.83": true,
+    "b, Sheet_t2_x1.dxf: area 7714.159 mm², the cut list's 7714.16": true,
+    "b, Sheet_t2_x1.dxf: 1 bend line(s), the cut list's 1": true,
+    "b, Sheet_t2_x1.dxf: box [100.0, 78.712], the cut list's [100.0, 78.71]": true,
+    "b, Sheet_t2_x1.dxf: thickness 2.0, the cut list's 2": true,
+    "b: the same bytes as export_flat_pattern's file": true,
+    "c_single: every open document as it was (the active one, its selection), no copy left": true,
+    "c: succeeded, writing ['SP-1_t20_x1.dxf']": true,
+    "c, SP-1_t20_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "c, SP-1_t20_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "c, SP-1_t20_x1.dxf: layers ['0']": true,
+    "c, SP-1_t20_x1.dxf: a note per bend line": true,
+    "c, SP-1_t20_x1.dxf: the reply's numbers are the file's": true,
+    "c, SP-1_t20_x1.dxf: SP-1 as drawn, [300.0, 300.0] mm, 2 hole(s), 20.0 mm thick, 1 to cut": true,
+    "c_single_unsaved_hole: every open document as it was (the active one, its selection), no copy left": true,
+    "c, unsaved: the file has the third hole, the part still modified": true,
+    "d_plain: every open document as it was (the active one, its selection), no copy left": true,
+    "d: succeeded, writing ['Boss-Extrude1_t8_x1.dxf']": true,
+    "d, Boss-Extrude1_t8_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "d, Boss-Extrude1_t8_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "d, Boss-Extrude1_t8_x1.dxf: layers ['0']": true,
+    "d, Boss-Extrude1_t8_x1.dxf: a note per bend line": true,
+    "d, Boss-Extrude1_t8_x1.dxf: the reply's numbers are the file's": true,
+    "d, Boss-Extrude1_t8_x1.dxf: plain as drawn, [150.0, 100.0] mm, 1 hole(s), 8.0 mm thick, 1 to cut": true,
+    "e_twins_cut_list_left_behind: every open document as it was (the active one, its selection), no copy left": true,
+    "e: succeeded, writing ['Boss-Extrude3_t5_x1.dxf', 'T-1_t10_x1.dxf', 'T-2_middle_hole_t10_x1.dxf']": true,
+    "e, T-1_t10_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "e, T-1_t10_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "e, T-1_t10_x1.dxf: layers ['0']": true,
+    "e, T-1_t10_x1.dxf: a note per bend line": true,
+    "e, T-1_t10_x1.dxf: the reply's numbers are the file's": true,
+    "e, T-1_t10_x1.dxf: T-1 as drawn, [200.0, 100.0] mm, 2 hole(s), 10.0 mm thick, 1 to cut": true,
+    "e, T-2_middle_hole_t10_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "e, T-2_middle_hole_t10_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "e, T-2_middle_hole_t10_x1.dxf: layers ['0']": true,
+    "e, T-2_middle_hole_t10_x1.dxf: a note per bend line": true,
+    "e, T-2_middle_hole_t10_x1.dxf: the reply's numbers are the file's": true,
+    "e, T-2_middle_hole_t10_x1.dxf: T-2 as drawn, [200.0, 100.0] mm, 3 hole(s), 10.0 mm thick, 1 to cut": true,
+    "e, Boss-Extrude3_t5_x1.dxf: ezdxf reads it as R12, its audit finds nothing to fix": true,
+    "e, Boss-Extrude3_t5_x1.dxf: nothing but closed cuts on layer 0, the outline cut last": true,
+    "e, Boss-Extrude3_t5_x1.dxf: layers ['0']": true,
+    "e, Boss-Extrude3_t5_x1.dxf: a note per bend line": true,
+    "e, Boss-Extrude3_t5_x1.dxf: the reply's numbers are the file's": true,
+    "e, Boss-Extrude3_t5_x1.dxf: added as drawn, [120.0, 100.0] mm, 0 hole(s), 5.0 mm thick, 1 to cut": true,
+    "e: the twin cut since, and the plate added, are named by their bodies": true,
+    "e: the reply says the cut list isn't up to date, the part's list left as it was": true,
+    "f_never_saved: every open document as it was (the active one, its selection), no copy left": true,
+    "f: a part never saved is refused, nothing written": true,
+    "f_assembly: every open document as it was (the active one, its selection), no copy left": true,
+    "f: an assembly is the wrong document": true,
+    "SolidWorks hidden: no window on screen at any export": true
+  },
+  "passed": true
+}

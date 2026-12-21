@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-12-21T17:35:59.168435+00:00",
+  "checked_at": "2026-12-21T18:59:44.903312+00:00",
   "solidworks": "33.4.0",
-  "commit": "a5281f5a",
+  "commit": "b799770d",
   "hidden": true,
   "pauses_s": {
     "SOLIDWORKS_MCP_COM_SETTLE_SECONDS": "0",
@@ -116,10 +116,10 @@
     {
       "name": "a_bracket",
       "arguments": {},
-      "seconds": 0.415,
+      "seconds": 0.312,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket.dxf",
+      "message": "Exported the blank of Cut-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket.dxf",
       "reply": {
         "size_bytes": 1804,
         "body": "Cut-Extrude1",
@@ -193,10 +193,10 @@
       "arguments": {
         "bend_lines": false
       },
-      "seconds": 0.385,
+      "seconds": 0.326,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_laser.dxf",
+      "message": "Exported the blank of Cut-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_laser.dxf",
       "reply": {
         "size_bytes": 1203,
         "body": "Cut-Extrude1",
@@ -254,10 +254,10 @@
     {
       "name": "a_bracket_flattened",
       "arguments": {},
-      "seconds": 0.383,
+      "seconds": 0.341,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Flat-Pattern to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_flattened.dxf",
+      "message": "Exported the blank of Flat-Pattern to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_flattened.dxf",
       "reply": {
         "size_bytes": 1804,
         "body": "Flat-Pattern",
@@ -329,10 +329,10 @@
     {
       "name": "a_bracket_unsaved_hole",
       "arguments": {},
-      "seconds": 0.377,
+      "seconds": 0.347,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_unsaved_hole.dxf",
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\a_bracket_unsaved_hole.dxf",
       "reply": {
         "size_bytes": 1859,
         "body": "Cut-Extrude2",
@@ -405,10 +405,10 @@
     {
       "name": "b_channel_never_saved",
       "arguments": {},
-      "seconds": 0.509,
+      "seconds": 0.424,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\b_channel_never_saved.dxf",
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\b_channel_never_saved.dxf",
       "reply": {
         "size_bytes": 2444,
         "body": "Cut-Extrude2",
@@ -495,10 +495,10 @@
     {
       "name": "b_channel",
       "arguments": {},
-      "seconds": 0.45,
+      "seconds": 0.44,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\b_channel.dxf",
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\b_channel.dxf",
       "reply": {
         "size_bytes": 2444,
         "body": "Cut-Extrude2",
@@ -585,7 +585,7 @@
     {
       "name": "c_two_bodies_unnamed",
       "arguments": {},
-      "seconds": 0.027,
+      "seconds": 0.017,
       "status": "error",
       "error_type": "invalid_input",
       "message": "Failed to export the flat pattern: Error in export_flat_pattern: fp_two_bodies.SLDPRT has 2 solid bodies (Edge-Flange1, Edge-Flange2): name one with body. Each blank is a file of its own.",
@@ -597,10 +597,10 @@
       "arguments": {
         "body": "Edge-Flange1"
       },
-      "seconds": 0.553,
+      "seconds": 0.341,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Edge-Flange1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\c_body_1.dxf",
+      "message": "Exported the blank of Edge-Flange1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\c_body_1.dxf",
       "reply": {
         "size_bytes": 1686,
         "body": "Edge-Flange1",
@@ -671,10 +671,10 @@
       "arguments": {
         "body": "Edge-Flange2"
       },
-      "seconds": 0.72,
+      "seconds": 0.335,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Edge-Flange2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\c_body_2.dxf",
+      "message": "Exported the blank of Edge-Flange2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\c_body_2.dxf",
       "reply": {
         "size_bytes": 1688,
         "body": "Edge-Flange2",
@@ -743,10 +743,10 @@
     {
       "name": "d_plate_part",
       "arguments": {},
-      "seconds": 0.074,
+      "seconds": 0.049,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Boss-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_plate_part.dxf",
+      "message": "Exported the blank of Boss-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\d_plate_part.dxf",
       "reply": {
         "size_bytes": 1118,
         "body": "Boss-Extrude1",
@@ -799,10 +799,10 @@
       "arguments": {
         "component": "fp_bracket-1"
       },
-      "seconds": 0.581,
+      "seconds": 0.337,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_bracket_component.dxf",
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\d_bracket_component.dxf",
       "reply": {
         "size_bytes": 1859,
         "body": "Cut-Extrude2",
@@ -878,10 +878,10 @@
       "arguments": {
         "component": "fp_channel-1"
       },
-      "seconds": 0.723,
+      "seconds": 0.413,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_channel_component.dxf",
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\d_channel_component.dxf",
       "reply": {
         "size_bytes": 2444,
         "body": "Cut-Extrude2",
@@ -971,10 +971,10 @@
       "arguments": {
         "component": "fp_plate-1"
       },
-      "seconds": 0.113,
+      "seconds": 0.038,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Boss-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_plate_component.dxf",
+      "message": "Exported the blank of Boss-Extrude1 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\d_plate_component.dxf",
       "reply": {
         "size_bytes": 1118,
         "body": "Boss-Extrude1",
@@ -1028,10 +1028,10 @@
       "arguments": {
         "component": "fp_sub-1/fp_bracket-1"
       },
-      "seconds": 0.618,
+      "seconds": 0.37,
       "status": "success",
       "error_type": null,
-      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\dxf\\d_nested_bracket_component.dxf",
+      "message": "Exported the blank of Cut-Extrude2 to C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\dxf\\d_nested_bracket_component.dxf",
       "reply": {
         "size_bytes": 1859,
         "body": "Cut-Extrude2",
@@ -1107,10 +1107,10 @@
       "arguments": {
         "component": "fp_nothing-1"
       },
-      "seconds": 0.022,
+      "seconds": 0.012,
       "status": "error",
       "error_type": "not_found",
-      "message": "Failed to export the flat pattern: Error in export_flat_pattern: Component not found: fp_nothing-1. The assembly holds: fp_channel-1, fp_bracket-1, fp_sub-1, fp_sub-1/fp_bracket-1, fp_plate-1.",
+      "message": "Failed to export the flat pattern: Error in export_flat_pattern: Component not found: fp_nothing-1. The assembly holds: fp_bracket-1, fp_channel-1, fp_plate-1, fp_sub-1, fp_sub-1/fp_bracket-1.",
       "reply": {},
       "dxf": null
     },
@@ -1126,14 +1126,14 @@
     }
   ],
   "seconds": {
-    "fastest": 0.074,
-    "slowest": 0.723,
+    "fastest": 0.038,
+    "slowest": 0.44,
     "count": 13
   },
   "state_after": {
     "documents": {
       "fp_bracket.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_bracket.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\models\\fp_bracket.SLDPRT",
         "modified": false,
         "update_stamp": 182,
         "configuration": "Default",
@@ -1152,7 +1152,7 @@
         ]
       },
       "fp_channel.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_channel.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\models\\fp_channel.SLDPRT",
         "modified": false,
         "update_stamp": 223,
         "configuration": "Default",
@@ -1171,7 +1171,7 @@
         ]
       },
       "fp_two_bodies.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_two_bodies.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\models\\fp_two_bodies.SLDPRT",
         "modified": false,
         "update_stamp": 255,
         "configuration": "Default",
@@ -1198,7 +1198,7 @@
         ]
       },
       "fp_plate.SLDPRT": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_plate.SLDPRT",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\models\\fp_plate.SLDPRT",
         "modified": false,
         "update_stamp": 106,
         "configuration": "Default",
@@ -1212,14 +1212,14 @@
         ]
       },
       "fp_sub.SLDASM": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_sub.SLDASM",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\models\\fp_sub.SLDASM",
         "modified": false,
         "update_stamp": 104,
         "configuration": "Default",
         "visible": false
       },
       "fp_assembly.SLDASM": {
-        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1970\\test_flat_patterns_in_a_hidden0\\models\\fp_assembly.SLDASM",
+        "path": "C:\\Users\\narek\\AppData\\Local\\Temp\\pytest-of-narek\\pytest-1995\\test_flat_patterns_in_a_hidden0\\models\\fp_assembly.SLDASM",
         "modified": false,
         "update_stamp": 109,
         "configuration": "Default",
